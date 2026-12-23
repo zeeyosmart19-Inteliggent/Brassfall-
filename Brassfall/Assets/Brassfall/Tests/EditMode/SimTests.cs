@@ -29,7 +29,7 @@ namespace Brassfall.Tests
         static PlayerState Run(PlayerState s, PlayerInput i, int ticks, ICollisionWorld w) { for (int n = 0; n < ticks; n++) s = PlayerSim.Step(s, i, Dt, C, w); return s; }
         static PlayerState Settled(ICollisionWorld w) => Run(new PlayerState { Position = Vector3.up * 0.05f, Height = 1.8f }, default, 30, w);
 
-        [TestCase(Buttons.None, 4.4f)] [TestCase(Buttons.Sprint, 6.2f)] [TestCase(Buttons.Walk, 1.9f)] [TestCase(Buttons.Crouch, 2.0f)] [TestCase(Buttons.Prone, 0.8f)]
+        [TestCase(Buttons.None, 4.4f)] [TestCase(Buttons.Sprint, 6.2f)] [TestCase(Buttons.Walk, 1.9f)] [TestCase(Buttons.Crouch, 1.6f)] [TestCase(Buttons.Prone, 0.8f)]
         public void SpeedMatchesDesign(Buttons b, float expected)
         {
             var w = new FlatWorld(); var s = Run(Settled(w), new PlayerInput { Move = Vector2.up, Buttons = b }, 60, w);

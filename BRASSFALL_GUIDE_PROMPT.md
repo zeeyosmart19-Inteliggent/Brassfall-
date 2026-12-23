@@ -444,7 +444,9 @@ Each has four setups: clear day, golden hour, night and severe weather.
 | Action | Speed |
 |---|---|
 | Walk / run / sprint | 1.9 / 4.4 / 6.2 m/s |
-| Crouch / prone | 2.0 / 0.8 m/s |
+| Crouch / prone | 1.6 / 0.8 m/s |
+| Sideways / backwards | 85% / 72% of the forward speed |
+| Time to full run / to crouch / to lie down / to get up from the ground | 0.15 / 0.2 / 0.65 / 0.8 s |
 | Jump height | 0.9 m |
 | Mantle | Up to 1.6 m |
 

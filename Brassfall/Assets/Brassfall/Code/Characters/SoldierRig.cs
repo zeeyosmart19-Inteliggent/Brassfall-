@@ -1,21 +1,25 @@
 using System.Collections.Generic;
 using Brassfall.Sim;
+using Unity.Mathematics;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace Brassfall.Characters
 {
     /// <summary>
-    /// Moves a soldier's skeleton from the simulated state: planted feet, bent knees, aiming spine, hands on the gun, flinches and a ragdoll.
-    /// Everything is computed in world space from the imported rest pose, so it works for any body with the same bone names.
+    /// Moves a soldier's skeleton with recorded human motion. Again and again the recording that best continues the movement is looked up in the
+    /// MotionLibrary. The body is then fitted to what the simulation says: a foot stays where it was put down, chest and gun follow the aim,
+    /// and the head is as high as the player's eye.
     /// </summary>
     public sealed class SoldierRig : MonoBehaviour
     {
+        const int N = MotionLibrary.Bones, Pelvis = 0, Spine1 = 1, Spine3 = 3, Neck = 4, Head = 5, ClavL = 6, UpperL = 7, LowerL = 8, HandL = 9, ClavR = 10, UpperR = 11, LowerR = 12, HandR = 13, ThighL = 14, ThighR = 18;
         sealed class Bone { public Transform T; public Quaternion Rest; public Vector3 At; }
+        sealed class Finger { public Transform T; public Quaternion Rest; public Vector3 Hinge; public bool Left, Thumb; public int Joint; }
         sealed class Foot
         {
-            public Bone Thigh, Calf, Ankle, Ball; public int Side; public Vector3 Planted, From, Now; public Quaternion PlantedTurn, FromTurn, NowTurn; public float Swing = -1f, Length = 0.3f, Lift; public bool Down => Swing < 0f;
+            public int Thigh; public bool Locked; public Vector3 At, Lock, Gap, Normal = Vector3.up; public float Yaw, LockYaw, YawGap, Level, Hop = 1f; public Vector3 HopGap; public float HopYaw; public Quaternion Turn;
         }
-        sealed class Finger { public Transform T; public Quaternion Rest; public Vector3 Hinge; public bool Left, Thumb; public int Joint; }
 
         /// <summary>Weapon-space places for the two wrists and the shoulder end of the stock.</summary>
         [System.Serializable] public struct Grip { public Vector3 Right, Left, Butt, Muzzle; public Vector3 LeftFingers; }
@@ -25,24 +29,34 @@ namespace Brassfall.Characters
         public System.Func<float> Blend = () => 1f;
         public Transform Gun; public Grip Hold = DefaultGrip;
         public static Grip DefaultGrip => new() { Right = new Vector3(0.012f, -0.055f, -0.175f), Left = new Vector3(-0.045f, -0.045f, 0.20f), Butt = new Vector3(0f, -0.03f, -0.36f), Muzzle = new Vector3(0f, 0.034f, 0.62f), LeftFingers = new Vector3(0.62f, 0.25f, 0.74f) };
-        /// <summary>For the no-sliding test: is this foot on the ground, and where is its ankle bone really?</summary>
-        public bool FootDown(int i) => feet[i].Down && feet[i].Lift <= 0f; public Vector3 FootAt(int i) => feet[i].Ankle.T.position;
+        /// <summary>For the no-sliding test: does this foot carry the body, and where is the ball of it really?</summary>
+        public bool FootDown(int i) => feet[i].Locked; public Vector3 FootAt(int i) => body[feet[i].Thigh + 3].T.position;
         public Transform BoneOf(string n) => bones[n].T;
+        /// <summary>What is playing, for tools: clip name and second.</summary>
+        public string Playing => lib == null ? "" : $"{lib.Clips[now.Clip].Name}{(now.Flip ? "*" : "")}@{now.Frame / MotionLibrary.Hz:F1}";
+        public int Switches { get; private set; }
+        /// <summary>0 = at the ready, 1 = looking over the sights. Used when no fighter is behind the body.</summary>
+        [System.NonSerialized] public float Aiming;
 
-        readonly Dictionary<string, Bone> bones = new(); readonly Foot[] feet = new Foot[2]; readonly List<Finger> fingers = new(); readonly List<Rigidbody> ragdoll = new();
-        Bone pelvis, spine1, spine2, spine3, neck, head, upperL, lowerL, handL, upperR, lowerR, handR; Bone clavL, clavR;
-        float hipYaw, phase, dip, dipSpeed, roll, sinceShot = 9f, deadFor = -1f, landed; Vector3 flinch, flinchSpeed, lean, lastVelocity; bool ready, limp; float reload; Transform gunHome; Vector3 lastHit, lastHitPoint; bool wasGrounded = true;
+        readonly Dictionary<string, Bone> bones = new(); readonly Bone[] body = new Bone[N]; readonly Foot[] feet = { new() { Thigh = ThighL }, new() { Thigh = ThighR } }; readonly List<Finger> fingers = new(); readonly List<Rigidbody> ragdoll = new();
+        MotionLibrary lib; MotionMoment now; bool ready, limp, visible = true;
+        // The body in the frame of its own hips (as recorded) and in the world (as shown).
+        readonly Quaternion[] shown = new Quaternion[N], shownWas = new Quaternion[N], sample = new Quaternion[N], other = new Quaternion[N], q = new Quaternion[N]; readonly Vector3[] off = new Vector3[N], offSpeed = new Vector3[N], p = new Vector3[N]; Vector3 hip, hipWas, hipOff, hipOffSpeed;
+        Vector3 root, rootSpeed, shift; float rootYaw, idleYaw, rate = 1f, stride = 1f, warp, sinceSearch, fade = 0.09f, lastDt = 1f / 60f, taste; Vector2 clipSpeed; bool backwards; Vector3? wish; Vector3 wishWas; MotionKind kindWas;
+        float lift, liftSpeed, drop, chestMean, prone, kneel, dip, dipSpeed; bool flying; float air, landing, fallSpeed;
+        float sinceShot = 9f, deadFor = -1f, reload, low, carry, aim; Vector3 flinch, flinchSpeed; Transform gunHome; Vector3 lastHit, lastHitPoint;
+
+        // ---------------------------------------------------------------- setting up
 
         public void Init()
         {
-            if (ready) return; ready = true;
+            if (ready) return; ready = true; lib = MotionLibrary.Get(); taste = Random.Range(-1f, 1f); idleStand = lib.Find("Swat_ID", true); idleKneel = lib.Find("Male2_B24_WalkToCrouch", true); idleLie = lib.Find("Male1_A9_LieDown", true);
             foreach (var t in GetComponentsInChildren<Transform>(true)) if (!bones.ContainsKey(t.name)) bones[t.name] = new Bone { T = t, Rest = Quaternion.Inverse(transform.rotation) * t.rotation, At = transform.InverseTransformPoint(t.position) };
             Bone B(string n) => bones.TryGetValue(n, out var b) ? b : throw new MissingReferenceException("Soldier bone " + n);
-            pelvis = B("pelvis"); spine1 = B("spine_01"); spine2 = B("spine_02"); spine3 = B("spine_03"); neck = B("neck_01"); head = B("head"); clavL = B("clavicle_l"); clavR = B("clavicle_r"); upperL = B("upperarm_l"); lowerL = B("lowerarm_l"); handL = B("hand_l"); upperR = B("upperarm_r"); lowerR = B("lowerarm_r"); handR = B("hand_r");
-            for (int i = 0; i < 2; i++) { string s = i == 0 ? "_l" : "_r"; feet[i] = new Foot { Thigh = B("thigh" + s), Calf = B("calf" + s), Ankle = B("foot" + s), Ball = B("ball" + s), Side = i == 0 ? -1 : 1 }; }
+            for (int i = 0; i < N; i++) { body[i] = B(MotionLibrary.Names[i]); shown[i] = shownWas[i] = q[i] = Quaternion.identity; }
             foreach (string s in new[] { "_l", "_r" }) foreach (string f in new[] { "thumb", "index", "middle", "ring", "pinky" })
             {
-                Bone a = B(f + "_01" + s), b = B(f + "_02" + s), c = B(f + "_03" + s); var hand = s == "_l" ? handL : handR;
+                Bone a = B(f + "_01" + s), b = B(f + "_02" + s), c = B(f + "_03" + s); var hand = s == "_l" ? body[HandL] : body[HandR];
                 // The finger hinge runs across the palm.
                 var across = (B("index_01" + s).At - B("pinky_01" + s).At).normalized; if (f == "thumb") across = Vector3.Cross(b.At - a.At, c.At - b.At).sqrMagnitude > 1e-9f ? Vector3.Cross(b.At - a.At, c.At - b.At).normalized : across;
                 var palm = PalmOf(s == "_l"); if (f != "thumb" && Vector3.Dot(Quaternion.AngleAxis(30f, across) * (B("middle_01" + s).At - hand.At), palm) < 0f) across = -across;
@@ -54,9 +68,10 @@ namespace Brassfall.Characters
         /// <summary>Direction the palm faces in the rest pose, found from the thumb side and the fingers.</summary>
         Vector3 PalmOf(bool left)
         {
-            string s = left ? "_l" : "_r"; Bone h = left ? handL : handR; var along = bones["middle_01" + s].At - h.At; var across = bones["index_01" + s].At - bones["pinky_01" + s].At;
+            string s = left ? "_l" : "_r"; Bone h = left ? body[HandL] : body[HandR]; var along = bones["middle_01" + s].At - h.At; var across = bones["index_01" + s].At - bones["pinky_01" + s].At;
             var n = Vector3.Cross(along, across).normalized; return left ? -n : n;
         }
+        void Curl() { foreach (var f in fingers) f.T.localRotation = Quaternion.AngleAxis(f.Thumb ? 12f + f.Joint * 10f : (f.Joint == 0 ? 42f : 52f) * (f.Left ? 0.72f : 1f), f.Hinge) * f.Rest; }
 
         public void Bind(Fighter f)
         {
@@ -64,7 +79,6 @@ namespace Brassfall.Characters
             f.Hurt += (_, hit, d) => { var local = Quaternion.Inverse(Quaternion.Euler(0f, f.State.Yaw, 0f)) * hit.Direction; flinchSpeed += new Vector3(local.z, local.x * 0.6f, -local.x) * Mathf.Min(d, 60f) * 5f; lastHit = hit.Direction * Mathf.Clamp(d, 20f, 120f); lastHitPoint = hit.Point; };
             Place(f.State);
         }
-        bool visible = true;
 
         /// <summary>Puts another gun in the soldier's hands. The old one is hidden and kept for later.</summary>
         public void Carry(Transform gun, Grip hold) { if (Gun != null && Gun != gun) Gun.gameObject.SetActive(false); Gun = gun; Hold = hold; if (gun != null) gun.gameObject.SetActive(true); }
@@ -74,136 +88,281 @@ namespace Brassfall.Characters
         /// <summary>Stands the body up at a new place, for example at the start of a round.</summary>
         public void Place(in PlayerState s)
         {
-            Init(); if (limp) StandUp(); deadFor = -1f; hipYaw = s.Yaw; flinch = flinchSpeed = lean = default; dip = dipSpeed = 0f; lastVelocity = default;
-            foreach (var f in feet) { f.Swing = -1f; f.Planted = f.Now = Rest(f, s.Position, hipYaw); f.PlantedTurn = f.NowTurn = Quaternion.Euler(0f, hipYaw + f.Side * 9f, 0f); }
+            Init(); if (limp) StandUp(); deadFor = -1f; flinch = flinchSpeed = default; low = carry = reload = 0f; Stand(s.Position, s.Yaw, s.Velocity);
         }
 
-        static Vector3 Rest(Foot f, Vector3 at, float yaw) => at + Quaternion.Euler(0f, yaw, 0f) * new Vector3(f.Side * 0.115f, 0f, f.Side * -0.07f + 0.02f);
+        void Stand(Vector3 at, float yaw, Vector3 velocity)
+        {
+            root = at; rootSpeed = Flat(velocity); shift = default; rootYaw = idleYaw = yaw + 50f; rate = stride = 1f; warp = lift = liftSpeed = drop = dip = dipSpeed = prone = kneel = air = landing = 0f; flying = false; sinceSearch = Random.value * 0.1f; clipSpeed = default; wishWas = rootSpeed; kindWas = MotionKind.Stand;
+            now = new MotionMoment { Clip = idleStand }; stillFor = 0f; now.Frame = Random.Range(0, lib.Clips[now.Clip].Count); lib.Sample(now, shown, out hip); hipWas = hip; hipOff = hipOffSpeed = default; for (int i = 0; i < N; i++) { shownWas[i] = shown[i]; off[i] = offSpeed[i] = default; } chestMean = YawOf(shown[Spine3]);
+            foreach (var f in feet) { f.Locked = false; f.Gap = default; f.YawGap = 0f; f.Hop = 1f; f.Level = at.y; f.Normal = Vector3.up; }
+        }
+
+        // ---------------------------------------------------------------- every frame
 
         void LateUpdate()
         {
             if (Fighter == null || !ready) return;
             if (!Fighter.Alive) { if (!limp) GoLimp(); deadFor += Time.deltaTime; if (deadFor > 6f) foreach (var r in ragdoll) r.isKinematic = true; return; }
-            float b = Mathf.Clamp01(Blend()); var s = Fighter.State; var p = Fighter.Previous;
-            var at = Vector3.Lerp(p.Position, s.Position, b); float yaw = Mathf.LerpAngle(p.Yaw, Fighter.Input.Yaw, b), height = Mathf.Lerp(p.Height, s.Height, b);
-            Pose(at, s.Velocity, yaw, Fighter.Input.Pitch, height, Mathf.Lerp(p.Lean, s.Lean, b), s.Grounded, Mathf.Min(Time.deltaTime, 0.05f));
+            Show(Mathf.Min(Time.deltaTime, 0.05f));
         }
+
+        /// <summary>Shows the fighter as it is between the last two ticks.</summary>
+        public void Show(float dt)
+        {
+            float b = Mathf.Clamp01(Blend()); var s = Fighter.State; var was = Fighter.Previous;
+            var at = Vector3.Lerp(was.Position, s.Position, b); float yaw = Mathf.LerpAngle(was.Yaw, Fighter.Input.Yaw, b), height = Mathf.Lerp(was.Height, s.Height, b);
+            wish = Wish(s, dt); Pose(at, s.Velocity, yaw, Fighter.Input.Pitch, height, Mathf.Lerp(was.Lean, s.Lean, b), s.Grounded, dt);
+        }
+
+        /// <summary>The speed the fighter is about to have. Of somebody on another computer only the past is known, so that one is guessed.</summary>
+        Vector3 Wish(in PlayerState s, float dt)
+        {
+            var v = Flat(s.Velocity); var i = Fighter.Input; if (s.SlideTime > 0f || !s.Grounded) return v; if (Fighter.Puppet) { var a = (v - puppetSpeed) / Mathf.Max(dt, 1e-3f); puppetSpeed = v; puppetPush = Vector3.Lerp(puppetPush, a, 1f - Mathf.Exp(-12f * dt)); return Vector3.ClampMagnitude(v + puppetPush * 0.10f, Mathf.Max(6.2f, v.magnitude)); }
+            if (i.Move.sqrMagnitude < 0.01f) return default; var w = Quaternion.Euler(0f, i.Yaw, 0f) * new Vector3(i.Move.x, 0f, i.Move.y);
+            // Against a wall nobody gets anywhere, however hard they push.
+            return Vector3.ClampMagnitude(w, 1f) * Mathf.Min(PlayerSim.TargetSpeed(s, i, i.Move, human), v.magnitude + 2.6f);
+        }
+        Vector3 puppetSpeed, puppetPush; static readonly MoveConfig human = new();
 
         /// <summary>Computes one frame. Public so tests and photo tools can drive it without a match.</summary>
         public void Pose(Vector3 at, Vector3 velocity, float yaw, float pitch, float height, float side, bool grounded, float dt)
         {
-            Init(); var flat = new Vector3(velocity.x, 0f, velocity.z); float speed = flat.magnitude; sinceShot += dt;
-            transform.SetPositionAndRotation(at, Quaternion.identity);
-            // Hips turn towards the walking direction, at most 50 degrees from where the gun points. Walking backwards keeps them forward.
-            float want = yaw;
-            if (speed > 0.5f) { float dir = Mathf.DeltaAngle(yaw, Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg); if (Mathf.Abs(dir) > 100f) dir = Mathf.DeltaAngle(180f, dir); want = yaw + Mathf.Clamp(dir, -50f, 50f); }
-            else if (Mathf.Abs(Mathf.DeltaAngle(hipYaw, yaw)) < 38f) want = hipYaw;
-            hipYaw = Mathf.LerpAngle(hipYaw, want, 1f - Mathf.Exp(-9f * dt)); float gap = Mathf.DeltaAngle(yaw, hipYaw); if (Mathf.Abs(gap) > 62f) hipYaw = yaw + Mathf.Sign(gap) * 62f;
-            var hips = Quaternion.Euler(0f, hipYaw, 0f); var aimFlat = Quaternion.Euler(0f, yaw, 0f);
+            Init(); if (dt <= 0f) return; lastDt = dt; sinceShot += dt; sinceSearch += dt; pitch = Mathf.DeltaAngle(0f, pitch); var flat = Flat(velocity); var going = wish ?? flat; wish = null; transform.SetPositionAndRotation(at, Quaternion.identity);
+            if ((at - root).sqrMagnitude > 4f) Stand(at, yaw, velocity); Follow(at, flat, grounded, dt); float speed = rootSpeed.magnitude;
+            var kind = Fighter != null ? (MotionKind)(int)Fighter.State.Stance : height > 1.5f ? MotionKind.Stand : height > 0.95f ? MotionKind.Crouch : MotionKind.Prone; if (kind == MotionKind.Stand && height < 1.2f && hip.y < 0.34f) kind = MotionKind.Crouch; // up over the knees
 
-            var accel = dt > 1e-5f ? (flat - lastVelocity) / dt : default; lastVelocity = flat; lean = Vector3.Lerp(lean, Vector3.ClampMagnitude(accel * 0.006f + flat * 0.018f, 0.20f), 1f - Mathf.Exp(-8f * dt));
-            if (grounded && !wasGrounded) dipSpeed -= 1.6f; wasGrounded = grounded; dipSpeed += (-190f * dip - 20f * dipSpeed) * dt; dip += dipSpeed * dt;
-            flinchSpeed += (-170f * flinch - 17f * flinchSpeed) * dt; flinch += flinchSpeed * dt;
+            Fly(velocity, grounded, speed, dt); float want = WantedHips(yaw, going, kind);
+            if (!flying) Think(flat, going, speed, want, kind, dt);
+            Advance(speed, dt); TurnHips(yaw, want, speed, kind, dt);
+            prone = Mathf.MoveTowards(prone, Mathf.InverseLerp(1.05f, 0.70f, height), dt * 4f); kneel = Mathf.MoveTowards(kneel, kind == MotionKind.Crouch && speed < 0.4f && going.sqrMagnitude < 0.1f ? 1f : 0f, dt * 4f); flinchSpeed += (-170f * flinch - 17f * flinchSpeed) * dt; flinch += flinchSpeed * dt;
 
-            StepFeet(at, flat, speed, hips, grounded, dt);
-            float crouch = Mathf.InverseLerp(1.8f, 1.25f, height), run = Mathf.InverseLerp(2.2f, 6f, speed), bob = Mathf.Abs(Mathf.Sin(phase * Mathf.PI)) * 0.035f * Mathf.Clamp01(speed / 4f);
-            float hipHeight = pelvis.At.y - 0.035f - 0.40f * crouch - Mathf.Max(0f, 1.25f - height) * 0.45f - 0.045f * run + bob + dip;
-            // Never lift the hips further than the legs can reach.
-            var centre = at + Vector3.up * hipHeight + new Vector3(lean.x, 0f, lean.z) * 0.25f - hips * Vector3.forward * (0.10f * crouch) + aimFlat * Vector3.right * (side * 0.10f);
-            foreach (var f in feet)
-            {
-                float reach = (Vector3.Distance(f.Thigh.At, f.Calf.At) + Vector3.Distance(f.Calf.At, f.Ankle.At)) * 0.992f; var ankle = AnkleOf(f); var hipJoint = centre + hips * (f.Thigh.At - pelvis.At); var d = ankle - hipJoint; float flatD = new Vector2(d.x, d.z).magnitude;
-                float highest = ankle.y + Mathf.Sqrt(Mathf.Max(0.01f, reach * reach - flatD * flatD)); if (hipJoint.y > highest) centre.y -= hipJoint.y - highest;
-            }
-            float sway = Mathf.Sin(phase * Mathf.PI) * Mathf.Clamp01(speed / 3f), breath = Mathf.Sin(Time.time * 1.7f + GetHashCode() % 7) * 0.6f;
-            var tilt = Quaternion.AngleAxis(lean.magnitude * 55f, Vector3.Cross(Vector3.up, lean.sqrMagnitude > 1e-6f ? lean.normalized : Vector3.forward));
-            Set(pelvis, centre, tilt * hips * Quaternion.Euler(6f + 24f * crouch, sway * 5f, -sway * 3f));
-            // The spine twists from the hips to the aim and takes its share of looking up or down.
-            float stoop = 7f + 6f * run + 4f * crouch + breath * 0.4f, twist = Mathf.DeltaAngle(hipYaw, yaw) + 20f; reload = Mathf.MoveTowards(reload, Fighter != null && Fighter.Shooter.State.Phase == WeaponPhase.Reloading ? 1f : 0f, dt * 4f);
-            for (int i = 0; i < 3; i++)
-            {
-                var bone = i == 0 ? spine1 : i == 1 ? spine2 : spine3; float k = (i + 1) / 3f;
-                var q = Quaternion.Euler(0f, hipYaw + twist * k, 0f) * Quaternion.Euler(Mathf.Lerp(6f + 24f * crouch, stoop + pitch * 0.42f, k) + flinch.x * 0.35f * k, flinch.y * 0.3f * k, -side * 17f * k + flinch.z * 0.3f * k); bone.T.rotation = q * bone.Rest;
-            }
-            var chest = spine3.T.rotation * Quaternion.Inverse(spine3.Rest);
-            // Head stays level and looks exactly where the player aims, cheek near the stock.
-            var gaze = Quaternion.Euler(pitch, yaw, 0f); neck.T.rotation = Quaternion.Slerp(chest, gaze, 0.55f) * neck.Rest; head.T.rotation = gaze * Quaternion.Euler(flinch.x * 0.4f + 4f, 0f, 7f - side * 6f) * head.Rest;
-
-            PlaceGun(chest, gaze, speed, sway, dt);
-            foreach (var f in feet) SolveLeg(f, hips);
+            Torso(yaw, pitch, side, speed, kind, dt); Heights(at, yaw, height, side, kind, grounded, dt); Legs(at, speed, dt); Arms(yaw, pitch, speed, kind, dt);
+            body[Pelvis].T.SetPositionAndRotation(p[Pelvis], q[Pelvis] * body[Pelvis].Rest); for (int i = 1; i < N; i++) body[i].T.rotation = q[i] * body[i].Rest;
         }
 
-        Vector3 AnkleOf(Foot f) => f.Now + Vector3.up * (f.Ankle.At.y + f.Lift) - f.NowTurn * Vector3.forward * (0.045f * f.Lift * 4f);
-
-        void StepFeet(Vector3 at, Vector3 velocity, float speed, Quaternion hips, bool grounded, float dt)
+        /// <summary>Decides whether to look for another recording now, to play on, or to stand still.</summary>
+        void Think(Vector3 flat, Vector3 going, float speed, float want, MotionKind kind, float dt)
         {
-            // A stride grows with speed. A foot on the ground never moves: only the swinging foot does.
-            float stride = Mathf.Lerp(0.55f, 1.32f, Mathf.InverseLerp(0.8f, 6.2f, speed)), stepTime = speed > 0.25f ? Mathf.Clamp(stride / speed, 0.19f, 0.52f) : 0.30f; phase += dt / stepTime * (speed > 0.25f ? 1f : 0f);
+            bool changed = kind != kindWas || (going - wishWas).sqrMagnitude > 1.7f, still = going.sqrMagnitude < 0.04f && speed < 0.3f; stillFor = still && !changed ? stillFor + dt : 0f; ref var c = ref lib.Clips[now.Clip];
+            // Getting up, kneeling down or lying down is played to its end.
+            float level = kind == MotionKind.Stand ? 0.91f : kind == MotionKind.Crouch ? 0.39f : 0.12f, gap = Mathf.Abs(lib.HipAt(now, 0f) - level); bool under = !changed && c.Kind == kind && !c.Loop && gap > 0.10f && Mathf.Abs(lib.HipAt(now, 0.3f) - level) < gap - 0.01f && lib.Left(now) > 0.3f && (speed < 1.2f || kind == MotionKind.Prone); if (under) return;
+            if (stillFor > 0.45f && !changed && Mathf.Abs(Mathf.DeltaAngle(rootYaw, want)) < 25f)
+            {
+                int rest = kind == MotionKind.Stand ? idleStand : kind == MotionKind.Crouch ? idleKneel : idleLie; if (now.Clip == rest) return; Switch(new MotionMoment { Clip = rest, Frame = Random.Range(0, lib.Clips[rest].Count), Flip = lib.Clips[rest].OnlyFlip }, 0.16f); return;
+            }
+            if (changed || sinceSearch > 0.13f + 0.03f * taste || lib.Left(now) < 0.36f) { Choose(flat, going, want, kind); if (changed) wishWas = going; kindWas = kind; }
+        }
+        float stillFor; int idleStand, idleKneel, idleLie;
+
+        static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+        static float YawOf(Quaternion t) { var f = t * Vector3.forward; return Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg; }
+        static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
+        static float Near(float halfLife, float dt) => 1f - Mathf.Exp(-0.6931f * dt / halfLife);
+        /// <summary>Lets a difference and its speed fade out smoothly, like a damped spring at rest.</summary>
+        static void Fade(ref Vector3 x, ref Vector3 v, float halfLife, float dt) { float w = 1.3863f / halfLife, e = Mathf.Exp(-w * dt); var j = v + x * w; x = e * (x + j * dt); v = e * (v - j * (w * dt)); }
+        static void Fade(ref float x, ref float v, float halfLife, float dt) { float w = 1.3863f / halfLife, e = Mathf.Exp(-w * dt), j = v + x * w; x = e * (x + j * dt); v = e * (v - j * (w * dt)); }
+        static Vector3 Vec(Quaternion t) { if (t.w < 0f) t = new Quaternion(-t.x, -t.y, -t.z, -t.w); var v = new Vector3(t.x, t.y, t.z); float s = v.magnitude; return s < 1e-6f ? v * 2f : v * (2f * Mathf.Atan2(s, t.w) / s); }
+        static Quaternion Rot(Vector3 v) { float a = v.magnitude; if (a < 1e-6f) return Quaternion.identity; v *= Mathf.Sin(a * 0.5f) / a; return new Quaternion(v.x, v.y, v.z, Mathf.Cos(a * 0.5f)); }
+
+        /// <summary>The body has weight: it follows the simulated position a few centimetres late, and stairs are climbed smoothly.</summary>
+        void Follow(Vector3 at, Vector3 flat, bool grounded, float dt)
+        {
+            var e = Flat(root - at) + flat * dt; var ev = rootSpeed - flat; Fade(ref e, ref ev, 0.06f, dt); rootSpeed = flat + ev; float up = root.y - at.y; up = Mathf.Clamp(up * Mathf.Exp(-(grounded ? 11f : 26f) * dt), -0.45f, 0.45f); root = new Vector3(at.x + e.x, at.y + up, at.z + e.z);
+        }
+
+        /// <summary>Where the hips should face. They turn towards the movement as far as the waist allows while the chest stays with the gun.</summary>
+        float WantedHips(float yaw, Vector3 going, MotionKind kind)
+        {
+            float v = going.magnitude; if (kind == MotionKind.Prone) return idleYaw = yaw + 4f;
+            if (v < 0.4f) { float ideal = yaw + (kind == MotionKind.Crouch ? 32f : 48f); if (Mathf.Abs(Mathf.DeltaAngle(idleYaw, ideal)) > 34f) idleYaw = ideal; return idleYaw; }
+            float d = Mathf.DeltaAngle(yaw, YawOf(going)); backwards = Mathf.Abs(d) > (backwards ? 86f : 106f); if (backwards) d = Mathf.DeltaAngle(180f, d);
+            float slow = 18f + Mathf.Clamp(d * 0.55f, -45f, 50f), quick = 8f + Mathf.Clamp(d * 0.75f, -50f, 62f); idleYaw = rootYaw; return yaw + Mathf.Lerp(slow, quick, Mathf.InverseLerp(2.2f, 3.4f, v));
+        }
+
+        /// <summary>Looks for a recording that continues the movement better than the one that plays.</summary>
+        void Choose(Vector3 flat, Vector3 going, float want, MotionKind kind)
+        {
+            // Asked for is a speed that was really recorded. Playing faster and stepping longer does the rest.
+            float full = going.magnitude, ease = kind == MotionKind.Crouch ? 0.6f : kind == MotionKind.Prone ? 0.8f : full > 5.2f ? 5.2f / full : Mathf.Lerp(0.8f, 1f, Mathf.InverseLerp(2.2f, 3.4f, full)); going *= ease; flat *= ease;
+            sinceSearch = 0f; var ask = lib.Describe(now); ask.Speed = Local(rootSpeed * ease); Vector3 place = default, v = flat;
+            for (int i = 1; i <= 13; i++) { v = Vector3.MoveTowards(v, going, 26f * 0.05f); place += v * 0.05f; if (i == 4) ask.At1 = Local(place); else if (i == 8) ask.At2 = Local(place); else if (i == 13) ask.At3 = Local(place); }
+            float turn = Mathf.DeltaAngle(rootYaw, want); ask.Face1 = Ahead(turn, MotionLibrary.Ahead.x); ask.Face2 = Ahead(turn, MotionLibrary.Ahead.y); ask.Face3 = Ahead(turn, MotionLibrary.Ahead.z);
+            float level = kind == MotionKind.Stand ? 0.91f : kind == MotionKind.Prone ? 0.13f : going.magnitude < 0.4f ? 0.39f : 0.80f; ask.HipSoon = Mathf.MoveTowards(ask.Hip, level, 0.34f);
+            bool stay = lib.Clips[now.Clip].Kind == kind && lib.Left(now) >= 0.36f; float limit = stay ? lib.Cost(ask, now) * 0.86f - 0.06f : float.MaxValue; if (limit <= 0f || !lib.Search(ask, kind, limit, out var best, out _)) return;
+            if (best.Clip == now.Clip && best.Flip == now.Flip && Mathf.Abs(best.Frame - now.Frame) < 5f) return; Switch(best, lib.Clips[now.Clip].Kind == kind ? 0.09f : 0.15f);
+        }
+        float2 Local(Vector3 v) => MotionLibrary.Turn(new float2(v.x, v.z), -rootYaw);
+        static float2 Ahead(float turn, float seconds) => MotionLibrary.Turn(new float2(0f, 1f), turn * (1f - Mathf.Exp(-6f * seconds)));
+
+        /// <summary>Goes over to another recording. What the body shows and how fast it moves is kept, and the difference fades away.</summary>
+        void Switch(MotionMoment to, float halfLife)
+        {
+            Switches++; fade = halfLife; lib.Sample(to, sample, out var h); var before = to; before.Frame -= rate * lastDt * MotionLibrary.Hz; lib.Sample(before, other, out var hb); float k = 1f / lastDt;
+            for (int i = 0; i < N; i++) { off[i] = Vec(shown[i] * Quaternion.Inverse(sample[i])); offSpeed[i] = Vector3.ClampMagnitude((Vec(shown[i] * Quaternion.Inverse(shownWas[i])) - Vec(sample[i] * Quaternion.Inverse(other[i]))) * k, 14f); }
+            hipOff = hip - h; hipOffSpeed = Vector3.ClampMagnitude((hip - hipWas - (h - hb)) * k, 2.5f); now = to; clipSpeed = lib.Speed(now, out _);
+        }
+
+        /// <summary>Plays on, a little faster or slower and with longer or shorter steps, so that the feet cover exactly the ground the body covers.</summary>
+        void Advance(float speed, float dt)
+        {
+            var cv = lib.Speed(now, out _); clipSpeed = Vector2.Lerp(clipSpeed, cv, 1f - Mathf.Exp(-14f * dt)); float cs = clipSpeed.magnitude, r = 1f, s = 1f;
+            if (speed > 0.35f && cs > 0.35f) { float k = speed / cs; r = Mathf.Clamp(Mathf.Pow(k, 0.6f), 0.72f, 1.42f); s = Mathf.Clamp(k / r, 0.55f, 1.6f); } else if (speed > 0.35f) r = 1.35f; else if (cs > 0.35f) { r = 1.3f; s = Mathf.Max(0.3f, speed / cs); }
+            // A body that is still much higher or lower than the simulation wants hurries.
+            float behind = Mathf.Abs(lift) - 0.16f; if (behind > 0f && !flying) r = Mathf.Max(r, 1f + Mathf.Min(prone > 0.02f ? 2.4f : 1.5f, behind * 6f)); if (s != stride) stride = Mathf.Lerp(stride, s, Near(0.05f, dt)); rate = Mathf.Lerp(rate, r * (1f + 0.04f * taste), Near(0.04f, dt));
+            ref var c = ref lib.Clips[now.Clip]; if (!flying || landing > 0f) { now.Frame += dt * rate * MotionLibrary.Hz; if (c.Loop) { if (now.Frame >= c.Count) now.Frame -= c.Count; } else now.Frame = Mathf.Min(now.Frame, c.Count - 1); }
+            for (int i = 0; i < N; i++) shownWas[i] = shown[i]; hipWas = hip; lib.Sample(now, sample, out hip); for (int i = 0; i < N; i++) { Fade(ref off[i], ref offSpeed[i], fade, dt); shown[i] = Rot(off[i]) * sample[i]; } Fade(ref hipOff, ref hipOffSpeed, fade, dt); hip += hipOff;
+        }
+
+        /// <summary>Turns the hips so that the recorded direction of walking is the real one, as far as the waist allows. The legs take the rest.</summary>
+        void TurnHips(float yaw, float want, float speed, MotionKind kind, float dt)
+        {
+            lib.Speed(now, out float spin); float rest = 0f; float low = kind == MotionKind.Prone ? -25f : -62f, high = kind == MotionKind.Prone ? 25f : 92f;
+            if (speed > 0.5f && clipSpeed.magnitude > 0.4f && !flying)
+            {
+                float c = Mathf.Atan2(clipSpeed.x, clipSpeed.y) * Mathf.Rad2Deg, d = YawOf(rootSpeed), ideal = yaw + Mathf.Clamp(Mathf.DeltaAngle(yaw, d - c), low, high); rootYaw += Mathf.Clamp(Mathf.DeltaAngle(rootYaw, ideal) * Near(0.09f, dt), -460f * dt, 460f * dt); rest = Mathf.Clamp(Mathf.DeltaAngle(rootYaw + c, d), -55f, 55f);
+            }
+            else
+            {
+                rootYaw += spin * rate * dt; bool step = !feet[0].Locked || !feet[1].Locked; rootYaw += Mathf.DeltaAngle(rootYaw, want) * Near(step ? 0.16f : 0.8f, dt); float r = Mathf.DeltaAngle(yaw, rootYaw); if (r < low - 4f || r > high + 4f) rootYaw = yaw + Mathf.Clamp(r, low - 4f, high + 4f);
+            }
+            warp = Mathf.Lerp(warp, rest, Near(0.05f, dt));
+        }
+
+        void Fly(Vector3 v, bool grounded, float speed, float dt)
+        {
+            if (grounded) { if (flying && landing <= 0f) { landing = 0.26f; dipSpeed -= Mathf.Clamp(fallSpeed - 3f, 0f, 9f) * 0.28f; } air = 0f; } else { air += dt; fallSpeed = Mathf.Max(0f, -v.y); landing = 0f; }
+            Spring(ref dip, ref dipSpeed, dt); if (!grounded && !flying && (v.y > 2f || air > 0.12f)) { flying = true; Switch(TakeOff(speed), 0.07f); }
+            if (!flying) return; ref var c = ref lib.Clips[now.Clip];
+            if (!grounded) { float u = Mathf.Clamp((5.7f - v.y) / 11.4f, 0f, 0.93f); now.Frame = Mathf.Max(now.Frame, Mathf.Lerp(c.MarkA, c.MarkB, u) * MotionLibrary.Hz); }
+            else { landing -= dt; if (landing <= 0f) { flying = false; landing = 0f; sinceSearch = 9f; } }
+        }
+        static void Spring(ref float x, ref float v, float dt) { v += (-150f * x - 19f * v) * dt; x += v * dt; }
+
+        /// <summary>Picks the recorded jump whose legs are nearest to what the legs do now.</summary>
+        MotionMoment TakeOff(float speed)
+        {
+            var here = lib.Describe(now); MotionMoment best = default; float least = float.MaxValue;
+            for (int i = 0; i < lib.Clips.Length; i++)
+            {
+                ref var c = ref lib.Clips[i]; if (c.Kind != MotionKind.Air) continue; bool still = c.Name == "16_01"; if (still != speed < 1.2f) continue;
+                for (int f = 0; f < 2; f++) { var m = new MotionMoment { Clip = i, Frame = c.MarkA * MotionLibrary.Hz, Flip = f == 1 }; var d = lib.Describe(m); float cost = math.distancesq(d.BallL, here.BallL) + math.distancesq(d.BallR, here.BallR) + 0.02f * (math.distancesq(d.SpeedL, here.SpeedL) + math.distancesq(d.SpeedR, here.SpeedR)); if (cost < least) { least = cost; best = m; } }
+            }
+            return best;
+        }
+
+        // ---------------------------------------------------------------- fitting the body to the player
+
+        /// <summary>The recorded trunk, turned at the waist so that the chest goes with the gun.</summary>
+        void Torso(float yaw, float pitch, float side, float speed, MotionKind kind, float dt)
+        {
+            var hips = Quaternion.Euler(0f, rootYaw, 0f); for (int i = 0; i <= Head; i++) q[i] = hips * shown[i]; float run = Mathf.InverseLerp(2.2f, 4.4f, speed), up = 1f - prone;
+            aim = Fighter != null ? Fighter.Shooter.Aim01 : Aiming; bool busy = aim > 0.05f || sinceShot < 2.2f, fast = Fighter != null ? Fighter.Input.Has(Buttons.Sprint) && speed > 4.9f : speed > 5.3f; low = Mathf.MoveTowards(low, !busy && speed > 2.9f && kind == MotionKind.Stand ? 1f : 0f, dt * (busy ? 6.5f : 2.8f)); carry = Mathf.MoveTowards(carry, fast && !busy ? 1f : 0f, dt * (busy ? 6.5f : 3.5f));
+            float chest = Mathf.DeltaAngle(rootYaw, YawOf(q[Spine3])); chestMean += Mathf.DeltaAngle(chestMean, chest) * Near(0.22f, dt); float sway = Mathf.DeltaAngle(chestMean, chest), keep = Mathf.Lerp(Mathf.Lerp(0.75f, 0.5f, run), 0.85f, carry), blade = Mathf.Lerp(Mathf.Lerp(Mathf.Lerp(42f, 26f, run), 34f, kneel), 12f, carry);
+            float extra = Mathf.Clamp(Mathf.DeltaAngle(rootYaw + chestMean, yaw + blade), -70f, 70f) - sway * (1f - keep); var right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right; var ahead = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward; float stoop = Mathf.Lerp(0f, 5f, run) + 13f * Mathf.InverseLerp(0.1f, 0.35f, -lift) * (1f - kneel) * up;
+            for (int i = Spine1; i <= Spine3; i++)
+            {
+                float k = i == Spine1 ? 0.3f : i == Spine3 ? 1f : 0.65f; q[i] = Quaternion.AngleAxis(extra * k * up, q[i] * Vector3.up) * q[i];
+                q[i] = Quaternion.AngleAxis((pitch * 0.42f * up + flinch.x * 0.35f) * k, right) * Quaternion.AngleAxis(stoop * k, hips * Vector3.right) * Quaternion.AngleAxis((-side * 17f * up + flinch.z * 0.3f) * k, ahead) * Quaternion.AngleAxis(flinch.y * 0.3f * k, Vector3.up) * q[i];
+                // Lying down, the chest is held up on the elbows.
+                if (prone > 0f) q[i] = Quaternion.Slerp(q[i], Quaternion.Euler(Mathf.Lerp(88f, 56f, k) + pitch * 0.2f, yaw, 0f), prone * Mathf.Lerp(0.2f, 0.85f, k));
+            }
+            // Kneeling, the trunk is held up straight. The recorded person leans on the knee.
+            if (kneel > 0f) for (int i = Spine1; i <= Spine3; i++) { var u = q[i] * Vector3.up; q[i] = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(u, Vector3.Slerp(Vector3.up, ahead, 0.10f + 0.03f * i)), kneel * (0.35f + 0.17f * i)) * q[i]; }
+            // The head looks where the player looks, cheek towards the stock.
+            var gaze = Quaternion.Euler(pitch, yaw, 0f); q[Neck] = Quaternion.Slerp(q[Spine3], gaze, Mathf.Lerp(0.5f, 0.62f, prone)); q[Head] = gaze * Quaternion.Euler(flinch.x * 0.4f + 3f + 4f * aim, 0f, -side * 6f - Mathf.Lerp(2f, 9f, aim));
+        }
+
+        /// <summary>Brings the head to the height and the place of the player's eye. The hips give way, and the knees bend.</summary>
+        void Heights(Vector3 at, float yaw, float height, float side, MotionKind kind, bool grounded, float dt)
+        {
+            p[Pelvis] = default; for (int i = Spine1; i <= UpperR; i++) { if (i is LowerL or HandL) continue; int a = MotionLibrary.Parent[i]; if (i is ClavL or ClavR) q[i] = q[Spine3]; p[i] = p[a] + q[a] * (body[i].At - body[a].At); }
+            float want = height - 0.245f - (hip.y + p[Head].y), top = Mathf.Lerp(0.025f, 0.55f, Mathf.InverseLerp(0.86f, 0.62f, hip.y)), bottom = kind == MotionKind.Stand ? -0.10f : kind == MotionKind.Crouch ? Mathf.Lerp(-0.46f, -0.05f, kneel * Mathf.InverseLerp(0.6f, 0.45f, hip.y)) : -0.9f; bool sky = flying && !grounded; if (sky) { top = 0.4f; bottom = -1.6f; }
+            // Nothing may sink into the floor while lying.
+            if (prone > 0f) { float need = 0.13f - Mathf.Min(hip.y, hip.y + p[Spine3].y - 0.02f); want = Mathf.Max(want * (1f - prone), need); top = Mathf.Max(top, need); }
+            if (kind != MotionKind.Prone) bottom = Mathf.Max(bottom, (kind == MotionKind.Crouch ? 0.37f : 0.5f) - hip.y); want = Mathf.Clamp(want, Mathf.Min(bottom, top), top); float e = lift - want; Fade(ref e, ref liftSpeed, sky ? 0.05f : kind != kindSeen || Mathf.Abs(e) > 0.12f ? 0.09f : 0.34f, dt); lift = want + e; kindSeen = kind;
+            // The head belongs above the simulated position, not beside it: that is where bullets are checked.
+            var head = Quaternion.Euler(0f, rootYaw, 0f) * new Vector3(hip.x, 0f, hip.z) + Flat(p[Head]); var place = Quaternion.Euler(0f, yaw, 0f) * new Vector3(side * 0.30f, 0f, 0.03f) - head; place = Vector3.ClampMagnitude(Flat(place), Mathf.Lerp(0.17f, 0.85f, prone)); shift = Vector3.Lerp(shift, place, Near(Mathf.Lerp(0.22f, 0.12f, prone), dt));
+        }
+        MotionKind kindSeen;
+
+        void Legs(Vector3 at, float speed, float dt)
+        {
+            var hips = Quaternion.Euler(0f, rootYaw, 0f); var ground = root + shift; bool sky = flying && landing <= 0f, idle = speed < 0.3f && clipSpeed.magnitude < 0.4f && !sky; var way = clipSpeed.sqrMagnitude > 0.05f ? clipSpeed.normalized : Vector2.up; q[Pelvis] = Quaternion.AngleAxis(warp * 0.35f, Vector3.up) * q[Pelvis];
             for (int i = 0; i < 2; i++)
             {
-                var f = feet[i]; var other = feet[1 - i]; var home = Rest(f, at, hipYaw);
-                if (!grounded) { f.Swing = -1f; f.Planted = f.Now = Vector3.Lerp(f.Now, home + Vector3.up * 0.10f + hips * Vector3.forward * (f.Side * 0.16f), 1f - Mathf.Exp(-12f * dt)); f.Lift = 0.05f; f.NowTurn = f.PlantedTurn = hips; continue; }
-                if (f.Down)
+                var f = feet[i]; int T = f.Thigh; Quaternion th = shown[T], ca = shown[T + 1], fo = shown[T + 2]; var ball = hip + shown[Pelvis] * (body[T].At - body[Pelvis].At) + th * (body[T + 1].At - body[T].At) + ca * (body[T + 2].At - body[T + 1].At) + fo * (body[T + 3].At - body[T + 2].At);
+                // Steps get longer or shorter along the way of walking, and turn with it.
+                var s = new Vector2(ball.x, ball.z); s += way * (Vector2.Dot(s, way) * (stride - 1f)); var to = ground + hips * (Quaternion.AngleAxis(warp, Vector3.up) * new Vector3(s.x, 0f, s.y)); float level = Ground(to, at.y, out var normal); f.Level = Mathf.Lerp(f.Level, level, Near(0.045f, dt)); to.y = sky ? Mathf.Max(level + body[T + 3].At.y, root.y + ball.y + lift) : f.Level + Mathf.Max(ball.y, body[T + 3].At.y);
+                var turn = Quaternion.AngleAxis(warp * 0.6f, Vector3.up) * hips * fo; float yaw = YawOf(turn); bool down = !sky && prone < 0.5f && lib.Down(now, i == 0), stands = feet[1 - i].Locked;
+                if (f.Hop < 1f) { f.Hop = Mathf.Min(1f, f.Hop + dt / 0.30f); float k = 1f - Mathf.SmoothStep(0f, 1f, f.Hop); f.Gap = f.HopGap * k + Vector3.up * (Mathf.Sin(f.Hop * Mathf.PI) * 0.05f); f.YawGap = f.HopYaw * k; if (!idle) f.Hop = 1f; }
+                else if (f.Locked)
                 {
-                    f.Lift = Mathf.MoveTowards(f.Lift, 0f, dt);
-                    float behind = speed > 0.25f ? Vector3.Dot(home - f.Planted, velocity / Mathf.Max(speed, 0.01f)) : 0f, off = Vector3.Distance(new Vector3(home.x, 0f, home.z), new Vector3(f.Planted.x, 0f, f.Planted.z)), turned = Quaternion.Angle(f.PlantedTurn, hips * Quaternion.Euler(0f, f.Side * 9f, 0f));
-                    bool drop = Mathf.Abs(f.Planted.y - at.y) > 0.45f, go = speed > 0.25f ? behind > stride * 0.42f || off > stride * 0.85f : off > 0.16f || turned > 34f;
-                    // Running has a moment with both feet in the air. Walking keeps one down.
-                    if ((go && (other.Down || other.Swing > (speed > 3.4f ? 0.52f : 0.96f))) || drop || off > 1.1f) { f.Swing = 0f; f.From = f.Planted; f.FromTurn = f.PlantedTurn; f.Length = Mathf.Clamp(stepTime * (speed > 3.4f ? 1.32f : 0.92f), 0.17f, 0.42f); }
+                    var miss = Flat(f.Lock - to); float far = miss.magnitude, twist = Mathf.DeltaAngle(yaw, f.LockYaw); bool off = far > (idle ? 0.12f : 0.32f) || Mathf.Abs(twist) > (idle ? 26f : 45f) || Mathf.Abs(f.Lock.y - level) > 0.30f || !idle && Flat(f.Lock - ground - hips * new Vector3(hip.x, 0f, hip.z)).magnitude > Mathf.Lerp(0.70f, 0.50f, Mathf.InverseLerp(0.7f, 0.95f, hip.y + lift));
+                    if (!down || off && (stands || !idle) || far > 0.6f) { f.Locked = false; f.Gap = f.Lock - to; f.YawGap = twist; if (down && idle && stands) { f.Hop = 0f; f.HopGap = Flat(f.Gap); f.HopYaw = twist; } }
                 }
-                if (f.Down) continue;
-                f.Swing += dt / f.Length; float k = Mathf.Clamp01(f.Swing), left = (1f - k) * f.Length; var land = home + velocity * (left + stepTime * 0.45f); land.y = Ground(land, at.y, out var normal);
-                f.Now = Vector3.Lerp(f.From, land, k * k * (3f - 2f * k)); f.Lift = Mathf.Sin(k * Mathf.PI) * Mathf.Lerp(0.07f, 0.22f, speed / 6f); f.NowTurn = Quaternion.Slerp(f.FromTurn, hips * Quaternion.Euler(0f, f.Side * 9f, 0f), k);
-                if (k < 1f) continue; f.Swing = -1f; f.Lift = 0f; f.Planted = f.Now = land; f.PlantedTurn = f.NowTurn = Quaternion.FromToRotation(Vector3.up, normal) * f.NowTurn;
+                else { float k = 1f - Near(0.055f, dt); f.Gap *= k; f.YawGap *= k; if (down) { f.Locked = true; f.Lock = first ? to : f.At; f.Lock.y = Ground(f.Lock, at.y, out f.Normal) + body[T + 3].At.y; f.LockYaw = first ? yaw : f.Yaw; f.Level = f.Lock.y - body[T + 3].At.y; } }
+                f.At = f.Locked ? f.Lock : to + f.Gap; f.Yaw = f.Locked ? f.LockYaw : yaw + f.YawGap; turn = Quaternion.AngleAxis(Mathf.DeltaAngle(yaw, f.Yaw), Vector3.up) * turn; if (!f.Locked) f.Normal = Vector3.Slerp(f.Normal, Vector3.up, Near(0.05f, dt)); f.Turn = Quaternion.FromToRotation(Vector3.up, f.Normal) * turn;
+            }
+            first = false;
+            // The hips sink as far as the legs need to reach both planted feet.
+            var centre = ground + hips * new Vector3(hip.x, 0f, hip.z) + Vector3.up * (hip.y + lift + dip); float sink = 0f;
+            foreach (var f in feet)
+            {
+                if (sky || prone > 0.5f) break; int T = f.Thigh; float reach = (Vector3.Distance(body[T].At, body[T + 1].At) + Vector3.Distance(body[T + 1].At, body[T + 2].At)) * (f.Locked ? 0.988f : 1.04f); var ankle = f.At - f.Turn * (body[T + 3].At - body[T + 2].At); var joint = centre + q[Pelvis] * (body[T].At - body[Pelvis].At); float flat = Mathf.Min(Flat(ankle - joint).magnitude, reach * 0.55f); sink = Mathf.Max(sink, joint.y - (ankle.y + Mathf.Sqrt(reach * reach - flat * flat)));
+            }
+            drop = sink > drop ? Mathf.Lerp(drop, sink, Near(0.035f, dt)) : Mathf.Lerp(drop, sink, Near(0.10f, dt)); centre.y -= drop; p[Pelvis] = centre; for (int i = Spine1; i <= UpperR; i++) if (i is not (LowerL or HandL)) p[i] += centre;
+            foreach (var f in feet)
+            {
+                int T = f.Thigh; p[T] = centre + q[Pelvis] * (body[T].At - body[Pelvis].At); var sole = body[T + 3].At - body[T + 2].At; var ankle = f.At - f.Turn * sole; float full = (Vector3.Distance(body[T].At, body[T + 1].At) + Vector3.Distance(body[T + 1].At, body[T + 2].At)) * 0.998f; var d = ankle - p[T];
+                // A leg that is too short lifts its heel and keeps the ball of the foot where it is.
+                if (d.sqrMagnitude > full * full) { f.Turn = Quaternion.FromToRotation(f.Turn * sole, f.At - (p[T] + d.normalized * full)) * f.Turn; ankle = f.At - f.Turn * sole; }
+                var knee = Quaternion.AngleAxis(warp * 0.6f, Vector3.up) * hips * shown[T] * Vector3.forward; Limb(T, T + 1, T + 2, ankle, knee, Vector3.forward, f.Level + 0.065f, hips * (T == ThighL ? Vector3.left : Vector3.right)); q[T + 2] = f.Turn; q[T + 3] = Quaternion.AngleAxis(Mathf.DeltaAngle(YawOf(hips * shown[T + 2]), YawOf(f.Turn)), Vector3.up) * hips * shown[T + 3];
             }
         }
+        bool first = true;
 
-        static float Ground(Vector3 p, float level, out Vector3 normal)
+        static float Ground(Vector3 at, float level, out Vector3 normal)
         {
-            if (Physics.Raycast(new Vector3(p.x, level + 0.55f, p.z), Vector3.down, out var h, 1.2f, 1, QueryTriggerInteraction.Ignore)) { normal = h.normal.y > 0.7f ? h.normal : Vector3.up; return h.point.y; }
+            if (Physics.Raycast(new Vector3(at.x, level + 0.55f, at.z), Vector3.down, out var h, 1.2f, 1, QueryTriggerInteraction.Ignore)) { normal = h.normal.y > 0.7f ? h.normal : Vector3.up; return h.point.y; }
             normal = Vector3.up; return level;
         }
 
-        void Set(Bone b, Vector3 at, Quaternion turn) => b.T.SetPositionAndRotation(at, turn * b.Rest);
-
-        void SolveLeg(Foot f, Quaternion hips)
-        {
-            var ankle = AnkleOf(f); float tip = f.Down ? 0f : Mathf.Lerp(32f, -14f, Mathf.Clamp01(f.Swing)) * Mathf.Clamp01(f.Lift * 9f); var foot = f.NowTurn * Quaternion.Euler(tip, 0f, 0f);
-            Limb(f.Thigh, f.Calf, f.Ankle, ankle, hips * new Vector3(f.Side * 0.16f, 0f, 1f), Vector3.forward); f.Ankle.T.rotation = foot * f.Ankle.Rest;
-        }
-
         /// <summary>Two-bone reach. The middle joint bends towards the pole.</summary>
-        void Limb(Bone a, Bone b, Bone c, Vector3 goal, Vector3 pole, Vector3 restPole)
+        void Limb(int a, int b, int c, Vector3 goal, Vector3 pole, Vector3 restPole, float least = -1e9f, Vector3 away = default)
         {
-            float l1 = Vector3.Distance(a.At, b.At), l2 = Vector3.Distance(b.At, c.At); var start = a.T.position; var to = goal - start; float d = Mathf.Clamp(to.magnitude, Mathf.Abs(l1 - l2) + 0.01f, (l1 + l2) * 0.999f); var dir = to.normalized;
+            Vector3 A = body[a].At, B = body[b].At, C = body[c].At; float l1 = Vector3.Distance(A, B), l2 = Vector3.Distance(B, C); var start = p[a]; var to = goal - start; float d = Mathf.Clamp(to.magnitude, Mathf.Abs(l1 - l2) + 0.01f, (l1 + l2) * 0.999f); var dir = to.normalized;
             float cos = Mathf.Clamp((l1 * l1 + d * d - l2 * l2) / (2f * l1 * d), -1f, 1f), sin = Mathf.Sqrt(1f - cos * cos); var side = Vector3.ProjectOnPlane(pole, dir).normalized; var mid = start + dir * (cos * l1) + side * (sin * l1); var end = start + dir * d;
-            a.T.rotation = Between(b.At - a.At, restPole, mid - start, side) * a.Rest; b.T.rotation = Between(c.At - b.At, restPole, end - mid, side) * b.Rest;
+            if (mid.y < least)
+            {   // A knee or an elbow swings around the line between its ends until it is above the floor.
+                var up = Vector3.ProjectOnPlane(Vector3.up, dir); float rise = up.magnitude, r = sin * l1 * rise; if (r > 1e-3f) { up /= rise; float k = Mathf.Clamp((least - start.y - dir.y * cos * l1) / r, -1f, 1f); var across = Vector3.Cross(dir, up); side = up * k + across * (Mathf.Sqrt(1f - k * k) * (Vector3.Dot(side + away * 0.7f, across) < 0f ? -1f : 1f)); mid = start + dir * (cos * l1) + side * (sin * l1); }
+            }
+            q[a] = Between(B - A, restPole, mid - start, side); q[b] = Between(C - B, restPole, end - mid, side); p[b] = mid; p[c] = end;
         }
         static Quaternion Between(Vector3 fromDir, Vector3 fromPole, Vector3 toDir, Vector3 toPole) => Quaternion.LookRotation(toDir, toPole) * Quaternion.Inverse(Quaternion.LookRotation(fromDir, fromPole));
 
-        void PlaceGun(Quaternion chest, Quaternion gaze, float speed, float sway, float dt)
+        void Arms(float yaw, float pitch, float speed, MotionKind kind, float dt)
         {
-            var shoulder = spine3.T.position + chest * (upperR.At - spine3.At); bool sprint = Fighter != null && Fighter.Input.Has(Buttons.Sprint) && speed > 5f; carry = Mathf.MoveTowards(carry, sprint && sinceShot > 0.4f ? 1f : 0f, dt * 5f); float c = Mathf.SmoothStep(0f, 1f, carry), kick = Mathf.Exp(-sinceShot * 16f) * Mathf.Clamp01(sinceShot * 60f);
-            // At the ready the stock sits in the shoulder and the sights are in front of the eyes. Sprinting carries the gun across the chest.
-            var aimTurn = gaze * Quaternion.Euler(-kick * 4f, 0f, 0f); var carryTurn = Quaternion.Euler(0f, gaze.eulerAngles.y, 0f) * Quaternion.Euler(24f, -52f + sway * 6f, 12f); var turn = Quaternion.Slerp(aimTurn, carryTurn, c) * Quaternion.Euler(-14f * reload, -10f * reload, -22f * reload);
-            var butt = Vector3.Lerp(head.T.position + gaze * new Vector3(0.075f, -0.085f, 0.055f), shoulder + chest * new Vector3(-0.04f, -0.20f, 0.17f), Mathf.Max(c, reload * 0.35f)); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.055f, -0.035f, 0.10f), 0.45f * (1f - c)) - turn * Vector3.forward * (kick * 0.03f);
-            var origin = butt - turn * Hold.Butt; if (Gun != null) Gun.SetPositionAndRotation(origin, turn);
-            // Right hand: palm on the grip from the right. Left hand: palm up under the fore-end, or working at the magazine while reloading.
-            clavR.T.rotation = chest * Quaternion.Euler(0f, -9f, 5f) * clavR.Rest; clavL.T.rotation = chest * Quaternion.Euler(0f, 13f, -4f) * clavL.Rest;
-            Hand(upperR, lowerR, handR, origin + turn * Hold.Right, turn, new Vector3(-0.10f, -0.42f, 0.90f), new Vector3(-0.96f, 0f, -0.1f), gaze * new Vector3(0.75f, -1f, -0.35f), false);
+            var chest = q[Spine3]; var gaze = Quaternion.Euler(pitch, yaw, 0f); var shoulder = p[Spine3] + chest * (body[UpperR].At - body[Spine3].At); float l = Mathf.SmoothStep(0f, 1f, low), c = Mathf.SmoothStep(0f, 1f, carry), kick = Mathf.Exp(-sinceShot * 16f) * Mathf.Clamp01(sinceShot * 60f), facing = YawOf(chest);
+            reload = Mathf.MoveTowards(reload, Fighter != null && Fighter.Shooter.State.Phase == WeaponPhase.Reloading ? 1f : 0f, dt * 4f);
+            // At the ready the stock sits in the shoulder and points where the player aims. On the run it is lowered, in a sprint it is held across the chest.
+            var turn = gaze * Quaternion.Euler(-kick * 4f, 0f, 0f); turn = Quaternion.Slerp(turn, Quaternion.Euler(36f, facing - Mathf.Lerp(26f, 12f, c) - 20f, 8f), l); turn = Quaternion.Slerp(turn, Quaternion.Euler(0f, facing, 0f) * Quaternion.Euler(20f, -62f, 14f), c); turn *= Quaternion.Euler(-14f * reload, -10f * reload, -22f * reload);
+            var cheek = p[Head] + gaze * new Vector3(0.072f, -0.088f, 0.055f); var pocket = shoulder + chest * new Vector3(-0.055f, -0.035f, 0.10f); var butt = Vector3.Lerp(pocket, cheek, Mathf.Lerp(0.45f, 0.8f, aim)); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.05f, -0.10f, 0.11f), l); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.05f, -0.21f, 0.15f), Mathf.Max(c, reload * 0.35f)) - turn * Vector3.forward * (kick * 0.03f);
+            var origin = butt - turn * Hold.Butt; q[ClavR] = chest * Quaternion.Euler(0f, -9f, 5f); q[ClavL] = chest * Quaternion.Euler(0f, 15f, -4f); p[UpperR] = p[ClavR] + q[ClavR] * (body[UpperR].At - body[ClavR].At); p[UpperL] = p[ClavL] + q[ClavL] * (body[UpperL].At - body[ClavL].At);
             float work = reload * (0.5f + 0.5f * Mathf.Sin(Time.time * 7f)); var left = Vector3.Lerp(Hold.Left, new Vector3(-0.05f, -0.16f, 0.0f), reload * 0.6f + work * 0.4f);
-            Hand(upperL, lowerL, handL, origin + turn * left, turn, Hold.LeftFingers, new Vector3(0.35f, 0.9f, -0.35f), gaze * new Vector3(-0.45f, -1f, -0.1f), true);
+            // The gun comes closer until both hands can hold it.
+            for (int i = 0; i < 2; i++) { origin += Short(UpperR, LowerR, HandR, origin + turn * Hold.Right); origin += Short(UpperL, LowerL, HandL, origin + turn * left); }
+            if (Gun != null) Gun.SetPositionAndRotation(origin, turn);
+            Hand(UpperR, LowerR, HandR, origin + turn * Hold.Right, turn, new Vector3(-0.10f, -0.42f, 0.90f), new Vector3(-0.96f, 0f, -0.1f), gaze * new Vector3(0.8f, -1f, -0.4f), false); Hand(UpperL, LowerL, HandL, origin + turn * left, turn, Hold.LeftFingers, new Vector3(0.35f, 0.9f, -0.35f), gaze * new Vector3(-0.4f, -1f, -0.1f), true);
         }
-        float carry;
 
-        void Hand(Bone upper, Bone lower, Bone hand, Vector3 wrist, Quaternion gun, Vector3 fingersDir, Vector3 palmDir, Vector3 pole, bool left)
+        Vector3 Short(int a, int b, int c, Vector3 goal) { float full = (Vector3.Distance(body[a].At, body[b].At) + Vector3.Distance(body[b].At, body[c].At)) * 0.985f; var d = goal - p[a]; float m = d.magnitude; return m > full ? d * (full / m - 1f) : default; }
+
+        void Hand(int upper, int lower, int hand, Vector3 wrist, Quaternion gun, Vector3 fingersDir, Vector3 palmDir, Vector3 pole, bool left)
         {
             // Elbows bend outwards and down from the rest pose, whose forearms bend forwards.
-            Limb(upper, lower, hand, wrist, pole, Vector3.back); string s = left ? "_l" : "_r"; var along = bones["middle_01" + s].At - hand.At;
-            var turn = Quaternion.LookRotation(gun * fingersDir, gun * palmDir) * Quaternion.Inverse(Quaternion.LookRotation(along, PalmOf(left))); hand.T.rotation = turn * hand.Rest;
+            Limb(upper, lower, hand, wrist, pole, Vector3.back, root.y + 0.045f, q[Spine3] * (left ? Vector3.left : Vector3.right)); string s = left ? "_l" : "_r"; var along = bones["middle_01" + s].At - body[hand].At; q[hand] = Quaternion.LookRotation(gun * fingersDir, gun * palmDir) * Quaternion.Inverse(Quaternion.LookRotation(along, PalmOf(left)));
         }
-
-        void Curl() { foreach (var f in fingers) f.T.localRotation = Quaternion.AngleAxis(f.Thumb ? 12f + f.Joint * 10f : (f.Joint == 0 ? 42f : 52f) * (f.Left ? 0.72f : 1f), f.Hinge) * f.Rest; }
 
         // ---------------------------------------------------------------- ragdoll
         void BuildRagdoll()

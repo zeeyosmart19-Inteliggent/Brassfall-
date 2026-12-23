@@ -20,6 +20,8 @@ namespace Brassfall.Modes
         public readonly List<Fighter> All = new(); public readonly List<BotBrain> Bots = new();
         public ThrowableSystem Grenades { get; private set; } public BulletSystem Bullets { get; private set; } public CombatEffects Effects;
         public LocalPlayer Player; public Fighter Me { get; private set; }
+        /// <summary>Whose eyes the camera looks through: mine, or a friend's after I died.</summary>
+        [NonSerialized] public Fighter Eyes;
         public float Now { get; private set; }
         public Vector3 Charge { get; private set; } public bool ChargeLoose { get; private set; }
         /// <summary>Milliseconds the bots needed in the last tick.</summary>

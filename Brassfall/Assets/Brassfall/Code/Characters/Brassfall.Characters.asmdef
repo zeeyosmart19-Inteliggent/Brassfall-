@@ -10,7 +10,10 @@
     "Unity.RenderPipelines.HighDefinition.Runtime",
     "Unity.InputSystem",
     "Unity.Animation.Rigging",
-    "Unity.Cinemachine"
+    "Unity.Cinemachine",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics"
   ],
   "autoReferenced": true,
   "noEngineReferences": false

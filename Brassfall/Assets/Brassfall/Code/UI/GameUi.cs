@@ -34,7 +34,7 @@ namespace Brassfall.UI
             if (Has("-bfTrial")) { enabled = false; return; }
             if (EventSystem.current == null) { var e = new GameObject("EventSystem"); e.AddComponent<EventSystem>(); e.AddComponent<InputSystemUIInputModule>().AssignDefaultActions(); }
             Build(); if (Match == null || Has("-bfDemo")) { hud.Match = null; hud.Range = Player.GetComponent<Shooter>(); if (Has("-bfDemo")) { var gun = Arg("-bfGun", null); if (gun != null) hud.Range.Equip(gun, null); } Show(Page.None); return; }
-            if (Has("-bfSmoke") || Has("-bfWatch")) { Player.gameObject.SetActive(false); Match.Player = null; First.Hidden = true; mode = GameMode.Crossfire; size = 8; Play(); return; }
+            if (Has("-bfSmoke") || Has("-bfWatch")) { Player.enabled = false; Player.GetComponent<Shooter>().enabled = false; Match.Player = null; First.Hidden = true; mode = GameMode.Crossfire; size = 8; Play(); return; }
             if (Has("-bfHost")) { mode = Enum.Parse<GameMode>(Arg("-bfMode", "Crossfire")); size = int.Parse(Arg("-bfHost", "4")); hosting = true; Play(); return; }
             if (Has("-bfJoin") && NetSession.Parse(Arg("-bfJoin", ""), out var there)) { Player.enabled = false; First.Hidden = true; Show(Page.Online); Join(there); return; }
             if (NetSession.Get.Rejoin) { Player.enabled = false; First.Hidden = true; Show(Page.Online); joining = true; NetSession.Get.CallAgain(); return; }

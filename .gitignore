@@ -22,3 +22,6 @@ captures/
 # Scanned textures: 2+ GB, rebuilt by ArtSource/fetch_*.py then pack_*.sh. Their .meta files are kept.
 Brassfall/Assets/Brassfall/Art/Environment/Surfaces/**/*.png
 Brassfall/Assets/Brassfall/Art/Environment/Props/**/*.png
+
+# Recorded motion: fetched again with ArtSource/Motion/fetch_motion.py
+ArtSource/Motion/raw/

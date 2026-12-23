@@ -1,20 +1,32 @@
 using System;
 using Brassfall.Core;
+using Brassfall.Sim;
 using UnityEngine;
 
 namespace Brassfall.Characters
 {
-    /// <summary>Shows the gun the player holds and sets the zoom. One view model per gun waits, switched off, under the camera.</summary>
+    /// <summary>Hands and gun in front of the camera, and the zoom. Normally your own; after you die, those of the friend whose eyes you look through.</summary>
     public sealed class FirstPerson : MonoBehaviour
     {
         public Shooter Shooter; public Camera Camera; public ViewModel[] Guns = Array.Empty<ViewModel>();
-        /// <summary>Hides hands and gun, for example while dead or in the menu.</summary>
+        /// <summary>Hides hands and gun, for example while you fall.</summary>
         public bool Hidden { get => hidden; set { hidden = value; Refresh(); } }
-        bool hidden;
+        bool hidden; Shooter own, hooked;
         public ViewModel Current { get; private set; }
         public bool Scoped => Current != null && !hidden && Current.Scoped;
 
-        void Start() { Shooter.Changed += Refresh; Refresh(); }
+        void Awake() => own = Shooter;
+        void Start() { if (hooked == null) Through(null); }
+
+        /// <summary>Looks out of this fighter's eyes, with that fighter's hands and gun. Null is the player at this computer.</summary>
+        public void Through(Fighter f)
+        {
+            if (own == null) own = Shooter; if (hooked != null) { hooked.Changed -= Refresh; hooked.Fired -= Fired; }
+            hooked = Shooter = f != null ? f.Shooter : own; hooked.Changed += Refresh; hooked.Fired += Fired; foreach (var g in Guns) g.Follow(hooked, f); Refresh();
+        }
+        void OnDestroy() { if (hooked != null) { hooked.Changed -= Refresh; hooked.Fired -= Fired; } }
+        void Fired() { if (Current != null && !hidden) Current.Fire(); }
+
         void Refresh()
         {
             Current = null; string id = Shooter.Info.Id;

@@ -46,14 +46,14 @@ namespace Brassfall.Audio
             hooked = true; Match.Noise += OnNoise; Match.Burst += g => { float d = Vector3.Distance(g.Position, Ear.position); if (g.Kind == Throwable.Frag) { Play("explosion", g.Position, 1f, 9, 160f); if (d > 30f) Play("explosion_far", g.Position, 0.9f, 8, 260f); } else if (g.Kind == Throwable.Flash) { Play("flash_pop", g.Position, 1f, 8); if (Match.Me != null && Match.Me.BlindUntil > Match.Now + 0.8f) Flat("tinnitus", 0.4f); } else Play("smoke_hiss", g.Position, 0.7f, 5, 60f); };
             Match.Hurt += (f, h, d) => { if (Match.Me == null) return; if (h.Attacker == Match.Me.Id && f != Match.Me) Flat(f.Health <= 0.01f ? "kill" : "hit", 0.42f); if (f == Match.Me) Flat("impact_flesh", 0.75f); }; Match.Killed += (_, v, _, _) => Play("body_fall", v.State.Position, 0.8f, 4, 40f);
             var r = Match.Rules; r.RoundLive += () => Flat("sting_round", 0.4f * GameOptions.Music); r.ChargePlanted += () => { Flat("planted", 0.5f); beep = 0f; }; r.FlagMoved += (t, what, _) => { bool own = Match.Me != null && Match.Me.Team == t; if (what == FlagEvent.Captured) Flat(own ? "sting_lose" : "sting_win", 0.7f * GameOptions.Music, 9); else if (what == FlagEvent.Taken) Flat(own ? "planted" : "radio", 0.45f); else if (what == FlagEvent.Returned && own) Flat("defused", 0.45f); }; r.AreaTaken += (_, t) => { if (Match.Me != null && t >= 0) Flat(t == Match.Me.Team ? "defused" : "radio", 0.35f); }; r.Climbed += id => { if (Match.Me != null && id == Match.Me.Id) Flat("rack", 0.5f); }; r.RoundEnded += (w, how) => { if (how == RoundEnd.ChargeDefused) Flat("defused", 0.5f); }; r.Finished += w => { if (Match.Me != null) Flat(w == Match.Me.Team ? "sting_win" : "sting_lose", 0.9f * GameOptions.Music, 9); };
-            foreach (var f in Match.All) { var who = f; f.Shooter.Changed += () => { if (who.Alive) Handling(who, "swap", 0.35f); }; if (f == Match.Me) f.Shooter.Fired += () => { var a = f.Shooter.Info.Stats.Mode; if (a == FireMode.Pump) StartCoroutine(Later("pump", 0.18f, 0.5f)); else if (a == FireMode.Bolt) StartCoroutine(Later("bolt", 0.30f, 0.5f)); }; }
+            foreach (var f in Match.All) { var who = f; f.Shooter.Changed += () => { if (who.Alive) Handling(who, "swap", 0.35f); }; f.Shooter.Fired += () => { if (who != Match.Eyes) return; var a = who.Shooter.Info.Stats.Mode; if (a == FireMode.Pump) StartCoroutine(Later("pump", 0.18f, 0.5f)); else if (a == FireMode.Bolt) StartCoroutine(Later("bolt", 0.30f, 0.5f)); }; }
         }
         System.Collections.IEnumerator Later(string n, float wait, float volume) { yield return new WaitForSeconds(wait); Flat(n, volume); }
-        void Handling(Fighter f, string n, float v) => Play(n, f.Eye, v, 3, 25f, f == Match.Me);
+        void Handling(Fighter f, string n, float v) => Play(n, f.Eye, v, 3, 25f, f == Match.Eyes);
 
         void OnNoise(Vector3 at, float radius, int source, string what)
         {
-            var f = source >= 0 ? Match.All[source] : null; bool mine = f != null && f == Match.Me && f.Alive;
+            var f = source >= 0 ? Match.All[source] : null; bool mine = f != null && f == Match.Eyes && f.Alive;
             switch (what)
             {
                 case "shot":

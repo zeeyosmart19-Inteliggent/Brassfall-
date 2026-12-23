@@ -14,7 +14,7 @@ namespace Brassfall.UI
     public sealed class Hud : MonoBehaviour
     {
         public Match Match; public MatchView View; public FirstPerson First; public Shooter Range;
-        TextMeshProUGUI health, armor, ammo, reserve, gun, extras, money, clock, west, east, alive, note, hint, watching, phase; Image bar, armorBar, vignette, white, progress; RectTransform progressBox, cross, hit; readonly Image[] lines = new Image[4], hitLines = new Image[4], arrows = new Image[4]; readonly float[] arrowAge = { 9, 9, 9, 9 }; readonly Vector3[] arrowFrom = new Vector3[4]; RawImage scope; Image[] scopeSides; Image dot, dotGlow;
+        TextMeshProUGUI health, armor, ammo, reserve, gun, extras, money, clock, west, east, alive, note, hint, watching, phase; Image bar, armorBar, vignette, white, progress; RectTransform progressBox, cross, hit; readonly Image[] lines = new Image[4], hitLines = new Image[4], arrows = new Image[4]; readonly float[] arrowAge = { 9, 9, 9, 9 }; readonly Vector3[] arrowFrom = new Vector3[4]; RawImage scope; Image[] scopeSides; Image dot, dotGlow, dark;
         sealed class Line { public RectTransform Box; public TextMeshProUGUI Text; public Image Plate; public float Left; } readonly List<Line> feed = new(); float hitAge = 9f, hurt, noteLeft; bool killHit; int nextArrow, shownAmmo = -1, shownReserve = -1, shownHealth = -1, shownArmor = -1, shownMoney = -1, shownClock = -1; RectTransform lowLeft;
         static readonly Vector2 Mid = new(0.5f, 0.5f);
 
@@ -44,7 +44,7 @@ namespace Brassfall.UI
                 areas[z] = Kit.Box(root, "Area", new Vector2(0.5f, 1f), new Vector2((z - 1) * 64f, -104f), new Vector2(54f, 40f)); Kit.Paint(areas[z], Kit.Ink); areaFill[z] = Kit.Paint(Kit.Box(areas[z], "Fill", Vector2.zero, Vector2.one, new Vector2(0f, 0f), Vector2.zero, Vector2.zero), Color.clear); areaName[z] = Kit.Label(areas[z], "Name", Mid, Vector2.zero, new Vector2(54f, 40f), "ABC"[z].ToString(), 27f, Kit.Paper, TextAlignmentOptions.Center, true);
                 spots[z] = Kit.Box(root, "Spot", Vector2.zero, Vector2.zero, new Vector2(46f, 46f)); spots[z].pivot = Mid; spotBack[z] = Kit.Paint(spots[z], Kit.Ink); spotBack[z].sprite = Kit.Disc; spotName[z] = Kit.Label(spots[z], "Name", Mid, Vector2.zero, new Vector2(120f, 60f), "", 24f, Kit.Paper, TextAlignmentOptions.Center, true); areas[z].gameObject.SetActive(false); spots[z].gameObject.SetActive(false);
             }
-            white = Kit.Paint(Kit.Fill(root, "Flash"), new Color(1f, 1f, 1f, 0f));
+            dark = Kit.Paint(Kit.Fill(root, "Dark"), Color.clear); dark.transform.SetAsFirstSibling(); white = Kit.Paint(Kit.Fill(root, "Flash"), new Color(1f, 1f, 1f, 0f));
         }
 
         readonly RectTransform[] areas = new RectTransform[3], spots = new RectTransform[3]; readonly Image[] areaFill = new Image[3], spotBack = new Image[3]; readonly TextMeshProUGUI[] areaName = new TextMeshProUGUI[3], spotName = new TextMeshProUGUI[3];
@@ -109,7 +109,7 @@ namespace Brassfall.UI
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime; Fighter me = Match != null && Match.Running ? Match.Me : null, shown = me != null && me.Alive ? me : View != null ? View.Watching : null; var s = shown != null ? shown.Shooter : Match == null ? Range : null; bool own = me != null && me.Alive || Match == null;
+            float dt = Time.unscaledDeltaTime; Fighter me = Match != null && Match.Running ? Match.Me : null, shown = me != null && me.Alive ? me : View != null ? View.Watching : null; var s = shown != null ? shown.Shooter : Match == null ? Range : null; bool own = shown != null || Match == null; if (View != null) dark.color = new Color(0.004f, 0.004f, 0.006f, Match != null && Match.Running && (me == null || !me.Alive) ? View.Dark : 0f);
             lowLeft.gameObject.SetActive(shown != null); if (shown != null) { Number(health, ref shownHealth, Mathf.CeilToInt(shown.Health)); Level(bar, shown.Health / 100f); bar.color = shown.Health < 30f ? Kit.Warn : Kit.Paper; int a = Mathf.CeilToInt(shown.Armor); if (a != shownArmor) { shownArmor = a; armor.text = a > 0 ? L.T("ARMOR") + " " + a + (shown.Helmet ? " +" : "") : L.T("NO ARMOR"); } Level(armorBar, shown.Armor / 100f); }
             ammo.transform.parent.parent.gameObject.SetActive(s != null); if (s != null) { Number(ammo, ref shownAmmo, s.State.Ammo); Number(reserve, ref shownReserve, s.State.Reserve); ammo.color = s.State.Ammo <= s.Weapon.Magazine / 5 ? Kit.Warn : Kit.Paper; if (gun.text != s.Info.Name) gun.text = s.Info.Name; }
 
@@ -128,7 +128,7 @@ namespace Brassfall.UI
             if (me != null) { var c = r.Cards[me.Id]; Number(money, ref shownMoney, c.Money); if (Match.Config.Rounds) { if (!money.text.StartsWith("$")) money.text = "$" + c.Money; } else money.text = ""; extras.text = $"{Have(c, 0, KeysPage.Name(Act.Frag), "Frag")}{Have(c, 1, KeysPage.Name(Act.Flash), "Flash")}{Have(c, 2, KeysPage.Name(Act.Smoke), "Smoke")}{(r.Carrier == me.Id ? "   <color=#E3A84A>" + L.T("CHARGE") + "</color>" : c.Kit ? "   " + L.T("KIT") : "")}"; } else { money.text = extras.text = ""; }
             ShowAreas(r, shown); if (Match.Config.Mode == GameMode.Colours) ShowFlags(r, me, shown);
             float blind = shown != null ? Mathf.Clamp01((shown.BlindUntil - Match.Now) / Mathf.Max(0.3f, shown.BlindFull * 0.6f)) : 0f; white.color = GameOptions.ReducedFlash ? new Color(0.08f, 0.08f, 0.09f, blind) : new Color(1f, 1f, 0.98f, blind);
-            watching.text = me != null && !me.Alive && View.Watching != null ? L.T("Watching") + " " + View.Watching.DisplayName + (Match.Config.Rounds ? "" : "   " + Mathf.CeilToInt(Mathf.Max(0f, r.Cards[me.Id].RespawnIn))) : "";
+            watching.text = me != null && !me.Alive ? (View.Watching != null ? L.T("Watching") + " " + View.Watching.DisplayName : "") + (Match.Config.Rounds ? "" : "   " + Mathf.CeilToInt(Mathf.Max(0f, r.Cards[me.Id].RespawnIn))) : "";
             bool working = r.Worker >= 0 && shown != null && r.Worker == shown.Id; if (progressBox.gameObject.activeSelf != working) progressBox.gameObject.SetActive(working); if (working) Level(progress, r.WorkDone / r.WorkNeeded); hint.text = BuyMenu.Showing ? "" : Hint(me, r, working);
         }
 

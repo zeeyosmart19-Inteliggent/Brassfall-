@@ -33,10 +33,12 @@ namespace Brassfall.Sim
     [Serializable]
     public sealed class MoveConfig
     {
-        public float Walk = 1.9f, Run = 4.4f, Sprint = 6.2f, Crouch = 2.0f, Prone = 0.8f;
-        public float GroundAccel = 55f, Friction = 10f, AirAccel = 12f, AirSpeed = 4.4f;
+        public float Walk = 1.9f, Run = 4.4f, Sprint = 6.2f, Crouch = 1.6f, Prone = 0.8f;
+        /// <summary>Nobody is as fast sideways or backwards as forwards.</summary>
+        public float Sideways = 0.85f, Backwards = 0.72f;
+        public float GroundAccel = 30f, SprintAccel = 7f, Friction = 7f, AirAccel = 12f, AirSpeed = 4.4f;
         public float Gravity = 18f, JumpHeight = 0.9f, StepHeight = 0.35f, MaxSlope = 48f;
-        public float Radius = 0.3f, StandHeight = 1.8f, CrouchHeight = 1.25f, ProneHeight = 0.65f, HeightSpeed = 5f;
+        public float Radius = 0.3f, StandHeight = 1.8f, CrouchHeight = 1.25f, ProneHeight = 0.65f, HeightSpeed = 2.8f, ProneSpeed = 1.8f, RiseSpeed = 1f;
         public float SlideSpeed = 7.2f, SlideDuration = 0.75f, LeanSpeed = 6f;
         public float JumpVelocity => Mathf.Sqrt(2f * Gravity * JumpHeight);
         public float HeightOf(Stance s) => s == Stance.Stand ? StandHeight : s == Stance.Crouch ? CrouchHeight : ProneHeight;

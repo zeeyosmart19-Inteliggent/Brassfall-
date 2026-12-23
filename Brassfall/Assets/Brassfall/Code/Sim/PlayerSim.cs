@@ -28,7 +28,11 @@ namespace Brassfall.Sim
             if (s.Grounded)
             {
                 if (s.SlideTime > 0f) flat = Vector3.MoveTowards(flat, Vector3.zero, 5f * dt);
-                else flat = Vector3.MoveTowards(flat, wish * (TargetSpeed(s, i, move, c) * (i.Slow > 0f ? i.Slow : 1f)), (wish.sqrMagnitude > 0.001f ? c.GroundAccel : c.Friction * c.Run) * dt);
+                else
+                {
+                    // Running starts at once, but getting from a run into a sprint takes a moment.
+                    float most = Mathf.Max(c.Run, flat.magnitude + c.SprintAccel * dt); flat = Vector3.ClampMagnitude(Vector3.MoveTowards(flat, wish * TargetSpeed(s, i, move, c), (wish.sqrMagnitude > 0.001f ? c.GroundAccel : c.Friction * c.Run) * dt), most);
+                }
                 vertical = 0f;
                 if (jump && s.Stance != Stance.Prone) { vertical = c.JumpVelocity; s.Grounded = false; s.SlideTime = 0f; }
             }
@@ -75,12 +79,11 @@ namespace Brassfall.Sim
             return s;
         }
 
-        static float TargetSpeed(in PlayerState s, in PlayerInput i, Vector2 move, MoveConfig c)
+        /// <summary>Speed over the ground that this input leads to if it is held.</summary>
+        public static float TargetSpeed(in PlayerState s, in PlayerInput i, Vector2 move, MoveConfig c)
         {
-            if (s.Stance == Stance.Prone) return c.Prone;
-            if (s.Stance == Stance.Crouch) return c.Crouch;
-            if (i.Has(Buttons.Sprint) && move.y > 0.5f && !i.Has(Buttons.Aim)) return c.Sprint;
-            return i.Has(Buttons.Walk) || i.Has(Buttons.Aim) ? c.Walk : c.Run;
+            float v = s.Stance == Stance.Prone ? c.Prone : s.Stance == Stance.Crouch ? c.Crouch : i.Has(Buttons.Sprint) && move.y > 0.5f && !i.Has(Buttons.Aim) ? c.Sprint : i.Has(Buttons.Walk) || i.Has(Buttons.Aim) ? c.Walk : c.Run;
+            float ahead = move.sqrMagnitude > 1e-4f ? move.y / move.magnitude : 1f; return v * (i.Slow > 0f ? i.Slow : 1f) * Mathf.Lerp(c.Sideways, ahead > 0f ? 1f : c.Backwards, Mathf.Abs(ahead));
         }
 
         static void UpdateStance(ref PlayerState s, in PlayerInput i, Vector3 wish, float dt, MoveConfig c, ICollisionWorld w)
@@ -98,7 +101,7 @@ namespace Brassfall.Sim
             // Never stand up into a ceiling: fall back to the tallest stance that fits.
             while (want < s.Stance && w.Overlaps(s.Position + Vector3.up * Skin, c.Radius - Skin, c.HeightOf(want))) want++;
             s.Stance = want;
-            s.Height = Mathf.MoveTowards(s.Height, c.HeightOf(want), c.HeightSpeed * dt);
+            s.Height = Mathf.MoveTowards(s.Height, c.HeightOf(want), (want == Stance.Prone ? c.ProneSpeed : s.Height < c.CrouchHeight - 0.01f ? c.RiseSpeed : c.HeightSpeed) * dt);
         }
 
         static void Slide(ref Vector3 pos, Vector3 delta, float height, MoveConfig c, ICollisionWorld w, bool canStep)

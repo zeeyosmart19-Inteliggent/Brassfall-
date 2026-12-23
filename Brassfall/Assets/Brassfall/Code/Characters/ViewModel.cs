@@ -16,7 +16,9 @@ namespace Brassfall.Characters
         public GunRig Rig => rig ??= GunRig.Of(WeaponId); GunRig rig;
         /// <summary>True while a telescopic sight fills the screen.</summary>
         public bool Scoped { get; private set; }
-        Transform[] parts; Vector3[] rest; Quaternion[] restTurn; Renderer[] looks; bool ejected = true, hooked;
+        Transform[] parts; Vector3[] rest; Quaternion[] restTurn; Renderer[] looks; bool ejected = true; Fighter who;
+        /// <summary>Movement of whoever holds the gun.</summary>
+        PlayerState Body => who != null ? who.State : Player != null ? Player.State : default;
         Vector3 kick, kickSpeed, twist, twistSpeed; Quaternion lastView; Vector2 sway; float bob, sinceShot = 9f, load, side;
 
         void Awake()
@@ -28,10 +30,12 @@ namespace Brassfall.Characters
         void OnEnable()
         {
             if (Arms != null) Arms.Init(); lastView = transform.parent.rotation; kick = kickSpeed = twist = twistSpeed = default; load = 0f; sinceShot = 9f; ejected = true; if (Flash != null) Flash.enabled = false;
-            if (hooked || Shooter == null) return; hooked = true; Shooter.Fired += Fire;
         }
 
-        void Fire()
+        /// <summary>Hands the gun to somebody else. Null is the player at this computer.</summary>
+        public void Follow(Shooter shooter, Fighter fighter) { Shooter = shooter; who = fighter; if (isActiveAndEnabled) OnEnable(); }
+
+        public void Fire()
         {
             if (!isActiveAndEnabled) return; float steady = Mathf.Lerp(1f, 0.6f, Shooter.Aim01);
             sinceShot = 0f; kickSpeed += new Vector3(0f, 0.1f * Rig.Kick, -Rig.Kick) * steady; twistSpeed += new Vector3(-Rig.Rise, Random.Range(-0.16f, 0.16f) * Rig.Rise, Random.Range(-0.24f, 0.24f) * Rig.Rise) * steady; ejected = false; side = Random.value;
@@ -47,7 +51,7 @@ namespace Brassfall.Characters
             var delta = Quaternion.Inverse(lastView) * transform.parent.rotation; lastView = transform.parent.rotation; var e = delta.eulerAngles;
             sway = Vector2.Lerp(sway, new Vector2(Mathf.Clamp(Mathf.DeltaAngle(0f, e.y), -4f, 4f), Mathf.Clamp(Mathf.DeltaAngle(0f, e.x), -4f, 4f)), 1f - Mathf.Exp(-14f * dt));
 
-            var v = Player.State.Velocity; float speed = Player.State.Grounded ? new Vector2(v.x, v.z).magnitude : 0f; bob += dt * (2.2f + speed * 1.55f); float stride = Mathf.Clamp01(speed / 6.2f);
+            var body = Body; var v = body.Velocity; float speed = body.Grounded ? new Vector2(v.x, v.z).magnitude : 0f; bob += dt * (2.2f + speed * 1.55f); float stride = Mathf.Clamp01(speed / 6.2f);
             var bobOffset = new Vector3(Mathf.Cos(bob) * 0.012f, -Mathf.Abs(Mathf.Sin(bob)) * 0.014f, 0f) * (stride * hip) + new Vector3(0f, Mathf.Sin(Time.time * 1.5f) * 0.0016f, 0f) * hip;
             Spring(ref kick, ref kickSpeed, 230f, 21f, dt); Spring(ref twist, ref twistSpeed, 190f, 17f, dt);
 
@@ -74,7 +78,7 @@ namespace Brassfall.Characters
             var axis = new Vector3(0f, Rig.Muzzle.y, 0f); var lifted = Quaternion.AngleAxis(48f * turn, Vector3.forward); for (int i = 0; i < Bolt.Length; i++, k++) Move(k, Vector3.back * (Rig.Travel * bolt) + (axis + lifted * (rest[k] - axis) - rest[k]), lifted);
             for (int i = 0; i < Magazine.Length; i++, k++) Move(k, mag, Quaternion.identity); for (int i = 0; i < Charging.Length; i++, k++) Move(k, Vector3.back * (0.05f * charge), Quaternion.identity);
 
-            if (!ejected && sinceShot > eject) { ejected = true; if (Effects != null) Effects.Eject(transform.TransformPoint(Rig.Port), transform.rotation, transform.TransformDirection(new Vector3(1.9f + side * 0.7f, 1.2f + side * 0.6f, -0.7f + side * 0.5f)) + Player.State.Velocity, Rig.Brass); }
+            if (!ejected && sinceShot > eject) { ejected = true; if (Effects != null) Effects.Eject(transform.TransformPoint(Rig.Port), transform.rotation, transform.TransformDirection(new Vector3(1.9f + side * 0.7f, 1.2f + side * 0.6f, -0.7f + side * 0.5f)) + body.Velocity, Rig.Brass); }
             if (Flash != null) Flash.enabled = sinceShot < 0.035f && !Core.GameOptions.ReducedFlash;
             bool scope = Shooter.Info.Zoom >= 3f && Shooter.Aim01 > 0.9f; if (scope != Scoped) { Scoped = scope; foreach (var r in looks) if (r != null) r.enabled = !scope; }
         }
