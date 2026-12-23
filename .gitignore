@@ -25,3 +25,6 @@ Brassfall/Assets/Brassfall/Art/Environment/Props/**/*.png
 
 # Recorded motion: fetched again with ArtSource/Motion/fetch_motion.py
 ArtSource/Motion/raw/
+
+# Generated map geometry, 350 MB, rebuilt by docs/maps.sh
+Brassfall/Assets/Brassfall/Maps/*_Meshes.asset

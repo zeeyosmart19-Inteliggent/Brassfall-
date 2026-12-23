@@ -14,7 +14,7 @@ namespace Brassfall.Editor
                 var size = Arg("-captureSize", "3840x2160").Split('x'); int w = int.Parse(size[0]), h = int.Parse(size[1]);
                 string output = Path.GetFullPath(Arg("-captureOut", "../captures/latest")); Directory.CreateDirectory(output);
                 string only = Arg("-captureScene", null);
-                var scenes = only != null ? new[] { only } : AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Brassfall/Maps" }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
+                var scenes = only != null ? only.Split(',') : AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Brassfall/Maps" }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
                 int count = 0;
                 foreach (var path in scenes)
                 {

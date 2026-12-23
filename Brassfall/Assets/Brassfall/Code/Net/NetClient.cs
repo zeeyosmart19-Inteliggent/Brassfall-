@@ -15,7 +15,7 @@ namespace Brassfall.Net
     public sealed class NetClient : IDisposable
     {
         public enum Stage { Calling, Playing, Lost, Refused }
-        public sealed class Terms { public int Seat, PerTeam; public MatchConfig Config; public uint Tick; }
+        public sealed class Terms { public int Seat, PerTeam, Map; public MatchConfig Config; public uint Tick; }
         struct Look { public bool Alive, Grounded, Aim, Reload; public int Gun, Shots, Health, Armor; public Vector3 At; public float Yaw, Pitch, Height, Lean; }
         sealed class Shot { public uint Tick; public readonly Look[] Of = new Look[32]; }
 
@@ -48,7 +48,7 @@ namespace Brassfall.Net
             else if (type == Wire.Refused) { Reason = r.U8(); State = Stage.Refused; } else if (type == Wire.Bye) { if (r.U32() == key) State = Stage.Lost; }
             else if (type == Wire.Welcome && State == Stage.Calling)
             {
-                uint k = r.U32(); var d = new Terms { Seat = r.U8(), PerTeam = r.U8() }; d.Config = new MatchConfig { Mode = (GameMode)Mathf.Min(r.U8(), (int)GameMode.Colours), RoundsToWin = r.U8(), SwapAfter = r.U8(), KillsToWin = r.U16(), BuyTime = r.F32(), RoundTime = r.F32(), Respawn = r.F32() }; d.Tick = r.U32(); if (r.Bad || d.PerTeam is < 1 or > 8 || d.Seat >= d.PerTeam * 2) return; key = k; Deal = d; Link.LastHeard = now; State = Stage.Playing;
+                uint k = r.U32(); var d = new Terms { Seat = r.U8(), PerTeam = r.U8(), Map = r.U8() }; d.Config = new MatchConfig { Mode = (GameMode)Mathf.Min(r.U8(), (int)GameMode.Colours), RoundsToWin = r.U8(), SwapAfter = r.U8(), KillsToWin = r.U16(), BuyTime = r.F32(), RoundTime = r.F32(), Respawn = r.F32() }; d.Tick = r.U32(); if (r.Bad || d.Map >= MapList.All.Length || d.PerTeam is < 1 or > 8 || d.Seat >= d.PerTeam * 2) return; key = k; Deal = d; Link.LastHeard = now; State = Stage.Playing;
             }
         }
 

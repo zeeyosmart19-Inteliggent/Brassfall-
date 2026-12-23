@@ -25,9 +25,9 @@ namespace Brassfall.UI
         void OnDisable() { if (Application.isPlaying) NetSession.Get.Search(false); }
         void Update()
         {
-            wait -= Time.unscaledDeltaTime; if (wait > 0f || found == null) return; wait = 0.5f; var games = NetSession.Get.Games; string key = string.Join("|", games.Select(g => g.At + g.Name + g.People + g.Mode)); if (key == shown) return; shown = key; for (int i = found.childCount - 1; i >= 0; i--) Destroy(found.GetChild(i).gameObject);
+            wait -= Time.unscaledDeltaTime; if (wait > 0f || found == null) return; wait = 0.5f; var games = NetSession.Get.Games; string key = string.Join("|", games.Select(g => g.At + g.Name + g.People + g.Mode + "." + g.Map)); if (key == shown) return; shown = key; for (int i = found.childCount - 1; i >= 0; i--) Destroy(found.GetChild(i).gameObject);
             if (games.Count == 0) { var e = Kit.Box(found, "None", new Vector2(0f, 1f), Vector2.zero, new Vector2(0f, 40f)); e.gameObject.AddComponent<LayoutElement>().minHeight = 40f; Kit.Text(e, "Text", L.T("None found yet"), 22f, Kit.Paper, TextAlignmentOptions.Left).margin = new Vector4(22f, 0f, 0f, 0f); return; }
-            foreach (var g in games.Take(4)) { var at = g.At; var b = Kit.Button(found, "Game", 48f, () => Join(at)); b.GetComponentInChildren<TextMeshProUGUI>().text = $"{g.Name}   {GameUi.ModeName((Sim.GameMode)g.Mode)}   {g.People}/{g.Seats}"; }
+            foreach (var g in games.Take(4)) { var at = g.At; var b = Kit.Button(found, "Game", 48f, () => Join(at)); b.GetComponentInChildren<TextMeshProUGUI>().text = $"{g.Name}   {GameUi.ModeName((Sim.GameMode)g.Mode)}   {MapList.All[g.Map].Name}   {g.People}/{g.Seats}"; }
         }
 
         public static TMP_InputField Field(Transform list, string label, string value, int most, Action<string> changed)

@@ -43,3 +43,51 @@ All motion was fitted to our own skeleton, cut and compressed into `Resources/Mo
 CMU asks for this text: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 Made for this project, no outside source: all guns, arms, uniforms and gear (Blender scripts in `ArtSource/`), decals and effect sprites, and all sounds and music (synthesized by the scripts in `ArtSource/Audio`).
+| brick_4 (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/brick_4 | 2026-12-23 |
+| damaged_plaster (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/damaged_plaster | 2026-12-23 |
+| clay_roof_tiles_02 (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/clay_roof_tiles_02 | 2026-12-23 |
+| cobblestone_floor_04 (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/cobblestone_floor_04 | 2026-12-23 |
+| brick_pavement_02 (4k surface) | Poly Haven | Charlotte Baglioni | CC0 | https://polyhaven.com/a/brick_pavement_02 | 2026-12-23 |
+| floor_tiles_06 (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/floor_tiles_06 | 2026-12-23 |
+| floor_tiles_02 (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/floor_tiles_02 | 2026-12-23 |
+| dirty_tiles (4k surface) | Poly Haven | Matterfield, Jenelle van Heerden | CC0 | https://polyhaven.com/a/dirty_tiles | 2026-12-23 |
+| anti_skid_tiles (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/anti_skid_tiles | 2026-12-23 |
+| marble_cliff_01 (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/marble_cliff_01 | 2026-12-23 |
+| marble_rock_01 (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/marble_rock_01 | 2026-12-23 |
+| snow_02 (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/snow_02 | 2026-12-23 |
+| castle_wall_slates (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/castle_wall_slates | 2026-12-23 |
+| grey_roof_tiles_02 (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/grey_roof_tiles_02 | 2026-12-23 |
+| gravel_floor (4k surface) | Poly Haven | Jenelle van Heerden, Matterfield | CC0 | https://polyhaven.com/a/gravel_floor | 2026-12-23 |
+| factory_wall (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/factory_wall | 2026-12-23 |
+| corrugated_iron_02 (4k surface) | Poly Haven | Jenelle van Heerden, Sergej Majboroda | CC0 | https://polyhaven.com/a/corrugated_iron_02 | 2026-12-23 |
+| painted_metal_shutter (4k surface) | Poly Haven | Dario Barresi, Rico Cilliers, Charlotte Baglioni | CC0 | https://polyhaven.com/a/painted_metal_shutter | 2026-12-23 |
+| blue_plaster_weathered (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/blue_plaster_weathered | 2026-12-23 |
+| grey_plaster_02 (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/grey_plaster_02 | 2026-12-23 |
+| boulder_01 (4k prop) | Poly Haven | Rico Cilliers | CC0 | https://polyhaven.com/a/boulder_01 | 2026-12-23 |
+| street_lamp_01 (4k prop) | Poly Haven | Josh Dean | CC0 | https://polyhaven.com/a/street_lamp_01 | 2026-12-23 |
+| hanging_industrial_lamp (4k prop) | Poly Haven | Kuutti Siitonen | CC0 | https://polyhaven.com/a/hanging_industrial_lamp | 2026-12-23 |
+| industrial_wall_lamp (4k prop) | Poly Haven | Kuutti Siitonen | CC0 | https://polyhaven.com/a/industrial_wall_lamp | 2026-12-23 |
+| wooden_bookshelf_worn (4k prop) | Poly Haven | Ulan Cabanilla | CC0 | https://polyhaven.com/a/wooden_bookshelf_worn | 2026-12-23 |
+| steel_frame_shelves_01 (4k prop) | Poly Haven | James Ray Cock | CC0 | https://polyhaven.com/a/steel_frame_shelves_01 | 2026-12-23 |
+| drawer_cabinet (4k prop) | Poly Haven | Ulan Cabanilla | CC0 | https://polyhaven.com/a/drawer_cabinet | 2026-12-23 |
+| SchoolDesk_01 (4k prop) | Poly Haven | Ethan Place | CC0 | https://polyhaven.com/a/SchoolDesk_01 | 2026-12-23 |
+| wheelchair_01 (4k prop) | Poly Haven | Garreth Dean | CC0 | https://polyhaven.com/a/wheelchair_01 | 2026-12-23 |
+| covered_car (4k prop) | Poly Haven | MP | CC0 | https://polyhaven.com/a/covered_car | 2026-12-23 |
+| outdoor_table_chair_set_01 (4k prop) | Poly Haven | James Ray Cock | CC0 | https://polyhaven.com/a/outdoor_table_chair_set_01 | 2026-12-23 |
+| industrial_storage_cart (4k prop) | Poly Haven | Jule Bielitz | CC0 | https://polyhaven.com/a/industrial_storage_cart | 2026-12-23 |
+| exterior_aircon_unit (4k prop) | Poly Haven | Monsta3D | CC0 | https://polyhaven.com/a/exterior_aircon_unit | 2026-12-23 |
+| power_box_01 (4k prop) | Poly Haven | Rico Cilliers, Yann Kervran | CC0 | https://polyhaven.com/a/power_box_01 | 2026-12-23 |
+| cement_bag (4k prop) | Poly Haven | PierreB3D | CC0 | https://polyhaven.com/a/cement_bag | 2026-12-23 |
+| trashbag (4k prop) | Poly Haven | Benny Weimer | CC0 | https://polyhaven.com/a/trashbag | 2026-12-23 |
+| plastic_container (4k prop) | Poly Haven | PierreB3D | CC0 | https://polyhaven.com/a/plastic_container | 2026-12-23 |
+| planter_box_01 (4k prop) | Poly Haven | James Ray Cock | CC0 | https://polyhaven.com/a/planter_box_01 | 2026-12-23 |
+| barrel_stove (4k prop) | Poly Haven | MP | CC0 | https://polyhaven.com/a/barrel_stove | 2026-12-23 |
+| marble_01 (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/marble_01 | 2026-12-23 |
+| leafy_grass (4k surface) | Poly Haven | Charlotte Baglioni | CC0 | https://polyhaven.com/a/leafy_grass | 2026-12-23 |
+| white_plaster_02 (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/white_plaster_02 | 2026-12-23 |
+| long_white_tiles (4k surface) | Poly Haven | Jenelle van Heerden, Sergej Majboroda | CC0 | https://polyhaven.com/a/long_white_tiles | 2026-12-23 |
+| beige_wall_001 (4k surface) | Poly Haven | Dimitrios Savva, Rico Cilliers | CC0 | https://polyhaven.com/a/beige_wall_001 | 2026-12-23 |
+| painted_plaster_wall (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/painted_plaster_wall | 2026-12-23 |
+| white_rough_plaster (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/white_rough_plaster | 2026-12-23 |
+| marble_rock_02 (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/marble_rock_02 | 2026-12-23 |
+| marble_cliff_05 (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/marble_cliff_05 | 2026-12-23 |

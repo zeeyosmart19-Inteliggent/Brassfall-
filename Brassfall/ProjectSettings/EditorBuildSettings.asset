@@ -6,8 +6,32 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Brassfall/Maps/Boot.unity
+    guid: 8f427e88a112441e29ee2f289aaf2be1
+  - enabled: 1
     path: Assets/Brassfall/Maps/DrydockNine.unity
     guid: c9f659e12dea740ae86185f4861133ab
+  - enabled: 1
+    path: Assets/Brassfall/Maps/KilnStreet.unity
+    guid: 8ba44d6990c4b43fe9ba81cc870b2fe7
+  - enabled: 1
+    path: Assets/Brassfall/Maps/Line6Terminus.unity
+    guid: fe5a28eff12064b56a5e4e094a4157ed
+  - enabled: 1
+    path: Assets/Brassfall/Maps/ColdLedger.unity
+    guid: b2563f7f443ae46c0b413d780221f70c
+  - enabled: 1
+    path: Assets/Brassfall/Maps/TurbineHall.unity
+    guid: bce1aa1cb3d7e4c3080a1626baa282d0
+  - enabled: 1
+    path: Assets/Brassfall/Maps/RedQuarry.unity
+    guid: 90c839480880642fa902e0c4f2c140ee
+  - enabled: 1
+    path: Assets/Brassfall/Maps/MonsoonMarket.unity
+    guid: 9315b57b25f1f46cd94200b88c5e7f4d
+  - enabled: 1
+    path: Assets/Brassfall/Maps/Sanatorium.unity
+    guid: dac2d26768ad14195a7c9b18bf99e98c
   - enabled: 1
     path: Assets/Brassfall/Maps/ProvingGround.unity
     guid: fd132bf042aac4b1ab4d447076bdbbd1

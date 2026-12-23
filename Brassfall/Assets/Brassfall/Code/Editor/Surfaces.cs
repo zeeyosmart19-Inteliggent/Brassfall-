@@ -29,6 +29,10 @@ namespace Brassfall.Editor
 
         const string Dir = "Assets/Brassfall/Art/Environment/Surfaces/";
 
+        /// <summary>The same scan covered with paint: colour hides the metal.</summary>
+        public static Material Painted(string id, float metres, Color paint, string variant) { var m = Get(id, metres, paint, 0.85f, variant); m.SetFloat("_MetallicRemapMax", 0.05f); m.SetFloat("_SmoothnessRemapMin", 0.34f); EditorUtility.SetDirty(m); return m; }
+        /// <summary>The same scan with shallower relief, for sawn or worn faces.</summary>
+        public static Material Flat(Material m, float relief) { m.SetFloat("_NormalScale", relief); m.SetFloat("_AORemapMin", 1f - relief); EditorUtility.SetDirty(m); return m; }
         /// <summary>Scanned 4K material mapped in world space, so any block gets the right real-world scale without unwrapping.</summary>
         /// <param name="metres">Real width covered by one repeat of the scan.</param>
         public static Material Get(string id, float metres, Color? tint = null, float smoothMax = 1f, string variant = "")

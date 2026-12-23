@@ -7,7 +7,7 @@ namespace Brassfall.Net
     /// <summary>Message numbers and the exact layout of everything that is sent.</summary>
     public static class Wire
     {
-        public const uint Magic = 0x42524631; public const int Version = 4, Port = 47780, BeaconPort = 47781, SnapshotEvery = 2, MaxLag = 12;
+        public const uint Magic = 0x42524631; public const int Version = 5, Port = 47780, BeaconPort = 47781, SnapshotEvery = 2, MaxLag = 12;
         // Before a connection exists. These start with Magic instead of a key.
         public const byte Hello = 1, Challenge = 2, Welcome = 3, Refused = 4, Beacon = 5, Bye = 6;
         // Reliable, host to client

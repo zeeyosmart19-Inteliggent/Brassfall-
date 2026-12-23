@@ -14,8 +14,8 @@ namespace Brassfall.Modes
         static string Arg(string key, string fallback) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, key); return i >= 0 && i + 1 < a.Length ? a[i + 1] : fallback; }
         public static bool Wanted => Array.IndexOf(Environment.GetCommandLineArgs(), "-bfTrial") >= 0;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot() { if (!Application.isEditor && Wanted) new GameObject("MatchTrial").AddComponent<MatchTrial>(); }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Boot() { if (Application.isEditor || !Wanted) return; UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, _) => { if (Brassfall.Core.MapList.Find(s.name) >= 0) new GameObject("MatchTrial").AddComponent<MatchTrial>(); }; }
 
         void Start()
         {

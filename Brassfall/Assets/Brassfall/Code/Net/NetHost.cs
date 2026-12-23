@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using Brassfall.Characters;
+using Brassfall.Characters;using Brassfall.Core;
 using Brassfall.Modes;
 using Brassfall.Sim;
 using Brassfall.World;
@@ -79,7 +79,7 @@ namespace Brassfall.Net
         }
         void SendWelcome(Guest g)
         {
-            var c = Match.Config; packet.Clear(); packet.U32(Wire.Magic); packet.U8(Wire.Welcome); packet.U32(g.Key); packet.U8(g.Id); packet.U8(Match.PerTeam); packet.U8((int)c.Mode); packet.U8(c.RoundsToWin); packet.U8(c.SwapAfter); packet.U16(c.KillsToWin); packet.F32(c.BuyTime); packet.F32(c.RoundTime); packet.F32(c.Respawn); packet.U32(Match.TickNow); hub.Send(packet.Data, packet.Length, g.At, now);
+            var c = Match.Config; packet.Clear(); packet.U32(Wire.Magic); packet.U8(Wire.Welcome); packet.U32(g.Key); packet.U8(g.Id); packet.U8(Match.PerTeam); packet.U8(MapList.Now); packet.U8((int)c.Mode); packet.U8(c.RoundsToWin); packet.U8(c.SwapAfter); packet.U16(c.KillsToWin); packet.F32(c.BuyTime); packet.F32(c.RoundTime); packet.F32(c.Respawn); packet.U32(Match.TickNow); hub.Send(packet.Data, packet.Length, g.At, now);
         }
 
         public void Drop(Guest g, string why) { Guests.Remove(g); Match.Seat(g.Id, null); rosterDue = true; if (why != null) Noted?.Invoke(g.Name + " " + why); }

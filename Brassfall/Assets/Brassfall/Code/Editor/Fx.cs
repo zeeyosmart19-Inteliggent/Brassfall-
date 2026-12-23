@@ -35,6 +35,9 @@ namespace Brassfall.Editor
             m.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + texture + ".png") ?? throw new FileNotFoundException(texture)); m.SetFloat("_Glow", glow); m.SetFloat("_Soft", soft); EditorUtility.SetDirty(m); return m;
         }
 
+        /// <summary>What falls from the sky: thin streaks of rain or soft flakes.</summary>
+        public static Material WeatherDrop(bool snow) => Sprite(snow ? "fx_snow" : "fx_rain", "fx_streak", 0f, 0.02f);
+
         static Mesh Shard()
         {
             const string path = Dir + "Shard.asset"; var m = AssetDatabase.LoadAssetAtPath<Mesh>(path); if (m != null) return m;

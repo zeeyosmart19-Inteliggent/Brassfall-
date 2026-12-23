@@ -25,13 +25,13 @@ namespace Brassfall.UI
         /// <summary>Where the menu camera stands and what it looks at.</summary>
         public Vector3 MenuSpot = new(-34f, 0.02f, -15f); public float MenuYaw = 180f;
         // Choices survive the scene reload between matches.
-        static GameMode mode = GameMode.BreachCharge; static BotLevel level = BotLevel.Regular; static int size = 5, side; static bool again, hosting; static string news; OnlinePage online; RectTransform onlinePage, people; ChatBox chat; bool joining;
+        static GameMode mode = GameMode.BreachCharge; static int picked = -1; static BotLevel level = BotLevel.Regular; static int size = 5, side; static bool again, hosting; static string news; OnlinePage online; RectTransform onlinePage, people; ChatBox chat; bool joining;
         Canvas canvas; Hud hud; BuyMenu buy; Scoreboard board; RectTransform menu, settings, controls, credits, pause, results; KeysPage keys; Page before; TextMeshProUGUI verdict, summary; bool fast;
         static string[] Args => Environment.GetCommandLineArgs(); static bool Has(string a) => Array.IndexOf(Args, a) >= 0; static string Arg(string key, string fallback) { int i = Array.IndexOf(Args, key); return i >= 0 && i + 1 < Args.Length ? Args[i + 1] : fallback; }
 
         void Start()
         {
-            if (Has("-bfTrial")) { enabled = false; return; }
+            if (Has("-bfTrial")) { enabled = false; return; } if (picked < 0 || !again && !NetSession.Get.Rejoin) picked = Has("-bfMap") ? MapList.Now : MapList.Chosen;
             if (EventSystem.current == null) { var e = new GameObject("EventSystem"); e.AddComponent<EventSystem>(); e.AddComponent<InputSystemUIInputModule>().AssignDefaultActions(); }
             Build(); if (Match == null || Has("-bfDemo")) { hud.Match = null; hud.Range = Player.GetComponent<Shooter>(); if (Has("-bfDemo")) { var gun = Arg("-bfGun", null); if (gun != null) hud.Range.Equip(gun, null); } Show(Page.None); return; }
             if (Has("-bfSmoke") || Has("-bfWatch")) { Player.enabled = false; Player.GetComponent<Shooter>().enabled = false; Match.Player = null; First.Hidden = true; mode = GameMode.Crossfire; size = 8; Play(); return; }
@@ -67,7 +67,7 @@ namespace Brassfall.UI
         {
             var list = Sheet(root, "Menu", "BRASSFALL", 620f); var about = Kit.Box(list, "About", new Vector2(0f, 1f), Vector2.zero, new Vector2(0f, 104f)); about.gameObject.AddComponent<LayoutElement>().minHeight = 104f; var text = Kit.Text(about, "Text", "", 25f, Kit.Dim, TextAlignmentOptions.TopLeft); text.textWrappingMode = TextWrappingModes.Normal; text.overflowMode = TextOverflowModes.Overflow;
             Stepper crowd = null; void Tell() { text.text = L.T(mode switch { GameMode.LastUnit => "No respawns. The last team standing takes the round.", GameMode.Crossfire => "Respawn and keep fighting. First team to the kill target wins.", GameMode.Longshot => "Sniper rifles only. First team to the kill target wins.", GameMode.ArmoryClimb => "Every two kills bring the next gun. First through all six wins.", GameMode.Holdpoints => "Hold three areas. Each one you own brings points.", GameMode.LoneWolf => "No teams. Everyone fights everyone.", GameMode.Colours => "Steal the enemy flag and bring it to your own.", _ => "Attackers plant a charge at a marked site. Defenders stop them." }); if (crowd != null) { crowd.GetComponentInChildren<TextMeshProUGUI>().text = L.T(mode == GameMode.LoneWolf ? "Players" : "Players per team"); crowd.Refresh(); } }
-            Kit.Step(list, L.T("Mode"), () => ModeName(mode), d => { mode = (GameMode)Wrap((int)mode + d, Enum.GetValues(typeof(GameMode)).Length); Tell(); }); Kit.Step(list, L.T("Map"), () => "Drydock Nine", _ => { }); Kit.Step(list, L.T("Team"), () => Kit.Teams[side], d => side = Wrap(side + d, 2)); crowd = Kit.Step(list, L.T("Players per team"), () => (mode == GameMode.LoneWolf ? size * 2 : size).ToString(), d => size = Wrap(size - 1 + d, 8) + 1); Kit.Step(list, L.T("Bot skill"), () => LevelName(level), d => level = (BotLevel)Wrap((int)level + d, Enum.GetValues(typeof(BotLevel)).Length)); Tell();
+            Kit.Step(list, L.T("Mode"), () => ModeName(mode), d => { mode = (GameMode)Wrap((int)mode + d, Enum.GetValues(typeof(GameMode)).Length); Tell(); }); Kit.Step(list, L.T("Map"), () => MapList.All[picked].Name, d => { picked = Wrap(picked + d, MapList.All.Length); MapList.Chosen = picked; }); Kit.Step(list, L.T("Team"), () => Kit.Teams[side], d => side = Wrap(side + d, 2)); crowd = Kit.Step(list, L.T("Players per team"), () => (mode == GameMode.LoneWolf ? size * 2 : size).ToString(), d => size = Wrap(size - 1 + d, 8) + 1); Kit.Step(list, L.T("Bot skill"), () => LevelName(level), d => level = (BotLevel)Wrap((int)level + d, Enum.GetValues(typeof(BotLevel)).Length)); Tell();
             Gap(list, 14f); Kit.Button(list, L.T("PLAY"), 72f, () => { hosting = false; Play(); }, true); Kit.Button(list, L.T("Multiplayer"), 52f, () => Show(Page.Online)); Kit.Button(list, L.T("Settings"), 52f, () => { before = Page.Menu; Show(Page.Settings); }); Kit.Button(list, L.T("Quit"), 52f, Application.Quit); return PageOf(list);
         }
 
@@ -117,14 +117,15 @@ namespace Brassfall.UI
         void Answer()
         {
             var c = NetSession.Get.Client; if (c == null) { joining = false; return; } if (c.State == NetClient.Stage.Calling) { online.Tell(L.T("Connecting")); return; } joining = false; if (c.State != NetClient.Stage.Playing) { string why = Failure(c); NetSession.Get.Close(); online.Tell(why); if (Has("-bfProbe")) { Debug.Log("NET_FAILED " + why); Application.Quit(); } return; }
-            var d = c.Deal; mode = d.Config.Mode; size = d.PerTeam; hosting = false; Match.Config = d.Config; Match.PerTeam = d.PerTeam; Match.MySeat = d.Seat; Match.Replica = true; Launch(); c.Restart += () => { NetSession.Get.Rejoin = true; Reload(); }; c.Attach(Match); NetProbe.Drive(Match);
+            var d = c.Deal; if (!MapList.Open(d.Map)) { picked = d.Map; NetSession.Get.Rejoin = true; MapList.Load(d.Map); return; } mode = d.Config.Mode; size = d.PerTeam; hosting = false; Match.Config = d.Config; Match.PerTeam = d.PerTeam; Match.MySeat = d.Seat; Match.Replica = true; Launch(); c.Restart += () => { NetSession.Get.Rejoin = true; Reload(); }; c.Attach(Match); NetProbe.Drive(Match);
         }
         static string Failure(NetClient c) => L.T(c.State != NetClient.Stage.Refused ? "The connection was lost" : c.Reason == Wire.RefusedFull ? "That game is full" : c.Reason == Wire.RefusedVersion ? "That game uses another version" : "The host removed you");
         static void Reload() { Time.timeScale = 1f; AudioListener.pause = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
 
         static void Leave(bool replay) { var net = NetSession.Get; if (net.Now == NetSession.Role.Host && replay) net.Host.Restarting(); else if (net.Now == NetSession.Role.Client && replay) net.Rejoin = true; else { net.Rejoin = false; net.Close(); } again = replay && net.Now != NetSession.Role.Client; Time.timeScale = 1f; AudioListener.pause = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
 
-        public void Play() => Play(mode, size);
+        /// <summary>Starts a match. If another map is picked, that map opens first and the match begins there.</summary>
+        public void Play() { if (!MapList.Open(picked) && Application.CanStreamedLevelBeLoaded(MapList.All[picked].Scene)) { again = true; MapList.Load(picked); return; } Play(mode, size); }
         public void Play(GameMode m, int players)
         {
             mode = m; size = players; Match.Replica = false; Match.MySeat = -1; Match.Config = new MatchConfig { Mode = mode, RoundsToWin = mode == GameMode.BreachCharge ? 7 : 6, KillsToWin = MatchConfig.Target(mode, size) }; if (Has("-bfWin")) Match.Config.RoundsToWin = Match.Config.KillsToWin = int.Parse(Arg("-bfWin", "6")); Match.Config.SwapAfter = Mathf.Max(1, Match.Config.RoundsToWin - 1); Match.PerTeam = size; Match.Level = level; Match.PlayerTeam = side; Match.Seed = Environment.TickCount & 0xFFFFF; Launch(); if (!hosting) return; if (NetSession.Get.Open(Match, Has("-bfHost"))) NetProbe.Drive(Match); else hud.Say(L.T("Could not open the game to others"), 4f);
