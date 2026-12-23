@@ -18,4 +18,13 @@ Apple M5, 24 GB. Real build, full screen 3024x1964, High preset, 16-bot fight (`
 - Slowest 1% between 100 ms and 9.8 s, in the new and in the old version alike. The Mac had 31 to 40 GB in swap; one Chrome tab held 17 GB and a second copy of the game was open. These runs say nothing about the game itself.
 - The game needs 5.4 to 8.2 GB, of which about 2.7 GB are textures. `QualityBoot.TextureRoom` caps textures at 15% of the memory; that only takes effect on machines with about 16 GB or less.
 - `docs/smoke.sh` now lists every frame over 33 ms with garbage collections, and texture memory.
-- TO DO: measure again with free memory.
+- Measured again after the 19 GB Chrome tab and the old game were stopped (swap 32 down to 13 GB), newest build, High, 3024x1964, on battery, about 8 s each:
+
+| Run | Median | Slowest 1% | Frames over 33 ms |
+|---|---|---|---|
+| 1 (Mac still busy, load 72) | 12.5 ms | 32.0 ms | 6, one of 565 ms |
+| 2 | 13.4 ms | 19.6 ms | 1 (33 ms) |
+| 3 | 12.4 ms | 17.9 ms | 0 |
+
+- So the long freezes came from full memory. Not covered: long matches, and the first seconds after a cold start.
+- `SMOKE_BUILD=New docs/smoke.sh` measures `Builds/New`.
