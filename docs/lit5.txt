@@ -1,0 +1,10 @@
+Brassfall.Editor.Batch.Run exit 0
+BATCH_OK MapCheck.Run code=0 4s
+BATCH_OK MapScenes.Build code=0 15s
+CHECK Line6Terminus eyes 718 A 51/49 max 55 B 46/46 max 47 C 50/49 max 55 contact 8.1s problems 0
+CHECK MonsoonMarket eyes 595 A 50/49 max 56 B 47/47 max 49 C 49/49 max 54 contact 8.3s problems 0
+CHECK done problems 0
+LIGHT_OK Assets/Brassfall/Maps/MonsoonMarket.unity bricks=4080
+GUARD: Unity used 14 GB, stopping it
+LIGHT_OK Assets/Brassfall/Maps/Line6Terminus.unity bricks=4080
+main 0 twin 0

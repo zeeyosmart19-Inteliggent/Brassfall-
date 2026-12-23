@@ -68,6 +68,7 @@ namespace Brassfall.Tests
                 float d = Vector3.Distance(eyes[i], eyes[j]); if (d <= 60f || Physics.Linecast(eyes[i], eyes[j], ~0, QueryTriggerInteraction.Ignore)) continue;
                 bad++; if (d > longest) { longest = d; } seen.Add($"{eyes[i]:F1} -> {eyes[j]:F1} {d:F0}m");
             }
+            System.IO.Directory.CreateDirectory("../captures");
             System.IO.File.WriteAllLines($"../captures/sightlines_{map}.txt", seen);
             Debug.Log($"MAP eyes {eyes.Count} long sight lines {bad} longest {longest:F0}m"); Assert.AreEqual(0, bad, $"{bad} too long, longest {longest:F0} m:\n" + string.Join("\n", seen.Where((_, k) => k % 40 == 0)));
         }
