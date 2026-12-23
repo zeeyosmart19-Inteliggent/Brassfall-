@@ -7,8 +7,8 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - [x] Every camera is first person, also after death and while watching. Checked on pictures from a built game
 - [x] Walk, run, strafe, sprint, turn, crouch, crawl, jump from recordings (`MotionLibrary`, `SoldierRig`). Filmed in the studio only, not yet in a match
 - [x] Human speeds: slower sideways and backwards, real time to start, crouch, lie down and get up
-- [ ] Reload seen from outside: hand to magazine, belt, back, action. Same timing as `WeaponArms.PoseMagazine`. No free recording exists, so key poses. Guns get loose `Magazine_`, `Pump_`, `Bolt_`, `Charging_` parts from `third_person.py`
-- [ ] Pump and bolt worked by hand, old gun lowered before the new one comes up
+- [x] Reload seen from outside: head, hand, magazine, pouch, action (`HandWork`). Key poses, because no free recording of a reload exists. Filmed with the rifle
+- [x] Old gun lowered before the new one comes up. Pump and bolt are written but not looked at yet
 - [ ] Throw: recording `111_33`, mirrored so the left hand throws. Release about 0.4 s after the key, no shooting meanwhile, bots keep aiming until release, guests on the network need a "throw began" message. First person has no throw at all yet
 - [ ] Hits push the part that was hit. Deaths: ragdoll whose joints first follow recording `90_18` (hit from the front) or fold forwards, then go limp. Joints must be built in the rest pose
 - [ ] Hit zones of kneeling and lying bodies must match the visible body (`Fighter.PlaceZones`)

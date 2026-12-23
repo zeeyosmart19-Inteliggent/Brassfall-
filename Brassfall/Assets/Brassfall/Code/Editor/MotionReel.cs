@@ -14,7 +14,7 @@ namespace Brassfall.Editor
             public bool Overlaps(Vector3 feet, float radius, float height) => false;
         }
         readonly struct Do { public readonly float Seconds, X, Y, Turn, Pitch; public readonly Buttons Keys; public Do(float seconds, float x = 0f, float y = 0f, Buttons keys = Buttons.None, float turn = 0f, float pitch = 0f) { Seconds = seconds; X = x; Y = y; Keys = keys; Turn = turn; Pitch = pitch; } }
-        const Buttons C = Buttons.Crouch, P = Buttons.Prone, A = Buttons.Aim, S = Buttons.Sprint, J = Buttons.Jump, F = Buttons.Fire;
+        const Buttons C = Buttons.Crouch, P = Buttons.Prone, A = Buttons.Aim, S = Buttons.Sprint, J = Buttons.Jump, F = Buttons.Fire, R = Buttons.Reload, W = Buttons.Swap;
         static readonly Dictionary<string, Do[]> Acts = new()
         {
             ["idle"] = new Do[] { new(2.5f), new(0.35f, turn: 90f), new(1.6f), new(0.5f, turn: -180f), new(1.8f), new(1.2f, keys: A), new(1f, keys: A, turn: 40f) },
@@ -25,6 +25,7 @@ namespace Brassfall.Editor
             ["crouch"] = new Do[] { new(0.4f), new(1.6f, keys: C), new(2f, 0, 1, C), new(1.6f, 1, 0, C), new(1.6f, 0, -1, C), new(0.9f, keys: C), new(1.2f) }, ["prone"] = new Do[] { new(0.4f), new(2.4f, keys: P), new(2.4f, 0, 1, P), new(1.2f, 1, 0, P), new(1f, keys: P), new(2f) },
             ["jump"] = new Do[] { new(0.4f), new(0.1f, keys: J), new(1.4f), new(0.9f, 0, 1), new(0.1f, 0, 1, J), new(1.4f, 0, 1), new(0.6f) }, ["lean"] = new Do[] { new(0.3f, keys: A), new(1f, keys: A | Buttons.LeanRight), new(1f, keys: A | Buttons.LeanLeft), new(0.5f) },
             ["hands"] = new Do[] { new(0.6f), new(0.5f, keys: A), new(0.5f, 0, 1, A), new(0.7f, 0, 1), new(0.8f, 0, 1, S), new(0.5f), new(0.7f, keys: C), new(0.6f, keys: C | A), new(0.9f, keys: P), new(0.5f, keys: P | A) },
+            ["reload"] = new Do[] { new(0.3f), new(0.15f, keys: F), new(0.35f), new(0.1f, keys: R), new(3.4f) }, ["reloadrun"] = new Do[] { new(0.3f), new(0.15f, keys: F), new(0.35f, 0, 1), new(0.1f, 0, 1, R), new(2.2f, 0, 1), new(0.6f, 1, 0) }, ["swap"] = new Do[] { new(0.4f), new(0.1f, keys: W), new(1.2f), new(0.1f, keys: W), new(1.4f) }, ["cycle"] = new Do[] { new(0.3f, keys: A), new(0.1f, keys: F | A), new(1.5f, keys: A) },
             ["fight"] = new Do[] { new(0.7f, 0, 1), new(0.6f, 1, 0, F), new(0.5f, 0.3f, -1, F), new(0.4f, 0, 0, F | A, 15f), new(0.6f, -1, 0.2f, A), new(0.5f, 0, 1, S), new(0.6f, 0, 1), new(0.5f, keys: C | F), new(0.6f, 1, 0) },
         };
 
@@ -54,8 +55,8 @@ namespace Brassfall.Editor
         /// <summary>A fighter without a match, for looking at how it moves.</summary>
         public static SoldierRig Actor(string team, string gun, Vector3 at, float yaw)
         {
-            var f = new GameObject("Actor").AddComponent<Fighter>(); f.Setup(1, 0, "Actor", false); f.Shooter.Shared = true; f.Shooter.Bullets = new BulletSystem(64, 0); f.Shooter.Equip(gun, null); f.Spawn(at, yaw, new MoveConfig());
-            var r = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Characters/Fighters/{team}.prefab"))).GetComponent<SoldierRig>(); if (r.Gun != null) { r.Gun.gameObject.SetActive(false); r.Gun = null; } r.Init(); var g = GunRig.Of(gun); r.Carry(((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{g.Model}/{g.Model}_World.prefab"))).transform, g.Hold); r.Gun.SetParent(r.transform); r.Bind(f); foreach (var s in r.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.forceMatrixRecalculationPerRender = true; return r;
+            var f = new GameObject("Actor").AddComponent<Fighter>(); f.Setup(1, 0, "Actor", false); f.Shooter.Shared = true; f.Shooter.Bullets = new BulletSystem(64, 0); f.Shooter.Equip(gun, gun == WeaponCatalog.DefaultSidearm ? null : WeaponCatalog.DefaultSidearm); f.Spawn(at, yaw, new MoveConfig());
+            var r = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Characters/Fighters/{team}.prefab"))).GetComponent<SoldierRig>(); if (r.Gun != null) { r.Gun.gameObject.SetActive(false); r.Gun = null; } r.Init(); var guns = new Dictionary<string, Transform>(); void Give() { var g = GunRig.Of(f.Shooter.Info.Id); if (!guns.TryGetValue(g.Id, out var t)) { t = guns[g.Id] = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{g.Model}/{g.Model}_World.prefab"))).transform; t.SetParent(r.transform); } r.Carry(t, g.Hold); } r.Fighter = f; Give(); f.Shooter.Changed += Give; r.Bind(f); foreach (var s in r.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.forceMatrixRecalculationPerRender = true; return r;
         }
 
         static void Film(string name, Do[] acts, Camera cam, string output, int cells, bool video, float view, string team, string gun, int w, int h)
