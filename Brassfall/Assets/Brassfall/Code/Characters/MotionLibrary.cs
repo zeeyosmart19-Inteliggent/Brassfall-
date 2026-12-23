@@ -11,11 +11,13 @@ using UnityEngine;
 namespace Brassfall.Characters
 {
     /// <summary>What a stretch of recorded motion is good for. The first three are searched, the others are started by the game.</summary>
-    public enum MotionKind { Stand, Crouch, Prone, Air, Fall, Hit, Throw, Slide }
+    public enum MotionKind { Stand, Crouch, Prone, Air, Fall, Hit, Throw, Slide, Reload }
 
     public struct MotionClip
     {
         public string Name; public int Start, Count; public MotionKind Kind; public bool Loop, NoFlip, OnlyFlip;
+        /// <summary>One of the recordings that come first wherever they fit, and how much faster than recorded it is meant to be played.</summary>
+        public bool First; public float Pace;
         /// <summary>Moments in seconds from the start: take-off and landing, start and end of a fall, or the release of a throw.</summary>
         public float MarkA, MarkB;
         /// <summary>How far a looping clip carries the body in one round.</summary>
@@ -53,9 +55,9 @@ namespace Brassfall.Characters
 
         void Read(byte[] d)
         {
-            if (Encoding.ASCII.GetString(d, 0, 4) != "BFMO" || BitConverter.ToInt32(d, 4) != 3 || BitConverter.ToInt32(d, 8) != Bones) throw new InvalidOperationException("Motion.bytes has another format");
+            if (Encoding.ASCII.GetString(d, 0, 4) != "BFMO" || BitConverter.ToInt32(d, 4) != 4 || BitConverter.ToInt32(d, 8) != Bones) throw new InvalidOperationException("Motion.bytes has another format");
             int clips = BitConverter.ToInt32(d, 12), n = BitConverter.ToInt32(d, 16), o = 20; Clips = new MotionClip[clips];
-            for (int i = 0; i < clips; i++, o += 56) { int f = BitConverter.ToInt32(d, o + 44); Clips[i] = new MotionClip { Name = Encoding.ASCII.GetString(d, o, 32).TrimEnd('\0'), Start = BitConverter.ToInt32(d, o + 32), Count = BitConverter.ToInt32(d, o + 36), Kind = (MotionKind)BitConverter.ToInt32(d, o + 40), Loop = (f & 1) != 0, NoFlip = (f & 2) != 0, OnlyFlip = (f & 4) != 0, MarkA = BitConverter.ToSingle(d, o + 48), MarkB = BitConverter.ToSingle(d, o + 52) }; }
+            for (int i = 0; i < clips; i++, o += 60) { int f = BitConverter.ToInt32(d, o + 44); Clips[i] = new MotionClip { Name = Encoding.ASCII.GetString(d, o, 32).TrimEnd('\0'), Start = BitConverter.ToInt32(d, o + 32), Count = BitConverter.ToInt32(d, o + 36), Kind = (MotionKind)BitConverter.ToInt32(d, o + 40), Loop = (f & 1) != 0, NoFlip = (f & 2) != 0, OnlyFlip = (f & 4) != 0, First = (f & 8) != 0, Pace = BitConverter.ToSingle(d, o + 56), MarkA = BitConverter.ToSingle(d, o + 48), MarkB = BitConverter.ToSingle(d, o + 52) }; }
             T[] Take<T>(int k) where T : struct { var a = MemoryMarshal.Cast<byte, T>(d.AsSpan(o))[..k].ToArray(); o += k * Marshal.SizeOf<T>(); return a; }
             root = Take<float2>(n); yaw = Take<float>(n); hips = Take<short>(n * 3); var balls = Take<short>(n * 6); down = Take<byte>(n); turns = Take<short>(n * Bones * 4); ballL = new float3[n]; ballR = new float3[n];
             for (int i = 0; i < n; i++) { int k = i * 6; ballL[i] = new float3(balls[k], balls[k + 1], balls[k + 2]) * 1e-4f; ballR[i] = new float3(balls[k + 3], balls[k + 4], balls[k + 5]) * 1e-4f; }
@@ -127,9 +129,9 @@ namespace Brassfall.Characters
             Place(c, f - 1, out var pa, out var ya); Place(c, f + 1, out var pb, out var yb); if (!c.Loop) { if (f < 1) { pa = at; ya = y; } if (f > c.Count - 2) { pb = at; yb = y; } }
             float3 World(float3 v, float2 p, float face) { var t = Turn(v.xz, face); return new float3(t.x + p.x, v.y, t.y + p.y); }
             float3 Rate(float3[] ball) { var v = (World(ball[b], pb, yb) - World(ball[a], pa, ya)) / span; var t = Turn(v.xz, -y); return new float3(t.x, v.y, t.y); }
-            float2 Ahead2(float s, out float2 face) { int k = f + (int)math.round(s * Hz); Place(c, k, out var p, out var py); face = Turn(new float2(0f, 1f), py - y); return Turn(p - at, -y); }
-            var q = new Query { Hip = hips[i * 3 + 1] * 1e-4f, HipSoon = hips[Index(c, f + 9) * 3 + 1] * 1e-4f, Speed = Flat(speed[i], x) };
-            q.BallL = Flat(x ? ballR[i] : ballL[i], x); q.BallR = Flat(x ? ballL[i] : ballR[i], x); q.SpeedL = Flat(Rate(x ? ballR : ballL), x); q.SpeedR = Flat(Rate(x ? ballL : ballR), x);
+            float pace = c.Pace; float2 Ahead2(float s, out float2 face) { int k = f + (int)math.round(s * pace * Hz); Place(c, k, out var p, out var py); face = Turn(new float2(0f, 1f), py - y); return Turn(p - at, -y); }
+            var q = new Query { Hip = hips[i * 3 + 1] * 1e-4f, HipSoon = hips[Index(c, f + (int)math.round(9f * pace)) * 3 + 1] * 1e-4f, Speed = Flat(speed[i] * pace, x) };
+            q.BallL = Flat(x ? ballR[i] : ballL[i], x); q.BallR = Flat(x ? ballL[i] : ballR[i], x); q.SpeedL = Flat(Rate(x ? ballR : ballL) * pace, x); q.SpeedR = Flat(Rate(x ? ballL : ballR) * pace, x);
             q.At1 = Flat(Ahead2(Ahead.x, out var f1), x); q.At2 = Flat(Ahead2(Ahead.y, out var f2), x); q.At3 = Flat(Ahead2(Ahead.z, out var f3), x); q.Face1 = Flat(f1, x); q.Face2 = Flat(f2, x); q.Face3 = Flat(f3, x); return q;
         }
 
@@ -152,7 +154,7 @@ namespace Brassfall.Characters
                         for (int f = 0; f < c.Count; f++)
                         {
                             // Too close to the end there is nothing left to play, unless the body has come to rest by then.
-                            if (!c.Loop && c.Count - 1 - f < 16) break; var m = new MotionMoment { Clip = i, Frame = f, Flip = flip == 1 }; Describe(m).Write(row, scale[kind]); foreach (var v in row) all.Add(v); who.Add((c.Start + f) * 2 + flip); extra.Add(c.Loop ? 0f : 0.05f);
+                            if (!c.Loop && c.Count - 1 - f < 16) break; var m = new MotionMoment { Clip = i, Frame = f, Flip = flip == 1 }; Describe(m).Write(row, scale[kind]); foreach (var v in row) all.Add(v); who.Add((c.Start + f) * 2 + flip); extra.Add(Liked(c));
                         }
                     }
                 }
@@ -160,12 +162,13 @@ namespace Brassfall.Characters
             }
             owner = who.ToArray(); features = new NativeArray<float4>(all.ToArray(), Allocator.Domain); bias = new NativeArray<float>(extra.ToArray(), Allocator.Domain); answer = new NativeArray<float2>(1, Allocator.Domain); clipOf = new int[yaw.Length]; for (int i = 0; i < Clips.Length; i++) for (int f = 0; f < Clips[i].Count; f++) clipOf[Clips[i].Start + f] = i;
         }
+        static float Liked(in MotionClip c) => (c.Loop ? 0f : 0.05f) - (c.First ? 0.9f : 0f);
         int[] clipOf;
         public int Candidates(MotionKind kind) => count[(int)kind];
 
         public float Cost(in Query q, in MotionMoment m)
         {
-            var k = scale[math.min((int)Clips[m.Clip].Kind, 2)]; Span<float4> a = stackalloc float4[Wide], b = stackalloc float4[Wide]; q.Write(a, k); Describe(m).Write(b, k); float c = 0f; for (int i = 0; i < Wide; i++) c += math.lengthsq(a[i] - b[i]); return c;
+            var k = scale[math.min((int)Clips[m.Clip].Kind, 2)]; Span<float4> a = stackalloc float4[Wide], b = stackalloc float4[Wide]; q.Write(a, k); Describe(m).Write(b, k); float c = Liked(Clips[m.Clip]); for (int i = 0; i < Wide; i++) c += math.lengthsq(a[i] - b[i]); return c;
         }
 
         /// <summary>Finds the best moment of a kind that costs less than <paramref name="limit"/>. Returns false if nothing beats it.</summary>

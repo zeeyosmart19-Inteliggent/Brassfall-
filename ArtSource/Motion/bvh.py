@@ -9,6 +9,8 @@ STYLE = dict(hips="Hips", spine="Chest", spine2="Chest2", chest="Chest4", neck="
 CMU = dict(hips="Hips", spine="LowerBack", spine2="Spine", chest="Spine1", neck="Neck", head="Head", headtop="Head/end", l_clav="LeftShoulder", l_arm="LeftArm", l_fore="LeftForeArm", l_hand="LeftHand", l_tip="LeftHandIndex1", r_clav="RightShoulder", r_arm="RightArm", r_fore="RightForeArm", r_hand="RightHand", r_tip="RightHandIndex1", l_thigh="LeftUpLeg", l_calf="LeftLeg", l_foot="LeftFoot", l_toe="LeftToeBase", l_toetip="LeftToeBase/end", r_thigh="RightUpLeg", r_calf="RightLeg", r_foot="RightFoot", r_toe="RightToeBase", r_toetip="RightToeBase/end")
 ACCAD = dict(hips="Hips", spine="ToSpine", spine2="Spine", chest="Spine1", neck="Neck", head="Head", headtop="Head/end", l_clav="LeftShoulder", l_arm="LeftArm", l_fore="LeftForeArm", l_hand="LeftHand", l_tip="LeftHand/end", r_clav="RightShoulder", r_arm="RightArm", r_fore="RightForeArm", r_hand="RightHand", r_tip="RightHand/end", l_thigh="LeftUpLeg", l_calf="LeftLeg", l_foot="LeftFoot", l_toe="LeftToeBase", l_toetip="LeftToeBase/end", r_thigh="RightUpLeg", r_calf="RightLeg", r_foot="RightFoot", r_toe="RightToeBase", r_toetip="RightToeBase/end")
 
+MIXAMO = dict(hips="Hips", spine="Spine", spine2="Spine1", chest="Spine2", neck="Neck", head="Head", headtop="HeadTop_End", l_clav="LeftShoulder", l_arm="LeftArm", l_fore="LeftForeArm", l_hand="LeftHand", l_tip="LeftHandMiddle1", r_clav="RightShoulder", r_arm="RightArm", r_fore="RightForeArm", r_hand="RightHand", r_tip="RightHandMiddle1", l_thigh="LeftUpLeg", l_calf="LeftLeg", l_foot="LeftFoot", l_toe="LeftToeBase", l_toetip="LeftToe_End", r_thigh="RightUpLeg", r_calf="RightLeg", r_foot="RightFoot", r_toe="RightToeBase", r_toetip="RightToe_End")
+
 # These people were filmed at 60 pictures a second, but their files say 120. Gravity gives it away: stored like that, they fall four times too fast.
 HALF_SPEED = {"75", "88", "139", "140", "141", "143"}
 
@@ -28,7 +30,9 @@ def smooth(x, sigma):
 class Clip:
     """pos[frame, joint, 3] and turn[frame, joint, 4] in the world; ref = joint places in the publisher's own zero pose."""
     def __init__(s, path, hz=60):
-        path = Path(path); s.name = path.stem; text = path.read_text(errors="replace"); head, tail = text.split("MOTION", 1); names, parent, offset, order = [], [], [], []; stack = []; cur = -1
+        path = Path(path); s.name = path.stem
+        if path.suffix == ".npz": s.taken(path, hz); return
+        text = path.read_text(errors="replace"); head, tail = text.split("MOTION", 1); names, parent, offset, order = [], [], [], []; stack = []; cur = -1
         for l in head.splitlines():
             t = l.split()
             if not t: continue
@@ -57,6 +61,14 @@ class Clip:
         zero = np.zeros((len(names), 3))
         for j in range(len(names)): zero[j] = (0 if parent[j] < 0 else zero[parent[j]]) + (offset[j] if parent[j] >= 0 else 0)
         zero[:, 0] *= -1; s.ref = zero[idx]
+        if s.hz < hz * 0.8: s.resample(hz)
+    def taken(s, path, hz):
+        """A recording that came as FBX, see from_fbx.py. A movement that repeats is laid three times in a row, so the middle one has a past and a future."""
+        back = path.stem.endswith("_Back"); d = np.load(path.with_name(path.name.replace("_Back", ""))); names = [str(n) for n in d["names"]]; s.kind = "MIXAMO"; s.hz = float(d["hz"]); s.pos, s.turn, ref = d["pos"].astype(float), d["turn"].astype(float), d["ref"].astype(float)
+        if back: s.pos, s.turn = s.pos[::-1].copy(), s.turn[::-1].copy()   # a step to the left played backwards is a step to the right
+        move = s.pos[-1, 0] - s.pos[0, 0]; same = np.abs(s.pos[-1] - s.pos[0] - move).max() < 0.01; s.round = 0
+        if same and abs(move[1]) < 0.01 and np.linalg.norm(move) > 0.3: n = len(s.pos) - 1; s.round = round(n * hz / s.hz); s.pos = np.concatenate([s.pos[:-1] + move * k for k in range(3)] + [s.pos[-1:] + move * 2]); s.turn = np.concatenate([s.turn[:-1]] * 3 + [s.turn[-1:]])
+        s.pos[..., 0] *= -1; s.turn[..., 1:3] *= -1; ref[:, 0] *= -1; s.names, s.all, s.allref, s.allturn = names, s.pos, ref, s.turn; idx = [names.index(MIXAMO[k]) for k in JOINTS]; s.pos, s.turn, s.ref = s.pos[:, idx], s.turn[:, idx], ref[idx]
         if s.hz < hz * 0.8: s.resample(hz)
     def resample(s, hz):
         n = len(s.pos); t = np.arange(0, n - 1, s.hz / hz); i = np.floor(t).astype(int); f = (t - i)[:, None, None]; s.pos = s.pos[i] * (1 - f) + s.pos[i + 1] * f; a, b = s.turn[i], s.turn[i + 1]; b = np.where((a * b).sum(-1, keepdims=True) < 0, -b, b); s.turn = unit(a * (1 - f) + b * f); s.hz = hz

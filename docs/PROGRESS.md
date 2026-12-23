@@ -5,9 +5,10 @@ Only things that were run and checked are marked done. See BLOCKED.md for what c
 ## Resume here: real recorded motion (in progress)
 Asked for: every animation real, and first person only. Test studio: `docs/run-method.sh Brassfall.Editor.MotionReel.Run reel -reel run,crouch` writes pictures to `captures/motion`.
 - [x] Every camera is first person, also after death and while watching. Checked on pictures from a built game
+- [x] The four recordings the player gave (Running, Strafe, Reloading, Dying) are in `ArtSource/Motion/given`, movement only. They win wherever they fit: jog and run forward, slow strafe, reload, most standing deaths
 - [x] Walk, run, strafe, sprint, turn, crouch, crawl, jump from recordings (`MotionLibrary`, `SoldierRig`). Filmed in the studio only, not yet in a match
 - [x] Human speeds: slower sideways and backwards, real time to start, crouch, lie down and get up
-- [x] Reload seen from outside: head, hand, magazine, pouch, action (`HandWork`). Key poses, because no free recording of a reload exists. Filmed with the rifle
+- [x] Reload from the recording the player gave (`Given_Reloading`, `ReloadMotion`, `HandWork`): chest, head, gun, both arms, every finger. The hand is only moved so that it touches our magazine and bolt. A reload with a round left skips the bolt. Filmed standing and running with the rifle
 - [x] Old gun lowered before the new one comes up. Pump filmed, bolt not looked at yet
 - [x] Throw seen from outside: recording `111_33` mirrored, release 0.42 s after the key, bots keep aiming, guests get a "throw began" message (`Wire.Wind`, version 4). Filmed in the studio, network not checked yet
 - [ ] Throw in first person: nothing is shown yet

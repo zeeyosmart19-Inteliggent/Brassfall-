@@ -6,10 +6,10 @@ import struct, sys; from pathlib import Path; sys.path.insert(0, str(Path(__file
 from concurrent.futures import ProcessPoolExecutor
 from fit import *
 
-STAND, CROUCH, PRONE, AIR, FALL, HIT, THROW, SLIDE = range(8); LOOP, NOFLIP, ONLYFLIP = 1, 2, 4; OUT_HZ = 30
+STAND, CROUCH, PRONE, AIR, FALL, HIT, THROW, SLIDE, RELOAD = range(9); LOOP, NOFLIP, ONLYFLIP, FIRST = 1, 2, 4, 8; OUT_HZ = 30
 LIST = []
-def add(tag, names, a=None, b=None, flags=0, marks=(0, 0), loop=None):
-    for n in names.split(): LIST.append(dict(name=n, tag=tag, a=a, b=b, flags=flags, marks=marks, loop=loop))
+def add(tag, names, a=None, b=None, flags=0, marks=(0, 0), loop=None, pace=1.0):
+    for n in names.split(): LIST.append(dict(name=n, tag=tag, a=a, b=b, flags=flags, marks=marks, loop=loop, pace=pace))
 
 # Moving with a rifle: the heart of it. Seconds into the recording; None = the valid part given by the publisher.
 add(STAND, "Swat_TR1", flags=NOFLIP); add(STAND, "Swat_FW Swat_BW Swat_FR Swat_BR Swat_SW Swat_SR", None, 48, NOFLIP); add(STAND, "Swat_ID", None, 12, NOFLIP, loop=(6, 11))
@@ -26,6 +26,14 @@ add(CROUCH, "136_09 136_10 136_11 136_12"); add(CROUCH, "136_09 136_10 136_11 13
 add(PRONE, "Male1_A11_CrawlForward Male1_A12_CrawlBackward Male2_A11_Crawl Male2_A12_CrawlBackwards"); add(PRONE, "Male2_A8_CrouchToLie", 1.2, 3.4, ONLYFLIP); add(PRONE, "Male1_A9_LieDown", 0.2, 1.6, loop=(0.8, 1.4))
 # One-off moves, started by the game. Marks: take-off and landing, start and end of the fall, moment of release.
 add(AIR, "Male2_C19_RunToJumpToWalk", marks=(0.5, 1.13)); add(AIR, "127_21", marks=(0.67, 1.07)); add(AIR, "16_01", marks=(1.07, 1.47)); add(FALL, "90_18", 0.4, 2.9, marks=(0.15, 1.05)); add(THROW, "111_33", 5.9, 1.6, marks=(0.83, 0)); add(THROW, "113_24", 1.9, 1.6, marks=(1.03, 0)); add(SLIDE, "131_05", 5.2, 1.0, marks=(0.12, 0.55))
+
+# The four recordings the player of this game brought along (see from_fbx.py). They come first wherever they fit. Pace: how much faster than recorded they
+# are meant to be played, so that a jog also serves for a run. Marks of the death: the bullet meets the body, the body lies.
+add(STAND, "Given_Running", flags=LOOP | FIRST, loop=(0, 0)); add(STAND, "Given_Running", flags=LOOP | FIRST, loop=(0, 0), pace=1.35); add(STAND, "Given_Running", flags=LOOP | FIRST, loop=(0, 0), pace=1.7)
+# He steps to the left with the right shoulder back, as a right-handed rifleman stands. Played backwards it is a step to the right.
+add(STAND, "Given_Strafe Given_Strafe_Back", flags=LOOP | FIRST | NOFLIP, loop=(0, 0)); add(STAND, "Given_Strafe Given_Strafe_Back", flags=LOOP | FIRST | NOFLIP, loop=(0, 0), pace=1.25)
+add(FALL, "Given_Dying", marks=(0.12, 2.45)); add(RELOAD, "Given_Reloading", flags=NOFLIP, marks=(0.05, 2.65))
+GIVEN = Path(__file__).parent / "given"
 
 def cuts(raw):
     rows = [l.strip().split(",") for l in open(raw / "100STYLE/Frame_Cuts.csv")]; return {r[0] + "_" + rows[0][i][:-6]: (int(r[i]) / 60, int(r[i + 1]) / 60) for r in rows[1:] for i in range(1, len(rows[0]), 2) if r[i] != "N/A"}
@@ -61,12 +69,12 @@ def find_loop(p, v, lo, hi, hz):
     return best
 
 def one(job):
-    raw, e, cut = job; c = Clip(next(Path(raw).glob("**/" + e["name"] + ".bvh"))); f = Fit(c, subject(c, raw)); hz = c.hz; a, b = cut.get(e["name"], (0, len(c) / hz))
+    raw, e, cut = job; c = Clip(GIVEN / (e["name"] + ".npz") if e["name"].startswith("Given_") else next(Path(raw).glob("**/" + e["name"] + ".bvh"))); f = Fit(c, subject(c, raw)); hz = c.hz; a, b = cut.get(e["name"], (0, len(c) / hz))
     if e["a"] is not None: a = a + e["a"]
     if e["b"] is not None: b = min(b, a + e["b"])
     y = facing(c); hips = f.hips; p = f.places(); note = ""
     if e["loop"]:
-        i0, i1 = int(a * hz), min(int(b * hz), len(c)); yy = np.degrees(np.median(y[i0:i1])); rel = qrot(yaw(-yy), p[i0:i1] - np.stack([hips[i0:i1, 0], 0 * hips[i0:i1, 0], hips[i0:i1, 2]], 1)[:, None]); vel = np.gradient(rel, axis=0) * hz; err, i, j = find_loop(rel, vel, *e["loop"], hz); i, j = i + i0, j + i0; n = j - i; note = f"loop {n/hz:.2f}s seam {err + 0.004 * n / hz:.3f} m"
+        i0, i1 = int(a * hz), min(int(b * hz), len(c)); yy = np.degrees(np.median(y[i0:i1])); rel = qrot(yaw(-yy), p[i0:i1] - np.stack([hips[i0:i1, 0], 0 * hips[i0:i1, 0], hips[i0:i1, 2]], 1)[:, None]); vel = np.gradient(rel, axis=0) * hz; err, i, j = (0, c.round, 2 * c.round) if c.kind == "MIXAMO" else find_loop(rel, vel, *e["loop"], hz); i, j = i + i0, j + i0; n = j - i; note = f"loop {n/hz:.2f}s seam {err + 0.004 * n / hz:.3f} m"
         t = np.arange(n + 1) / n; turnby = np.degrees(y[j] - y[i]); q = f.turn[i:j + 1].copy(); h = hips[i:j + 1].copy(); fix = yaw(-turnby * t); h0 = h[0].copy(); q = qmul(fix[:, None], q); step = np.gradient(h, axis=0); h = h0 + np.concatenate([np.zeros((1, 3)), np.cumsum(qrot(fix[:-1], np.diff(h, axis=0)), 0)])
         # Share the small difference between the first and the last frame over the whole cycle.
         gap = qmul(q[0], qinv(q[-1])); gap = np.where(gap[..., 3:] < 0, -gap, gap); w = t[:, None, None]; q = unit(qmul(unit(np.concatenate([gap[None, :, :3] * w, 1 - w + gap[None, :, 3:] * w], -1)), q)); move = h[-1] - h[0]; h[:, 1] -= move[1] * t; move[1] = 0
@@ -81,12 +89,27 @@ def one(job):
 
 def short(x): return np.clip(np.round(x), -32767, 32767).astype("<i2").tobytes()
 def pack(clips, path):
-    n = sum(len(c["yaw"]) for c in clips); o = [b"BFMO", struct.pack("<iiii", 3, len(SOLDIER), len(clips), n)]; s = 0
-    for c in clips: k = len(c["yaw"]); fl = (c["flags"] & 6) | (1 if c["flags"] & LOOP or c["loop"] else 0); o.append(struct.pack("<32siiiiff", c["name"].encode()[:31], s, k, c["tag"], fl, *map(float, c["marks"]))); s += k
+    n = sum(len(c["yaw"]) for c in clips); o = [b"BFMO", struct.pack("<iiii", 4, len(SOLDIER), len(clips), n)]; s = 0
+    for c in clips: k = len(c["yaw"]); fl = (c["flags"] & 14) | (1 if c["flags"] & LOOP or c["loop"] else 0); o.append(struct.pack("<32siiiifff", c["name"].encode()[:31], s, k, c["tag"], fl, *map(float, c["marks"]), float(c["pace"]))); s += k
     J = lambda k: np.concatenate([c[k] for c in clips]); r = np.concatenate([c["root"][:, [0, 2]] - c["root"][:1, [0, 2]] for c in clips]); o += [r.astype("<f4").tobytes(), J("yaw").astype("<f4").tobytes(), short(J("hips") * 10000), short(J("balls") * 10000), (J("down")[:, 0] + 2 * J("down")[:, 1]).astype(np.uint8).tobytes(), short(J("turn") * 32767)]; data = b"".join(o); Path(path).write_bytes(data); return n, len(data)
+
+def reload_hands(path):
+    """What both hands do around the gun during the recorded reload, 60 times a second, for a gun held in the right hand. All of it as numbers per moment:
+    turn of the gun (4) and its place from the head (3), seen by somebody who aims straight ahead; left wrist (3) and left hand (4) seen from the gun;
+    way from the left wrist to the elbow (3), seen from the gun; right elbow (3), seen from the middle of the arm by somebody who aims straight ahead; bend of the left fingers in degrees, three joints each for thumb to little finger (15)."""
+    c = Clip(GIVEN / "Given_Reloading.npz"); f = Fit(c, calibration(c)); q, p = f.turn, f.places(); hold_r, hold_l = np.array([0.016, -0.062, -0.128]), np.array([-0.045, -0.060, 0.195]); up = np.array([0.0, 1, 0]); fw = np.array([0.0, 0, 1])
+    def hand(s): along, palm = rest_arm(s)[4:]; return qmul(q[:, B["hand" + s]], look(along, palm)), p[:, B["hand" + s]]
+    lr, wr = hand("_r"); ll, wl = hand("_l"); start = between(hold_l - hold_r, up, unit(wl[0] - wr[0]), up); g = qmul(lr, qmul(qinv(lr[0]), start)); at = wr - qrot(g, hold_r); d = qrot(g[0], fw); face = yaw(-np.degrees(np.arctan2(d[0], d[2]))); gi = qinv(g)
+    bend = lambda s: qrot(face, p[:, B["lowerarm" + s]] - 0.5 * (p[:, B["upperarm" + s]] + p[:, B["hand" + s]])); N = c.names; fingers = []; H = N.index("LeftHand"); palm = np.array([0.0, -1, 0])
+    for name in ("Thumb", "Index", "Middle", "Ring", "Pinky"):
+        for k in (1, 2, 3):
+            j = N.index(f"LeftHand{name}{k}"); before = H if k == 1 else j - 1; r = qmul(qinv(c.allturn[:, before]), c.allturn[:, j]); r = np.where(r[:, 3:] < 0, -r, r); hinge = unit(np.cross(unit(c.allref[N.index(f"LeftHand{name}{k + 1}")] - c.allref[j]), palm)); fingers.append(np.degrees(2 * np.arctan2(r[:, :3] @ hinge, r[:, 3])))
+    when = np.minimum(np.arange(len(q)) * float(np.load(GIVEN / "Given_Reloading.npz")["hz"]) / c.hz, len(fingers[0]) - 1); fingers = np.stack([np.interp(when, np.arange(len(x)), x) for x in fingers], 1)
+    out = np.concatenate([qmul(face, g), qrot(face, at - p[:, B["head"]]), qrot(gi, wl - at), qmul(gi, ll), qrot(gi, unit(p[:, B["lowerarm_l"]] - wl)), bend("_r"), fingers], 1).astype("<f4"); Path(path).write_bytes(b"BFRL" + struct.pack("<iiff", len(out), out.shape[1], c.hz, np.degrees(2 * np.arctan2(face[1], face[3]))) + out.tobytes()); return out
 
 if __name__ == "__main__":
     raw = Path(sys.argv[1]).resolve(); cut = cuts(raw); only = sys.argv[4].split(",") if len(sys.argv) > 4 else None; jobs = [(str(raw), e, cut) for e in LIST if not only or e["name"] in only]
     with ProcessPoolExecutor(8) as ex: clips = list(ex.map(one, jobs))
     for c in clips: print(c["info"])
+    if not only: h = reload_hands(Path(sys.argv[2]).with_name("Reload.bytes")); print("reload hands", h.shape, "fingers at start", h[0, -15:].round(), "at the hip", h[72, -15:].round())
     print("clips", len(clips), "frames, bytes", pack(clips, sys.argv[2]), "standing seconds", sum(len(c["yaw"]) for c in clips if c["tag"] == STAND) / OUT_HZ)

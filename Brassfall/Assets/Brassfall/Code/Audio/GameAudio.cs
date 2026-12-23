@@ -68,7 +68,7 @@ namespace Brassfall.Audio
         }
         System.Collections.IEnumerator Reload(Fighter f, bool mine)
         {
-            var w = f.Shooter.Info; float whole = f.Shooter.State.PhaseTime; bool empty = f.Shooter.State.Ammo == 0; bool Same() => f.Alive && f.Shooter.Info == w; yield return new WaitForSeconds(whole * 0.20f); if (!Same()) yield break; Play("mag_out", f.Eye, 0.55f, 4, 28f, mine); yield return new WaitForSeconds(whole * 0.43f); if (!Same()) yield break; Play("mag_in", f.Eye, 0.6f, 4, 28f, mine); if (!empty) yield break; yield return new WaitForSeconds(whole * 0.18f); if (Same()) Play("rack", f.Eye, 0.6f, 4, 28f, mine);
+            var w = f.Shooter.Info; float whole = f.Shooter.State.PhaseTime; bool empty = f.Shooter.State.Ammo == 0; bool Same() => f.Alive && f.Shooter.Info == w; yield return new WaitForSeconds(whole * HandWork.Out(empty)); if (!Same()) yield break; Play("mag_out", f.Eye, 0.55f, 4, 28f, mine); yield return new WaitForSeconds(whole * (HandWork.In(empty) - HandWork.Out(empty))); if (!Same()) yield break; Play("mag_in", f.Eye, 0.6f, 4, 28f, mine); if (!empty) yield break; yield return new WaitForSeconds(whole * (HandWork.RackStart - HandWork.In(true))); if (Same()) Play("rack", f.Eye, 0.6f, 4, 28f, mine);
         }
         System.Collections.IEnumerator Shells(Fighter f) { int seen = f.Shooter.State.Ammo; while (f.Alive && f.Shooter.State.Phase == WeaponPhase.Reloading) { if (f.Shooter.State.Ammo > seen) { seen = f.Shooter.State.Ammo; Flat("shell_in", 0.5f); } yield return null; } }
 

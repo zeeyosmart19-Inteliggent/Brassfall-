@@ -1,30 +1,49 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Brassfall.Characters
 {
     /// <summary>
-    /// What the hands do while a gun is loaded, as other players see it. There is no free recording of anybody reloading, so the left hand travels
-    /// between key places. The times are those of WeaponArms, so that both views and the sounds agree.
+    /// Fits the recorded reload to our guns: when each part of it happens, and where the hand has to be on a gun that is not the recorded one.
+    /// Both views and the sounds take their times from here, so that they agree.
     /// </summary>
     public static class HandWork
     {
-        public enum Spot : byte { Hold, Magazine, Below, Pouch, Rack, Racked, Port, Pushed }
-        static readonly (float at, Spot spot)[] partial = { (0f, Spot.Hold), (0.15f, Spot.Magazine), (0.21f, Spot.Magazine), (0.29f, Spot.Below), (0.40f, Spot.Pouch), (0.47f, Spot.Pouch), (0.62f, Spot.Below), (0.69f, Spot.Magazine), (0.74f, Spot.Magazine), (0.96f, Spot.Hold), (1.01f, Spot.Hold) };
-        static readonly (float at, Spot spot)[] empty = { (0f, Spot.Hold), (0.15f, Spot.Magazine), (0.21f, Spot.Magazine), (0.29f, Spot.Below), (0.40f, Spot.Pouch), (0.47f, Spot.Pouch), (0.62f, Spot.Below), (0.69f, Spot.Magazine), (0.74f, Spot.Magazine), (0.83f, Spot.Rack), (0.88f, Spot.Racked), (1.01f, Spot.Hold) };
-        static readonly (float at, Spot spot)[] shell = { (0f, Spot.Pushed), (0.32f, Spot.Pouch), (0.40f, Spot.Pouch), (0.68f, Spot.Port), (0.90f, Spot.Pushed), (1.01f, Spot.Pushed) };
-        public const float Out = 0.21f, In = 0.69f, RackStart = 0.83f, RackEnd = 0.88f;
+        // Moments in the recording, in seconds: the hand lies on the magazine, pulls it out, is at the hip, has seated the new one, holds the bolt, has pulled it.
+        public const float Begin = 0.05f, Grab = 0.45f, Pull = 0.58f, Fetch = 1.22f, Seat = 1.62f, Grasp = 2.05f, Racked = 2.17f, End = 2.65f;
+        const float Whole = End - Begin, Short = 2.05f, Leave = Seat - Begin + 0.03f;
 
-        /// <summary>Between which two places the hand is, and how far along.</summary>
-        public static void At(float t, bool shells, bool dry, out Spot from, out Spot to, out float k)
+        /// <summary>The same moments as a share of the reload in the game. With a round left in the gun nobody works the action.</summary>
+        public static float Out(bool dry) => (Pull - Begin) / (dry ? Whole : Short);
+        public static float In(bool dry) => (Seat - Begin) / (dry ? Whole : Short);
+        public const float RackStart = (Grasp - Begin) / Whole, RackEnd = (Racked - Begin) / Whole;
+        /// <summary>For guns that are loaded shell by shell: from the port to the hip and back, once for each shell.</summary>
+        public const float ShellIn = 0.92f;
+
+        /// <summary>Which moment of the recording to show. Two of them, and how much of the second.</summary>
+        public static void When(float t, bool shells, bool dry, out float a, out float b, out float k)
         {
-            var keys = shells ? shell : dry ? empty : partial; int i = 0; while (i < keys.Length - 2 && t >= keys[i + 1].at) i++;
-            from = keys[i].spot; to = keys[i + 1].spot; float u = Mathf.Clamp01((t - keys[i].at) / (keys[i + 1].at - keys[i].at)); k = u * u * u * (10f + u * (6f * u - 15f));
+            b = End; k = 0f; if (shells) { a = Mathf.Lerp(Pull, Seat, Mathf.Clamp01(t / ShellIn)); return; } if (dry) { a = Begin + Whole * t; return; }
+            float s = t * Short; a = Begin + Mathf.Min(s, Leave + 0.02f); if (s < Leave) return; float left = (s - Leave) / (Short - Leave); k = Mathf.SmoothStep(0f, 1f, left / 0.62f); b = Mathf.Lerp(2.42f, End, left);
         }
-        /// <summary>0 to 1: how much the eyes are on the magazine well.</summary>
-        public static float Look(float t, bool shells) => shells ? 0.45f : Mathf.Max(Hump(t, 0.02f, 0.26f), Hump(t, 0.48f, 0.76f));
-        static float Hump(float t, float a, float b) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Min(t - a, b - t) * 12f));
+
+        /// <summary>Where the hand touches a gun, in its space. Palm and Tips are the places of the hand that do the touching, seen from the wrist.</summary>
+        public struct Touch { public Vector3 Hold, Magazine, Bolt, Palm, Tips; public bool Shells; }
+
+        /// <summary>The left hand at a moment of the recording, moved so that it really touches this gun.</summary>
+        public static ReloadMotion.Moment At(ReloadMotion rec, float t, in Touch g)
+        {
+            var m = rec.At(t); Vector3 fix; var touch = g;
+            Vector3 Mag(float when) { var r = rec.At(when); return touch.Magazine - r.Hand * touch.Palm - r.Wrist; }
+            Vector3 Pin(float when) { var r = rec.At(when); return touch.Bolt - r.Hand * touch.Tips - r.Wrist + Vector3.back * (0.05f * Pulled(when)); }
+            Vector3 Rest(float when) => touch.Hold - rec.At(when).Wrist;
+            if (t < Grab) fix = touch.Shells ? Mag(t) : Vector3.Lerp(Rest(Begin), Mag(Grab), Ease(t, Begin, Grab)); else if (t < Pull) fix = Mag(t); else if (t < Fetch) fix = Vector3.Lerp(Mag(Pull), default, Ease(t, Pull, Fetch)); else if (t < Seat) fix = Vector3.Lerp(default, Mag(Seat), Ease(t, Fetch + 0.1f, Seat - 0.05f));
+            else if (t < Grasp) fix = Vector3.Lerp(Mag(Seat), Pin(Grasp), Ease(t, Seat + 0.05f, Grasp)); else if (t < Racked) fix = Pin(t); else fix = Vector3.Lerp(Pin(Racked), Rest(End), Ease(t, Racked, End));
+            m.Wrist += fix; return m;
+        }
+        /// <summary>0 to 1: how far the bolt is pulled back.</summary>
+        public static float Pulled(float t) => Ease(t, Grasp, Racked);
+        static float Ease(float t, float a, float b) => Mathf.SmoothStep(0f, 1f, (t - a) / (b - a));
     }
 
     /// <summary>The parts of a gun in a soldier's hands that move, and where they rest.</summary>
