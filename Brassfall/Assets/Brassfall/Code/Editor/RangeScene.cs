@@ -47,7 +47,7 @@ namespace Brassfall.Editor
         }
 
         /// <summary>One gun in the player's hands, switched off until it is held. Guns that are not built yet are skipped.</summary>
-        static ViewModel AddGun(GunRig rig, Transform camera, Shooter shooter, LocalPlayer player, CombatEffects effects)
+        internal static ViewModel AddGun(GunRig rig, Transform camera, Shooter shooter, LocalPlayer player, CombatEffects effects)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{rig.Model}/{rig.Model}.prefab"); if (prefab == null) { Debug.LogWarning("GUN_MISSING " + rig.Model); return null; }
             var gun = (GameObject)PrefabUtility.InstantiatePrefab(prefab); gun.transform.SetParent(camera, false); gun.transform.localPosition = rig.Hip; var vm = gun.AddComponent<ViewModel>(); vm.WeaponId = rig.Id; vm.Shooter = shooter; vm.Player = player; vm.Effects = effects; vm.Arms = gun.GetComponent<WeaponArms>();

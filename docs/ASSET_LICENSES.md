@@ -36,7 +36,6 @@
 | 100STYLE motion capture (Swat, Rushed and other styles) | Zenodo | Ian Mason, Sebastian Starke, Taku Komura | CC BY 4.0 | https://zenodo.org/records/8127870 | 2026-12-23 |
 | Motion capture, Male 1 and Male 2 | ACCAD Motion Lab | The Ohio State University | CC BY 3.0 | https://accad.osu.edu/research/motion-lab/mocap-system-and-data | 2026-12-23 |
 | CMU Graphics Lab Motion Capture Database, BVH conversion by Bruce Hahne | GitHub copy of the conversion | Carnegie Mellon University | Free for research and commercial projects, not to be resold directly | https://github.com/una-dinosauria/cmu-mocap | 2026-12-23 |
-
 | Running, Reloading, Strafe, Dying (Mixamo skeleton) | Given by the owner of this project as FBX files | Mixamo, Adobe | Adobe's Mixamo terms: free to use inside a game, the files themselves may not be passed on | https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html | 2026-12-23 |
 
 Only the movement of those four was taken, not the dummy they came with.

@@ -407,7 +407,7 @@ namespace Brassfall.Characters
             ReloadMotion.Moment m = default; Vector3 hipAt = default; HandWork.Touch touch = default; var level = Quaternion.Euler(0f, yaw, 0f);
             if (r > 0f)
             {
-                touch = new HandWork.Touch { Hold = Hold.Left, Magazine = shells ? new Vector3(-0.004f, -0.030f, 0.055f) : parts != null ? parts.MagazineEnd : new Vector3(0f, -0.10f, 0f), Bolt = parts?.Rig != null ? parts.Rig.Charge : new Vector3(-0.03f, 0.03f, -0.02f), Palm = new Vector3(0f, 0.032f, 0.085f), Tips = new Vector3(0f, 0.03f, 0.10f), Shells = shells };
+                touch = new HandWork.Touch { Hold = Hold.Left, Magazine = shells ? new Vector3(-0.004f, -0.030f, 0.055f) : parts != null ? parts.MagazineEnd : new Vector3(0f, -0.10f, 0f), Bolt = parts?.Rig != null ? parts.Rig.Charge : new Vector3(-0.03f, 0.03f, -0.02f), Palm = new Vector3(0f, 0.032f, 0.085f), Tips = new Vector3(0f, 0.03f, 0.10f), Shells = shells, Stroke = HandWork.Stroke(parts?.Rig != null && parts.Rig.Action == GunAction.Slide) };
                 m = HandWork.At(rec, recA, touch); if (recK > 0f && !shells) m = ReloadMotion.Moment.Lerp(m, HandWork.At(rec, recB, touch), recK); if (shells) { var up = rec.At(HandWork.Fetch); m.Gun = up.Gun; m.At = up.At; m.Elbow = up.Elbow; }
                 hipAt = p[Head] + level * Quaternion.Euler(pitch * 0.3f, 0f, 0f) * (m.At + m.Gun * (ReloadMotion.Grip - Hold.Right));
             }
@@ -422,7 +422,7 @@ namespace Brassfall.Characters
 
             // The way of the left hand is smoothed in the space of the gun, so it never lags behind the gun itself.
             Vector3 at = Hold.Left; var aimed = Quaternion.LookRotation(Hold.LeftFingers, palmHold);
-            if (r > 0f) { float held = shells ? 1f - r : loading ? recK > 0f ? recK * Held(recB) : Held(recA) : 1f - r; at = shells || !loading ? Vector3.Lerp(at, m.Wrist, r) : m.Wrist; aimed = Quaternion.Slerp(m.Hand, aimed, held); }
+            if (r > 0f) { float held = shells ? 1f - r : loading ? recK > 0f ? recK * HandWork.Held(recB) : HandWork.Held(recA) : 1f - r; at = shells || !loading ? Vector3.Lerp(at, m.Wrist, r) : m.Wrist; aimed = Quaternion.Slerp(m.Hand, aimed, held); }
             float near = handKnown ? Near(loading ? 0.007f : 0.018f, dt) : 1f; handKnown = true; midAt = Vector3.Lerp(midAt, at, near); midTurn = Quaternion.Slerp(midTurn, aimed, near); handAt = Vector3.Lerp(handAt, midAt, near); handTurn = Quaternion.Slerp(handTurn, midTurn, near);
             float pump = 0f, reach = 0f, back = 0f; var right = Hold.Right; var rig = parts?.Rig;
             if (rig != null)
@@ -456,9 +456,6 @@ namespace Brassfall.Characters
         /// <summary>A body that was hit takes about a third of a second to catch itself.</summary>
         static void Sway(ref Vector3 x, ref Vector3 v, float dt) { v += (-90f * x - 12f * v) * dt; x += v * dt; }
         static void Spring(ref Vector3 x, ref Vector3 v, float dt) { v += (-210f * x - 21f * v) * dt; x += v * dt; }
-
-        /// <summary>How much the hand holds the gun the way it is held for shooting, at the start and at the end of loading.</summary>
-        static float Held(float t) => t < 1f ? 1f - Mathf.SmoothStep(0f, 1f, (t - HandWork.Begin) / 0.30f) : Mathf.SmoothStep(0f, 1f, (t - HandWork.End + 0.35f) / 0.35f);
 
         Vector3 Short(int a, int b, int c, Vector3 goal) { float full = (Vector3.Distance(body[a].At, body[b].At) + Vector3.Distance(body[b].At, body[c].At)) * 0.985f; var d = goal - p[a]; float m = d.magnitude; return m > full ? d * (full / m - 1f) : default; }
 

@@ -281,7 +281,7 @@ namespace Brassfall.AI
             {
                 ref var m = ref Senses.Of[target]; var f = Fighter(target); if (f == null) return; float d = Vector3.Distance(eye, m.Position), since = now - m.NoticedAt;
                 bool head = m.HeadOnly || (Me.Id * 7 + target * 13 + (int)(now * 0.7f)) % 100 < Skill.HeadChance * 100f; float h = f.State.Height;
-                want = m.Position + Vector3.up * (head ? h - 0.12f : h * 0.70f) + m.Velocity * Mathf.Clamp(d / gun.Weapon.MuzzleVelocity + now - m.SeenAt, 0f, 0.35f);
+                want = m.Position + (head || h > 1f ? Vector3.up * (head ? h - 0.12f : h * 0.70f) : Quaternion.Euler(0f, f.State.Yaw, 0f) * new Vector3(0f, 0.24f, -0.26f)) + m.Velocity * Mathf.Clamp(d / gun.Weapon.MuzzleVelocity + now - m.SeenAt, 0f, 0.35f);
                 float size = Mathf.Lerp(Skill.SteadyError, Skill.FirstError, Mathf.Exp(-since / Skill.Settle)) * (1f + Mathf.Clamp01(m.Velocity.magnitude / 6f) * 0.5f) * (Me.State.Velocity.sqrMagnitude > 4f ? 1.35f : 1f) * (now < Me.BlindUntil ? 4f : 1f);
                 if ((error - errorGoal).sqrMagnitude < 0.02f || rng.NextDouble() < dt * 2.5f) { float a = R(0f, 6.28f), r = Mathf.Sqrt(R(0f, 1f)) * size; errorGoal = new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.7f); }
                 error = Vector2.MoveTowards(error, errorGoal, dt * (size * 3f + 1f));

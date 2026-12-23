@@ -92,8 +92,12 @@ namespace Brassfall.Modes
         void See(Fighter f)
         {
             if (Match.Eyes == f && f != null) return; if (Match.Eyes != null && bodies.TryGetValue(Match.Eyes, out var old)) old.Rig.ShadowOnly(false); Match.Eyes = f; Watching = f != null && f != Match.Me ? f : null; if (f == null) { First.Hidden = true; return; }
-            if (bodies.TryGetValue(f, out var b)) b.Rig.ShadowOnly(true); First.Through(f); First.Hidden = false; gaze = f.Input.Pitch; heading = f.Input.Yaw; Dark = 1f;
+            if (bodies.TryGetValue(f, out var b)) b.Rig.ShadowOnly(true); First.Through(f, b?.Rig, InHand); First.Hidden = false; gaze = f.Input.Pitch; heading = f.Input.Yaw; Dark = 1f;
         }
+
+        readonly Dictionary<Throwable, Transform> inHand = new();
+        /// <summary>The grenade in your own hand before you throw it.</summary>
+        Transform InHand(Throwable kind) { if (inHand.TryGetValue(kind, out var t)) return t; var prefab = Throwables != null ? Throwables[(int)kind] : null; return inHand[kind] = prefab != null ? Instantiate(prefab, transform).transform : null; }
 
         const float FallTime = 2.3f; float gaze, heading, tip, side = 1f; Vector3 fallFrom; bool falling;
         /// <summary>0 = clear view, 1 = black, for the moment between two pairs of eyes.</summary>

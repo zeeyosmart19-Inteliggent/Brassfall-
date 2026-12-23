@@ -27,27 +27,6 @@ namespace Brassfall.Editor
             catch (Exception e) { Debug.LogException(e); code = 3; }
             Batch.Exit(code);
         }
-        /// <summary>Photographs the shell-loading and pump motion step by step. Batch: Capture.Motion</summary>
-        public static void Motion()
-        {
-            int code = 0;
-            try
-            {
-                string output = Path.GetFullPath(Arg("-captureOut", "../captures/motion")); Directory.CreateDirectory(output);
-                EditorSceneManager.OpenScene("Assets/Brassfall/Maps/ProvingGround.unity");
-                var arms = UnityEngine.Object.FindAnyObjectByType<Brassfall.Characters.WeaponArms>(); var gun = arms.transform; var eye = gun.parent; var rest = gun.localPosition;
-                var v = new GameObject("v").AddComponent<CaptureViewpoint>(); v.FieldOfView = 58f; v.transform.SetPositionAndRotation(eye.position, eye.rotation);
-                (string, float, float, float)[] steps = { ("0_grip", 0, 0, 0), ("1_pump", 0.085f, 0, 0), ("2_leave", 0, 0.5f, 0.05f), ("3_belt", 0, 1, 0.32f), ("4_rise", 0, 1, 0.5f), ("5_port", 0, 1, 0.68f), ("6_push", 0, 1, 0.86f), ("7_done", 0, 1, 0.98f) };
-                foreach (var (name, pump, load, shell) in steps)
-                {
-                    gun.localPosition = rest + new Vector3(0f, 0.02f, -0.03f) * load; gun.localRotation = Quaternion.Euler(new Vector3(-9f, -14f, 24f) * load + new Vector3(0f, -2.5f, 0f));
-                    arms.Pose(pump, load, shell); Shoot(v, 1280, 720, Path.Combine(output, name + ".png"));
-                }
-                Debug.Log("CAPTURE_OK motion");
-            }
-            catch (Exception e) { Debug.LogException(e); code = 3; }
-            Batch.Exit(code);
-        }
         /// <summary>Photos must not depend on how long the eye had to adapt.</summary>
         internal static void InstantExposure() { var v = new GameObject("CaptureExposure").AddComponent<UnityEngine.Rendering.Volume>(); v.isGlobal = true; v.priority = 100f; v.profile.Add<Exposure>(false).adaptationMode.Override(AdaptationMode.Fixed); }
         internal static void Shoot(CaptureViewpoint v, int w, int h, string file)

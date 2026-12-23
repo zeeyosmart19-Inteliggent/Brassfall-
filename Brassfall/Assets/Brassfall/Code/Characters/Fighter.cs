@@ -23,7 +23,7 @@ namespace Brassfall.Characters
         /// <summary>True when a host elsewhere decides everything about this fighter.</summary>
         [NonSerialized] public bool Puppet; public HitInfo LastHit { get; private set; }
         readonly float[] damageBy = new float[32];
-        Transform body; readonly Collider[] zones = new Collider[7]; float shownHeight = -1f;
+        Transform body; readonly Collider[] zones = new Collider[9]; float shownHeight = -1f; Vector3 shownWay;
 
         public void Setup(int id, int team, string label, bool local)
         {
@@ -87,7 +87,7 @@ namespace Brassfall.Characters
         {
             if (body != null) return;
             body = new GameObject("Zones").transform; body.SetParent(null); body.gameObject.layer = BodyLayer; DontSave(body);
-            (HitZone zone, float r)[] parts = { (HitZone.Head, 0.115f), (HitZone.Chest, 0.185f), (HitZone.Stomach, 0.165f), (HitZone.Leg, 0.085f), (HitZone.Leg, 0.085f), (HitZone.Arm, 0.06f), (HitZone.Arm, 0.06f) };
+            (HitZone zone, float r)[] parts = { (HitZone.Head, 0.115f), (HitZone.Chest, 0.185f), (HitZone.Stomach, 0.165f), (HitZone.Leg, 0.095f), (HitZone.Leg, 0.095f), (HitZone.Leg, 0.075f), (HitZone.Leg, 0.075f), (HitZone.Arm, 0.06f), (HitZone.Arm, 0.06f) };
             for (int i = 0; i < parts.Length; i++)
             {
                 var g = new GameObject(parts[i].zone.ToString()) { layer = BodyLayer }; g.transform.SetParent(body, false); var h = g.AddComponent<Hitbox>(); h.Zone = parts[i].zone; h.OwnerId = Id; h.SetOwner(this);
@@ -97,16 +97,38 @@ namespace Brassfall.Characters
         static void DontSave(Transform t) => t.gameObject.hideFlags = HideFlags.DontSave;
         void OnDestroy() { if (body != null) { if (Application.isPlaying) Destroy(body.gameObject); else DestroyImmediate(body.gameObject); } }
 
+        /// <summary>
+        /// Where a body is around its feet, z forward: head, upper chest, lower chest, belt, hips, knees, ankles, and shoulder and elbow of both arms.
+        /// Measured on the soldiers you see (MotionReel.Zones), so that bullets hit what is drawn: standing, running, on a knee, crouch-walking, lying.
+        /// </summary>
+        static readonly Vector3[][] shapes =
+        {
+            new Vector3[] { new(0f, 1.66f, 0.05f), new(-0.03f, 1.38f, -0.03f), new(-0.08f, 1.12f, -0.08f), new(-0.05f, 0.92f, -0.05f), new(-0.12f, 0.88f, 0.02f), new(0.05f, 0.88f, -0.12f), new(-0.05f, 0.51f, 0.19f), new(0.12f, 0.48f, -0.16f), new(-0.05f, 0.07f, 0.22f), new(0f, 0.07f, -0.27f), new(-0.17f, 1.35f, 0.10f), new(-0.09f, 1.22f, 0.33f), new(0.19f, 1.34f, -0.10f), new(0.25f, 1.20f, 0.03f) },
+            new Vector3[] { new(0.01f, 1.66f, 0.07f), new(-0.01f, 1.38f, -0.04f), new(-0.02f, 1.12f, -0.14f), new(-0.03f, 0.93f, -0.17f), new(-0.13f, 0.88f, -0.17f), new(0.08f, 0.88f, -0.18f), new(-0.15f, 0.52f, -0.08f), new(0.08f, 0.52f, -0.10f), new(-0.12f, 0.16f, -0.26f), new(0.04f, 0.16f, -0.28f), new(-0.17f, 1.32f, 0.06f), new(-0.12f, 1.09f, 0.18f), new(0.20f, 1.35f, -0.09f), new(0.30f, 1.15f, -0.10f) },
+            new Vector3[] { new(0.03f, 1.11f, 0.13f), new(0f, 0.84f, 0.02f), new(-0.03f, 0.62f, -0.09f), new(-0.05f, 0.46f, -0.16f), new(-0.12f, 0.41f, -0.08f), new(0.02f, 0.41f, -0.22f), new(0.12f, 0.46f, 0.23f), new(0.25f, 0.15f, -0.03f), new(0.04f, 0.08f, 0.09f), new(0f, 0.13f, -0.34f), new(-0.17f, 0.79f, 0.12f), new(-0.05f, 0.74f, 0.36f), new(0.21f, 0.82f, 0f), new(0.30f, 0.65f, 0.12f) },
+            new Vector3[] { new(0.04f, 1.11f, 0.30f), new(0.01f, 0.88f, 0.14f), new(-0.03f, 0.72f, -0.08f), new(-0.02f, 0.59f, -0.17f), new(-0.13f, 0.55f, -0.16f), new(0.09f, 0.55f, -0.18f), new(-0.11f, 0.38f, 0.19f), new(0.14f, 0.40f, 0.16f), new(-0.10f, 0.10f, -0.06f), new(0.07f, 0.10f, -0.06f), new(-0.12f, 0.76f, 0.24f), new(-0.02f, 0.75f, 0.48f), new(0.21f, 0.91f, 0.08f), new(0.30f, 0.74f, 0.20f) },
+            new Vector3[] { new(0f, 0.52f, 0.05f), new(0f, 0.27f, -0.18f), new(-0.02f, 0.20f, -0.38f), new(-0.03f, 0.17f, -0.52f), new(-0.13f, 0.15f, -0.60f), new(0.07f, 0.14f, -0.62f), new(-0.31f, 0.09f, -0.96f), new(0.24f, 0.09f, -0.99f), new(-0.35f, 0.08f, -1.38f), new(0.18f, 0.08f, -1.40f), new(-0.20f, 0.24f, -0.10f), new(-0.11f, 0.20f, 0.12f), new(0.20f, 0.23f, -0.11f), new(0.28f, 0.07f, 0.01f) },
+        };
+        static readonly (int from, int to)[] spans = { (0, 0), (1, 2), (3, 3), (4, 6), (5, 7), (6, 8), (7, 9), (10, 11), (12, 13) }; readonly Vector3[] joint = new Vector3[14];
+
         void PlaceZones() => PlaceZones(State, Input.Pitch);
         void PlaceZones(in PlayerState s, float pitch)
         {
-            body.SetPositionAndRotation(s.Position, Quaternion.Euler(0f, s.Yaw, 0f));
-            float key = s.Height + s.Lean * 0.01f + pitch * 1e-4f; if (Mathf.Abs(key - shownHeight) < 5e-4f) return; shownHeight = key;
-            float h = s.Height, k = h / 1.8f, lean = s.Lean * 0.30f, reach = Mathf.Lerp(0.02f, 0.10f, Mathf.InverseLerp(1.8f, 1.2f, h));
-            void Put(int i, float x, float y, float z, float length, float tip = 0f) { var t = zones[i].transform; t.localPosition = new Vector3(x, y, z); t.localRotation = Quaternion.Euler(tip, 0f, 0f); if (zones[i] is CapsuleCollider c) c.height = Mathf.Max(length, c.radius * 2f); }
-            Put(0, lean, h - 0.12f, 0.03f + reach, 0f); Put(1, lean * 0.8f, h - 0.48f, reach * 0.8f, 0.52f); Put(2, lean * 0.4f, h - 0.80f * Mathf.Lerp(0.8f, 1f, k), reach * 0.3f, 0.40f);
-            float leg = Mathf.Max(0.2f, h - 0.85f); Put(3, -0.11f, leg * 0.5f, 0f, leg); Put(4, 0.11f, leg * 0.5f, 0f, leg);
-            Put(5, -0.20f + lean, h - 0.42f, 0.22f + reach, 0.44f, 70f); Put(6, 0.22f + lean, h - 0.42f, 0.14f + reach, 0.40f, 70f);
+            body.SetPositionAndRotation(s.Position, Quaternion.Euler(0f, s.Yaw, 0f)); var way = Quaternion.Euler(0f, -s.Yaw, 0f) * new Vector3(s.Velocity.x, 0f, s.Velocity.z);
+            float key = s.Height + s.Lean * 0.01f; if (Mathf.Abs(key - shownHeight) < 5e-4f && (way - shownWay).sqrMagnitude < 0.0025f) return; shownHeight = key; shownWay = way;
+            float h = s.Height, speed = way.magnitude, moving = Mathf.Clamp01(speed / 3f), ahead = speed > 0.1f ? way.z / speed : 0f; bool low = h < 1.25f; float k = low ? Mathf.InverseLerp(1.25f, 0.65f, h) : Mathf.InverseLerp(1.8f, 1.25f, h);
+            for (int i = 0; i < joint.Length; i++)
+            {
+                // Running is measured forwards. To the side or backwards the legs swing the other way, so there the still body is the better guess.
+                Vector3 Tall() => Vector3.Lerp(shapes[0][i], shapes[1][i], moving * Mathf.Max(0.35f, ahead)); Vector3 Crouched() => Vector3.Lerp(shapes[2][i], shapes[3][i], Mathf.Clamp01(speed / 1.2f));
+                var p = low ? Vector3.Lerp(Crouched(), shapes[4][i], k) : Vector3.Lerp(Tall(), Crouched(), k); float share = i switch { 0 or 1 or >= 10 => 1f, 2 => 0.7f, 3 => 0.4f, _ => 0f }; p.x += s.Lean * 0.30f * share; joint[i] = p;
+            }
+            for (int i = 0; i < zones.Length; i++)
+            {
+                Vector3 a = joint[spans[i].from], b = joint[spans[i].to], along = b - a; var t = zones[i].transform; t.localPosition = (a + b) * 0.5f; if (zones[i] is not CapsuleCollider c) continue;
+                if (i == 2) { along = joint[2] - (joint[4] + joint[5]) * 0.5f; c.height = Mathf.Max(along.magnitude * 0.6f, 0.06f) + 2f * c.radius; } else c.height = along.magnitude + 2f * c.radius;
+                t.localRotation = Quaternion.FromToRotation(Vector3.up, along); if (i is 5 or 6) c.radius = Mathf.Lerp(0.075f, 0.105f, moving);
+            }
         }
     }
 }

@@ -28,14 +28,16 @@ namespace Brassfall.Characters
         }
 
         /// <summary>Where the hand touches a gun, in its space. Palm and Tips are the places of the hand that do the touching, seen from the wrist.</summary>
-        public struct Touch { public Vector3 Hold, Magazine, Bolt, Palm, Tips; public bool Shells; }
+        public struct Touch { public Vector3 Hold, Magazine, Bolt, Palm, Tips; public bool Shells; /* how far the bolt comes back in the hand */ public float Stroke; }
+        /// <summary>The slide of an empty pistol is already locked back, it only needs a tug.</summary>
+        public static float Stroke(bool slide) => slide ? 0.012f : 0.05f;
 
         /// <summary>The left hand at a moment of the recording, moved so that it really touches this gun.</summary>
         public static ReloadMotion.Moment At(ReloadMotion rec, float t, in Touch g)
         {
             var m = rec.At(t); Vector3 fix; var touch = g;
             Vector3 Mag(float when) { var r = rec.At(when); return touch.Magazine - r.Hand * touch.Palm - r.Wrist; }
-            Vector3 Pin(float when) { var r = rec.At(when); return touch.Bolt - r.Hand * touch.Tips - r.Wrist + Vector3.back * (0.05f * Pulled(when)); }
+            Vector3 Pin(float when) { var r = rec.At(when); return touch.Bolt - r.Hand * touch.Tips - r.Wrist + Vector3.back * (touch.Stroke * Pulled(when)); }
             Vector3 Rest(float when) => touch.Hold - rec.At(when).Wrist;
             if (t < Grab) fix = touch.Shells ? Mag(t) : Vector3.Lerp(Rest(Begin), Mag(Grab), Ease(t, Begin, Grab)); else if (t < Pull) fix = Mag(t); else if (t < Fetch) fix = Vector3.Lerp(Mag(Pull), default, Ease(t, Pull, Fetch)); else if (t < Seat) fix = Vector3.Lerp(default, Mag(Seat), Ease(t, Fetch + 0.1f, Seat - 0.05f));
             else if (t < Grasp) fix = Vector3.Lerp(Mag(Seat), Pin(Grasp), Ease(t, Seat + 0.05f, Grasp)); else if (t < Racked) fix = Pin(t); else fix = Vector3.Lerp(Pin(Racked), Rest(End), Ease(t, Racked, End));
@@ -43,6 +45,8 @@ namespace Brassfall.Characters
         }
         /// <summary>0 to 1: how far the bolt is pulled back.</summary>
         public static float Pulled(float t) => Ease(t, Grasp, Racked);
+        /// <summary>How much the hand holds the gun the way it is held for shooting, at the start and at the end of loading.</summary>
+        public static float Held(float t) => t < 1f ? 1f - Mathf.SmoothStep(0f, 1f, (t - Begin) / 0.30f) : Mathf.SmoothStep(0f, 1f, (t - End + 0.35f) / 0.35f);
         static float Ease(float t, float a, float b) => Mathf.SmoothStep(0f, 1f, (t - a) / (b - a));
     }
 
