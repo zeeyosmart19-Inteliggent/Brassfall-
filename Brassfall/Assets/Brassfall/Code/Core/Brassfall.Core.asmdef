@@ -1,0 +1,7 @@
+{
+  "name": "Brassfall.Core",
+  "rootNamespace": "Brassfall.Core",
+  "references": [],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Brassfall.Meta",
+  "rootNamespace": "Brassfall.Meta",
+  "references": [
+    "Brassfall.Core",
+    "Brassfall.Weapons",
+    "Brassfall.Modes"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

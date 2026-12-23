@@ -1,0 +1,14 @@
+{
+  "name": "Brassfall.Modes",
+  "rootNamespace": "Brassfall.Modes",
+  "references": [
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Brassfall.Weapons",
+    "Brassfall.World",
+    "Brassfall.Characters",
+    "Brassfall.AI"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

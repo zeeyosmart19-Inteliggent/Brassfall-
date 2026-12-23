@@ -1,0 +1,9 @@
+{
+  "name": "Brassfall.Sim",
+  "rootNamespace": "Brassfall.Sim",
+  "references": [
+    "Brassfall.Core"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Brassfall.AI",
+  "rootNamespace": "Brassfall.AI",
+  "references": [
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Brassfall.Weapons",
+    "Brassfall.World",
+    "Brassfall.Characters"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

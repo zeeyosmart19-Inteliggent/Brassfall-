@@ -1,0 +1,33 @@
+{
+  "name": "Brassfall.Tests.EditMode",
+  "rootNamespace": "Brassfall.Tests.EditMode",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Brassfall.Weapons",
+    "Brassfall.World",
+    "Brassfall.Audio",
+    "Brassfall.Characters",
+    "Brassfall.AI",
+    "Brassfall.Modes",
+    "Brassfall.Net",
+    "Brassfall.Meta",
+    "Brassfall.UI",
+    "Brassfall.Editor",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.HighDefinition.Runtime"
+  ],
+  "autoReferenced": true,
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

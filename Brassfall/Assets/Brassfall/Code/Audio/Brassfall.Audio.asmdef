@@ -1,0 +1,9 @@
+{
+  "name": "Brassfall.Audio",
+  "rootNamespace": "Brassfall.Audio",
+  "references": [
+    "Brassfall.Core"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

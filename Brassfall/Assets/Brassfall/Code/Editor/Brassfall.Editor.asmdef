@@ -1,0 +1,25 @@
+{
+  "name": "Brassfall.Editor",
+  "rootNamespace": "Brassfall.Editor",
+  "references": [
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Brassfall.Weapons",
+    "Brassfall.World",
+    "Brassfall.Audio",
+    "Brassfall.Characters",
+    "Brassfall.AI",
+    "Brassfall.Modes",
+    "Brassfall.Net",
+    "Brassfall.Meta",
+    "Brassfall.UI",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.HighDefinition.Runtime",
+    "Unity.RenderPipelines.HighDefinition.Editor",
+    "Unity.RenderPipelines.Core.Editor"
+  ],
+  "autoReferenced": true,
+  "includePlatforms": [
+    "Editor"
+  ]
+}

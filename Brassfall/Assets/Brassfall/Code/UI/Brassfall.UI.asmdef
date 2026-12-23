@@ -1,0 +1,15 @@
+{
+  "name": "Brassfall.UI",
+  "rootNamespace": "Brassfall.UI",
+  "references": [
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Brassfall.Weapons",
+    "Brassfall.Characters",
+    "Brassfall.Modes",
+    "Brassfall.Meta",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

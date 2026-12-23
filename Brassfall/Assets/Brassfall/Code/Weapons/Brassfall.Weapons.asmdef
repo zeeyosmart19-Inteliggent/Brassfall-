@@ -1,0 +1,12 @@
+{
+  "name": "Brassfall.Weapons",
+  "rootNamespace": "Brassfall.Weapons",
+  "references": [
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.HighDefinition.Runtime"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

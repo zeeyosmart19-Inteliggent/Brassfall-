@@ -1,0 +1,14 @@
+{
+  "name": "Brassfall.Net",
+  "rootNamespace": "Brassfall.Net",
+  "references": [
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Brassfall.Weapons",
+    "Brassfall.Characters",
+    "Brassfall.Modes",
+    "Unity.Collections"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

@@ -1,0 +1,13 @@
+Brassfall/Library/
+Brassfall/Temp/
+Brassfall/Logs/
+Brassfall/UserSettings/
+Brassfall/obj/
+Brassfall/*.csproj
+Brassfall/*.sln*
+Builds/
+captures/latest/
+docs/*.log
+docs/*.xml
+.DS_Store
+*.blend1

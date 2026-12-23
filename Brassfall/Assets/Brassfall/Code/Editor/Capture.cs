@@ -1,0 +1,42 @@
+using System; using System.IO; using System.Linq; using Brassfall.Core; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine; using UnityEngine.Rendering.HighDefinition;
+namespace Brassfall.Editor
+{
+    /// <summary>Photographs every CaptureViewpoint. Batch: -executeMethod Brassfall.Editor.Capture.Run [-captureScene path] [-captureOut dir] [-captureSize WxH]</summary>
+    public static class Capture
+    {
+        const int SettleFrames = 32;
+        public static string Arg(string name, string fallback) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length ? a[i + 1] : fallback; }
+        public static void Run()
+        {
+            int code = 0;
+            try
+            {
+                var size = Arg("-captureSize", "3840x2160").Split('x'); int w = int.Parse(size[0]), h = int.Parse(size[1]);
+                string output = Path.GetFullPath(Arg("-captureOut", "../captures/latest")); Directory.CreateDirectory(output);
+                string only = Arg("-captureScene", null);
+                var scenes = only != null ? new[] { only } : AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Brassfall/Maps" }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
+                int count = 0;
+                foreach (var path in scenes)
+                {
+                    EditorSceneManager.OpenScene(path);
+                    foreach (var v in UnityEngine.Object.FindObjectsByType<CaptureViewpoint>(FindObjectsSortMode.None).OrderBy(x => x.Label)) { Shoot(v, w, h, Path.Combine(output, Path.GetFileNameWithoutExtension(path) + "_" + v.Label + ".png")); count++; }
+                }
+                Debug.Log("CAPTURE_OK " + count + " images -> " + output);
+                if (count == 0) { Debug.LogError("CAPTURE_EMPTY no viewpoints found"); code = 2; }
+            }
+            catch (Exception e) { Debug.LogException(e); code = 3; }
+            if (Application.isBatchMode) EditorApplication.Exit(code);
+        }
+        static void Shoot(CaptureViewpoint v, int w, int h, string file)
+        {
+            var go = new GameObject("CaptureCamera"); go.transform.SetPositionAndRotation(v.transform.position, v.transform.rotation);
+            var cam = go.AddComponent<Camera>(); cam.fieldOfView = v.FieldOfView; cam.nearClipPlane = 0.02f; cam.farClipPlane = 2000f;
+            go.AddComponent<HDAdditionalCameraData>().antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); cam.targetTexture = rt;
+            for (int i = 0; i < SettleFrames; i++) cam.Render();
+            var old = RenderTexture.active; RenderTexture.active = rt; var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+            File.WriteAllBytes(file, tex.EncodeToPNG()); RenderTexture.active = old; cam.targetTexture = null;
+            UnityEngine.Object.DestroyImmediate(tex); UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+}

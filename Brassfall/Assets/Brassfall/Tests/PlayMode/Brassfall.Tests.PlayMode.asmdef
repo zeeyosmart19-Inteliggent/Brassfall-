@@ -1,0 +1,29 @@
+{
+  "name": "Brassfall.Tests.PlayMode",
+  "rootNamespace": "Brassfall.Tests.PlayMode",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Brassfall.Weapons",
+    "Brassfall.World",
+    "Brassfall.Audio",
+    "Brassfall.Characters",
+    "Brassfall.AI",
+    "Brassfall.Modes",
+    "Brassfall.Net",
+    "Brassfall.Meta",
+    "Brassfall.UI",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.HighDefinition.Runtime"
+  ],
+  "autoReferenced": true,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Brassfall.World",
+  "rootNamespace": "Brassfall.World",
+  "references": [
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.HighDefinition.Runtime"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}
