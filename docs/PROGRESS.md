@@ -11,9 +11,9 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - [x] Old gun lowered before the new one comes up. Pump filmed, bolt not looked at yet
 - [x] Throw seen from outside: recording `111_33` mirrored, release 0.42 s after the key, bots keep aiming, guests get a "throw began" message (`Wire.Wind`, version 4). Filmed in the studio, network not checked yet
 - [ ] Throw in first person: nothing is shown yet
-- [ ] Hits push the part that was hit. Deaths: ragdoll whose joints first follow recording `90_18` (hit from the front) or fold forwards, then go limp. Joints must be built in the rest pose
+- [x] Hits push the part that was hit (`Struck`). Deaths (`Dead`, `Ragdoll`): recorded fall on the back, recorded knees giving way, or loose at once, then physics whose muscles follow the recording and fade. Joints are built in the rest pose. Filmed: front, back, side, head, running, crouching, lying, grenade
 - [ ] Hit zones of kneeling and lying bodies must match the visible body (`Fighter.PlaceZones`)
-- [ ] Slide pose
+- [x] Slide pose from recording `131_05`
 - [ ] First person: bob from the recorded chest instead of sine waves, sprint pose must blend instead of jump
 - [ ] Then: look at a real match, EditMode, PlayMode, network check, bot trials (speeds changed), frame time
 

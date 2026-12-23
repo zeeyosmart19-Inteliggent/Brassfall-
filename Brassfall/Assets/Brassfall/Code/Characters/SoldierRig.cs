@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Brassfall.Sim;
+using Brassfall.World;
 using Unity.Mathematics;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -38,19 +39,19 @@ namespace Brassfall.Characters
         /// <summary>0 = at the ready, 1 = looking over the sights. Used when no fighter is behind the body.</summary>
         [System.NonSerialized] public float Aiming;
 
-        readonly Dictionary<string, Bone> bones = new(); readonly Bone[] body = new Bone[N]; readonly Foot[] feet = { new() { Thigh = ThighL }, new() { Thigh = ThighR } }; readonly List<Finger> fingers = new(); readonly List<Rigidbody> ragdoll = new();
+        readonly Dictionary<string, Bone> bones = new(); readonly Bone[] body = new Bone[N]; readonly Foot[] feet = { new() { Thigh = ThighL }, new() { Thigh = ThighR } }; readonly List<Finger> fingers = new();
         MotionLibrary lib; MotionMoment now; bool ready, limp, visible = true;
         // The body in the frame of its own hips (as recorded) and in the world (as shown).
         readonly Quaternion[] shown = new Quaternion[N], shownWas = new Quaternion[N], sample = new Quaternion[N], other = new Quaternion[N], q = new Quaternion[N]; readonly Vector3[] off = new Vector3[N], offSpeed = new Vector3[N], p = new Vector3[N]; Vector3 hip, hipWas, hipOff, hipOffSpeed;
         Vector3 root, rootSpeed, shift; float rootYaw, idleYaw, rate = 1f, stride = 1f, warp, sinceSearch, fade = 0.09f, lastDt = 1f / 60f, taste; Vector2 clipSpeed; bool backwards; Vector3? wish; Vector3 wishWas; MotionKind kindWas;
         float lift, liftSpeed, drop, chestMean, prone, kneel, dip, dipSpeed; bool flying; float air, landing, fallSpeed;
-        float sinceShot = 9f, deadFor = -1f, reload, low, carry, aim; Vector3 flinch, flinchSpeed; Transform gunHome; Vector3 lastHit, lastHitPoint;
+        float sinceShot = 9f, reload, low, carry, aim; Vector3 flinch, flinchSpeed;
 
         // ---------------------------------------------------------------- setting up
 
         public void Init()
         {
-            if (ready) return; ready = true; lib = MotionLibrary.Get(); taste = Random.Range(-1f, 1f); idleStand = lib.Find("Swat_ID", true); idleKneel = lib.Find("Male2_B24_WalkToCrouch", true); idleLie = lib.Find("Male1_A9_LieDown", true); throwClip = lib.Find("111_33");
+            if (ready) return; ready = true; lib = MotionLibrary.Get(); taste = Random.Range(-1f, 1f); idleStand = lib.Find("Swat_ID", true); idleKneel = lib.Find("Male2_B24_WalkToCrouch", true); idleLie = lib.Find("Male1_A9_LieDown", true); throwClip = lib.Find("111_33"); slideClip = lib.Find("131_05"); backClip = lib.Find("90_18"); kneesClip = lib.Find("Male2_D14_ReadyToCrouch");
             foreach (var t in GetComponentsInChildren<Transform>(true)) if (!bones.ContainsKey(t.name)) bones[t.name] = new Bone { T = t, Rest = Quaternion.Inverse(transform.rotation) * t.rotation, At = transform.InverseTransformPoint(t.position) };
             Bone B(string n) => bones.TryGetValue(n, out var b) ? b : throw new MissingReferenceException("Soldier bone " + n);
             for (int i = 0; i < N; i++) { body[i] = B(MotionLibrary.Names[i]); shown[i] = shownWas[i] = q[i] = Quaternion.identity; }
@@ -62,7 +63,9 @@ namespace Brassfall.Characters
                 var palm = PalmOf(s == "_l"); if (f != "thumb" && Vector3.Dot(Quaternion.AngleAxis(30f, across) * (B("middle_01" + s).At - hand.At), palm) < 0f) across = -across;
                 foreach (var (bone, j) in new[] { (a, 0), (b, 1), (c, 2) }) fingers.Add(new Finger { T = bone.T, Rest = bone.T.localRotation, Hinge = Quaternion.Inverse(bone.T.parent.rotation) * (transform.rotation * across), Left = s == "_l", Thumb = f == "thumb", Joint = j });
             }
-            Curl();
+            Curl(); for (int i = 0; i < N; i++) home[i] = body[i].T.localPosition; doll = new Ragdoll(transform, BoneOf);
+            // Where in the recording the knees begin to give way.
+            var m = new MotionMoment { Clip = kneesClip }; float top = lib.HipAt(m, 0f); while (kneesFrom < lib.Clips[kneesClip].Count - 1 && lib.HipAt(m, kneesFrom / MotionLibrary.Hz) > top - 0.03f) kneesFrom++;
         }
 
         /// <summary>Direction the palm faces in the rest pose, found from the thumb side and the fingers.</summary>
@@ -71,15 +74,15 @@ namespace Brassfall.Characters
             string s = left ? "_l" : "_r"; Bone h = left ? body[HandL] : body[HandR]; var along = bones["middle_01" + s].At - h.At; var across = bones["index_01" + s].At - bones["pinky_01" + s].At;
             var n = Vector3.Cross(along, across).normalized; return left ? -n : n;
         }
-        void Curl() { foreach (var f in fingers) f.T.localRotation = Quaternion.AngleAxis((f.Thumb ? 12f + f.Joint * 10f : (f.Joint == 0 ? 42f : 52f) * (f.Left ? 0.72f : 1f)) * (f.Left ? closed : 1f), f.Hinge) * f.Rest; }
-        float closed = 1f;
-        /// <summary>Opens and closes the left hand. 1 is its grip on the gun.</summary>
-        void Fingers(float close) { if (Mathf.Abs(close - closed) < 0.02f) return; closed = close; Curl(); }
+        void Curl() { foreach (var f in fingers) f.T.localRotation = Quaternion.AngleAxis((f.Thumb ? 12f + f.Joint * 10f : (f.Joint == 0 ? 42f : 52f) * (f.Left ? 0.72f : 1f)) * (f.Left ? closed : closedRight), f.Hinge) * f.Rest; }
+        float closed = 1f, closedRight = 1f;
+        /// <summary>Opens and closes the hands. 1 is their grip on the gun.</summary>
+        void Fingers(float left, float right = 1f) { if (Mathf.Abs(left - closed) + Mathf.Abs(right - closedRight) < 0.02f) return; closed = left; closedRight = right; Curl(); }
 
         public void Bind(Fighter f)
         {
             Init(); Fighter = f; f.Shooter.Fired += () => { sinceShot = 0f; flinchSpeed += new Vector3(-55f, Random.Range(-12f, 12f), 0f); if (Effects != null && Gun != null && visible) Effects.Muzzle(Gun.TransformPoint(Hold.Muzzle), Gun.forward, 1f); };
-            f.Hurt += (_, hit, d) => { var local = Quaternion.Inverse(Quaternion.Euler(0f, f.State.Yaw, 0f)) * hit.Direction; flinchSpeed += new Vector3(local.z, local.x * 0.6f, -local.x) * Mathf.Min(d, 60f) * 5f; lastHit = hit.Direction * Mathf.Clamp(d, 20f, 120f); lastHitPoint = hit.Point; };
+            f.Hurt += (_, hit, d) => Struck(hit, d);
             Place(f.State);
         }
 
@@ -100,7 +103,7 @@ namespace Brassfall.Characters
         /// <summary>Stands the body up at a new place, for example at the start of a round.</summary>
         public void Place(in PlayerState s)
         {
-            Init(); if (limp) StandUp(); if (next != null) Take(next, nextHold); deadFor = -1f; work = 0f; jolt = joltSpeed = push = pushSpeed = default; handKnown = false; flinch = flinchSpeed = default; low = carry = reload = 0f; Stand(s.Position, s.Yaw, s.Velocity);
+            Init(); if (limp) StandUp(); if (next != null) Take(next, nextHold); work = 0f; jolt = joltSpeed = push = pushSpeed = default; handKnown = false; flinch = flinchSpeed = default; low = carry = reload = 0f; Stand(s.Position, s.Yaw, s.Velocity);
         }
 
         void Stand(Vector3 at, float yaw, Vector3 velocity)
@@ -115,7 +118,7 @@ namespace Brassfall.Characters
         void LateUpdate()
         {
             if (Fighter == null || !ready) return;
-            if (!Fighter.Alive) { if (!limp) GoLimp(); deadFor += Time.deltaTime; if (deadFor > 6f) foreach (var r in ragdoll) r.isKinematic = true; return; }
+            if (!Fighter.Alive) { Dead(Mathf.Min(Time.deltaTime, 0.05f)); return; }
             Show(Mathf.Min(Time.deltaTime, 0.05f));
         }
 
@@ -140,17 +143,17 @@ namespace Brassfall.Characters
         /// <summary>Computes one frame. Public so tests and photo tools can drive it without a match.</summary>
         public void Pose(Vector3 at, Vector3 velocity, float yaw, float pitch, float height, float side, bool grounded, float dt)
         {
-            Init(); if (dt <= 0f) return; lastDt = dt; sinceShot += dt; sinceSearch += dt; pitch = Mathf.DeltaAngle(0f, pitch); var flat = Flat(velocity); var going = wish ?? flat; wish = null; transform.SetPositionAndRotation(at, Quaternion.identity);
+            Init(); if (dt <= 0f) return; doll.Remember(dt); lastDt = dt; sinceShot += dt; sinceSearch += dt; pitch = Mathf.DeltaAngle(0f, pitch); var flat = Flat(velocity); var going = wish ?? flat; wish = null; transform.SetPositionAndRotation(at, Quaternion.identity);
             if ((at - root).sqrMagnitude > 4f) Stand(at, yaw, velocity); Follow(at, flat, grounded, dt); float speed = rootSpeed.magnitude;
             var kind = Fighter != null ? (MotionKind)(int)Fighter.State.Stance : height > 1.5f ? MotionKind.Stand : height > 0.95f ? MotionKind.Crouch : MotionKind.Prone; if (kind == MotionKind.Stand && height < 1.2f && hip.y < 0.34f) kind = MotionKind.Crouch; // up over the knees
 
             Fly(velocity, grounded, speed, dt); float want = WantedHips(yaw, going, kind);
-            if (!flying) Think(flat, going, speed, want, kind, dt);
+            Glide(grounded); if (!flying && !sliding) Think(flat, going, speed, want, kind, dt);
             Advance(speed, dt); TurnHips(yaw, want, speed, kind, dt);
             prone = Mathf.MoveTowards(prone, Mathf.InverseLerp(1.05f, 0.70f, height), dt * 4f); kneel = Mathf.MoveTowards(kneel, kind == MotionKind.Crouch && speed < 0.4f && going.sqrMagnitude < 0.1f ? 1f : 0f, dt * 4f); flinchSpeed += (-170f * flinch - 17f * flinchSpeed) * dt; flinch += flinchSpeed * dt;
 
             Torso(yaw, pitch, side, speed, kind, dt); Heights(at, yaw, height, side, kind, grounded, dt); Legs(at, speed, dt); Arms(yaw, pitch, speed, kind, dt);
-            body[Pelvis].T.SetPositionAndRotation(p[Pelvis], q[Pelvis] * body[Pelvis].Rest); for (int i = 1; i < N; i++) body[i].T.rotation = q[i] * body[i].Rest;
+            Show();
         }
 
         /// <summary>Decides whether to look for another recording now, to play on, or to stand still.</summary>
@@ -186,7 +189,7 @@ namespace Brassfall.Characters
         /// <summary>Where the hips should face. They turn towards the movement as far as the waist allows while the chest stays with the gun.</summary>
         float WantedHips(float yaw, Vector3 going, MotionKind kind)
         {
-            float v = going.magnitude; if (kind == MotionKind.Prone) return idleYaw = yaw + 4f;
+            float v = going.magnitude; if (sliding) return idleYaw = rootYaw = yaw + Mathf.Clamp(Mathf.DeltaAngle(yaw, YawOf(rootSpeed)), -60f, 60f); if (kind == MotionKind.Prone) return idleYaw = yaw + 4f;
             if (v < 0.4f) { float ideal = yaw + (kind == MotionKind.Crouch ? 32f : 48f); if (Mathf.Abs(Mathf.DeltaAngle(idleYaw, ideal)) > 34f) idleYaw = ideal; return idleYaw; }
             float d = Mathf.DeltaAngle(yaw, YawOf(going)); backwards = Mathf.Abs(d) > (backwards ? 86f : 106f); if (backwards) d = Mathf.DeltaAngle(180f, d);
             float slow = 18f + Mathf.Clamp(d * 0.55f, -45f, 50f), quick = 8f + Mathf.Clamp(d * 0.75f, -50f, 62f); idleYaw = rootYaw; return yaw + Mathf.Lerp(slow, quick, Mathf.InverseLerp(2.2f, 3.4f, v));
@@ -221,10 +224,13 @@ namespace Brassfall.Characters
             var cv = lib.Speed(now, out _); clipSpeed = Vector2.Lerp(clipSpeed, cv, 1f - Mathf.Exp(-14f * dt)); float cs = clipSpeed.magnitude, r = 1f, s = 1f;
             if (speed > 0.35f && cs > 0.35f) { float k = speed / cs; r = Mathf.Clamp(Mathf.Pow(k, 0.6f), 0.72f, 1.42f); s = Mathf.Clamp(k / r, 0.55f, 1.6f); } else if (speed > 0.35f) r = 1.35f; else if (cs > 0.35f) { r = 1.3f; s = Mathf.Max(0.3f, speed / cs); }
             // A body that is still much higher or lower than the simulation wants hurries.
-            float behind = Mathf.Abs(lift) - 0.16f; if (behind > 0f && !flying) r = Mathf.Max(r, 1f + Mathf.Min(prone > 0.02f ? 2.4f : 1.5f, behind * 6f)); if (s != stride) stride = Mathf.Lerp(stride, s, Near(0.05f, dt)); rate = Mathf.Lerp(rate, r * (1f + 0.04f * taste), Near(0.04f, dt));
-            ref var c = ref lib.Clips[now.Clip]; if (!flying || landing > 0f) { now.Frame += dt * rate * MotionLibrary.Hz; if (c.Loop) { if (now.Frame >= c.Count) now.Frame -= c.Count; } else now.Frame = Mathf.Min(now.Frame, c.Count - 1); }
+            float behind = Mathf.Abs(lift) - 0.16f; if (behind > 0f && !flying) r = Mathf.Max(r, 1f + Mathf.Min(prone > 0.02f ? 2.4f : 1.5f, behind * 6f)); if (GoingToKneel && lift < -0.03f) r = Mathf.Max(r, 2.1f); if (s != stride) stride = Mathf.Lerp(stride, s, Near(0.05f, dt)); rate = Mathf.Lerp(rate, r * (1f + 0.04f * taste), Near(0.04f, dt));
+            ref var c = ref lib.Clips[now.Clip]; if ((!flying || landing > 0f) && !sliding) { now.Frame += dt * rate * MotionLibrary.Hz; if (c.Loop) { if (now.Frame >= c.Count) now.Frame -= c.Count; } else now.Frame = Mathf.Min(now.Frame, c.Count - 1); }
             for (int i = 0; i < N; i++) shownWas[i] = shown[i]; hipWas = hip; lib.Sample(now, sample, out hip); for (int i = 0; i < N; i++) { Fade(ref off[i], ref offSpeed[i], fade, dt); shown[i] = Rot(off[i]) * sample[i]; } Fade(ref hipOff, ref hipOffSpeed, fade, dt); hip += hipOff;
         }
+
+        /// <summary>The recorded person is on the way down to a knee.</summary>
+        bool GoingToKneel => !flying && lib.Clips[now.Clip].Kind == MotionKind.Crouch && hip.y > 0.44f && lib.HipAt(now, 0.35f) < 0.56f;
 
         /// <summary>Turns the hips so that the recorded direction of walking is the real one, as far as the waist allows. The legs take the rest.</summary>
         void TurnHips(float yaw, float want, float speed, MotionKind kind, float dt)
@@ -250,6 +256,14 @@ namespace Brassfall.Characters
             else { landing -= dt; if (landing <= 0f) { flying = false; landing = 0f; sinceSearch = 9f; } }
         }
         static void Spring(ref float x, ref float v, float dt) { v += (-150f * x - 19f * v) * dt; x += v * dt; }
+
+        /// <summary>A slide on the ground: one leg stretched out in front, the other one folded underneath.</summary>
+        void Glide(bool grounded)
+        {
+            bool on = Fighter != null && Fighter.State.SlideTime > 0f && grounded && !flying; ref var c = ref lib.Clips[slideClip]; if (on && !sliding) { Switch(new MotionMoment { Clip = slideClip, Frame = c.MarkA * MotionLibrary.Hz }, 0.06f); slidFor = 0f; } else if (sliding && !on) sinceSearch = 9f; sliding = on; if (!on) return;
+            slidFor += lastDt; now.Frame = Mathf.Lerp(c.MarkA, c.MarkB, 1f - Mathf.Exp(-9f * slidFor)) * MotionLibrary.Hz;
+        }
+        bool sliding; float slidFor; int slideClip;
 
         /// <summary>Picks the recorded jump whose legs are nearest to what the legs do now.</summary>
         MotionMoment TakeOff(float speed)
@@ -288,18 +302,19 @@ namespace Brassfall.Characters
                 var m = new MotionMoment { Clip = throwClip, Flip = true, Frame = (lib.Clips[throwClip].MarkA + (t - Shooter.ThrowRelease) * (t < Shooter.ThrowRelease ? 1.25f : 1f)) * MotionLibrary.Hz }; lib.Sample(m, thrown, out _); throwTurn = Quaternion.AngleAxis(pitch * 0.45f, right) * Quaternion.Euler(0f, yaw + lib.Face(m), 0f);
                 for (int i = Spine1; i <= Spine3; i++) q[i] = Quaternion.Slerp(q[i], throwTurn * thrown[i], swing * up * 0.9f);
             }
+            Sway(ref struck, ref struckSpeed, dt); Sway(ref struckHead, ref struckHeadSpeed, dt); if (struck.sqrMagnitude > 1e-7f) for (int i = Pelvis; i <= Spine3; i++) q[i] = Rot(struck * (i == Pelvis ? 0.12f : i == Spine1 ? 0.3f : i == Spine3 ? 1f : 0.65f)) * q[i];
             // The head looks where the player looks, cheek towards the stock.
-            var gaze = Quaternion.Euler(pitch, yaw, 0f); q[Neck] = Quaternion.Slerp(q[Spine3], gaze, Mathf.Lerp(0.5f, 0.62f, prone)); float peek = reload * HandWork.Look(work, Fighter != null && Fighter.Shooter.Weapon.ShellByShell); q[Head] = gaze * Quaternion.Euler(flinch.x * 0.4f + 3f + 4f * aim + 24f * peek, 5f * peek, -side * 6f - Mathf.Lerp(2f, 9f, aim));
+            var gaze = Quaternion.Euler(pitch, yaw, 0f); q[Neck] = Quaternion.Slerp(q[Spine3], gaze, Mathf.Lerp(0.5f, 0.62f, prone)); float peek = reload * HandWork.Look(work, Fighter != null && Fighter.Shooter.Weapon.ShellByShell); q[Head] = gaze * Quaternion.Euler(flinch.x * 0.4f + 3f + 4f * aim + 24f * peek, 5f * peek, -side * 6f - Mathf.Lerp(2f, 9f, aim)); q[Head] = Rot(struckHead - struck * 0.3f) * q[Head];
         }
 
         /// <summary>Brings the head to the height and the place of the player's eye. The hips give way, and the knees bend.</summary>
         void Heights(Vector3 at, float yaw, float height, float side, MotionKind kind, bool grounded, float dt)
         {
             p[Pelvis] = default; for (int i = Spine1; i <= UpperR; i++) { if (i is LowerL or HandL) continue; int a = MotionLibrary.Parent[i]; if (i is ClavL or ClavR) q[i] = q[Spine3]; p[i] = p[a] + q[a] * (body[i].At - body[a].At); }
-            float want = height - 0.245f - (hip.y + p[Head].y), top = Mathf.Lerp(0.025f, 0.55f, Mathf.InverseLerp(0.86f, 0.62f, hip.y)), bottom = kind == MotionKind.Stand ? -0.10f : kind == MotionKind.Crouch ? Mathf.Lerp(-0.46f, -0.05f, kneel * Mathf.InverseLerp(0.6f, 0.45f, hip.y)) : -0.9f; bool sky = flying && !grounded; if (sky) { top = 0.4f; bottom = -1.6f; }
+            float want = height - 0.245f - (hip.y + p[Head].y), top = Mathf.Lerp(0.025f, 0.55f, Mathf.InverseLerp(0.86f, 0.62f, hip.y)), bottom = kind == MotionKind.Stand ? -0.10f : kind == MotionKind.Crouch ? Mathf.Lerp(-0.46f, -0.05f, kneel * Mathf.InverseLerp(0.6f, 0.45f, hip.y)) : -0.9f; if (GoingToKneel) bottom = Mathf.Max(bottom, -0.11f); bool sky = flying && !grounded; if (sky) { top = 0.4f; bottom = -1.6f; }
             // Nothing may sink into the floor while lying.
             if (prone > 0f) { float need = 0.13f - Mathf.Min(hip.y, hip.y + p[Spine3].y - 0.02f); want = Mathf.Max(want * (1f - prone), need); top = Mathf.Max(top, need); }
-            if (kind != MotionKind.Prone) bottom = Mathf.Max(bottom, (kind == MotionKind.Crouch ? 0.37f : 0.5f) - hip.y); want = Mathf.Clamp(want, Mathf.Min(bottom, top), top); float e = lift - want; Fade(ref e, ref liftSpeed, sky ? 0.05f : kind != kindSeen || Mathf.Abs(e) > 0.12f ? 0.09f : 0.34f, dt); lift = want + e; kindSeen = kind;
+            if (kind != MotionKind.Prone) bottom = Mathf.Max(bottom, (sliding ? 0.25f : kind == MotionKind.Crouch ? 0.37f : 0.5f) - hip.y); want = Mathf.Clamp(want, Mathf.Min(bottom, top), top); float e = lift - want; Fade(ref e, ref liftSpeed, sky ? 0.05f : kind != kindSeen || Mathf.Abs(e) > 0.12f ? 0.09f : 0.34f, dt); lift = want + e; kindSeen = kind;
             // The head belongs above the simulated position, not beside it: that is where bullets are checked.
             var head = Quaternion.Euler(0f, rootYaw, 0f) * new Vector3(hip.x, 0f, hip.z) + Flat(p[Head]); var place = Quaternion.Euler(0f, yaw, 0f) * new Vector3(side * 0.30f, 0f, 0.03f) - head; place = Vector3.ClampMagnitude(Flat(place), Mathf.Lerp(0.17f, 0.85f, prone)); shift = Vector3.Lerp(shift, place, Near(Mathf.Lerp(0.22f, 0.12f, prone), dt));
         }
@@ -310,12 +325,14 @@ namespace Brassfall.Characters
         void Legs(Vector3 at, float speed, float dt)
         {
             var hips = Quaternion.Euler(0f, rootYaw, 0f); var ground = root + shift; bool sky = flying && landing <= 0f, idle = speed < 0.3f && clipSpeed.magnitude < 0.4f && !sky; var way = clipSpeed.sqrMagnitude > 0.05f ? clipSpeed.normalized : Vector2.up; q[Pelvis] = Quaternion.AngleAxis(warp * 0.35f, Vector3.up) * q[Pelvis];
+            // On the knees the recorded feet hardly move. A foot that is held somewhere else would lift the knee off the ground.
+            bool low = hip.y < 0.62f;
             for (int i = 0; i < 2; i++)
             {
                 var f = feet[i]; int T = f.Thigh; Quaternion th = shown[T], ca = shown[T + 1], fo = shown[T + 2]; var ball = hip + shown[Pelvis] * (body[T].At - body[Pelvis].At) + th * (body[T + 1].At - body[T].At) + ca * (body[T + 2].At - body[T + 1].At) + fo * (body[T + 3].At - body[T + 2].At);
                 // Steps get longer or shorter along the way of walking, and turn with it.
                 var s = new Vector2(ball.x, ball.z); s += way * (Vector2.Dot(s, way) * (stride - 1f)); var to = ground + hips * (Quaternion.AngleAxis(warp, Vector3.up) * new Vector3(s.x, 0f, s.y)); float level = Ground(to, at.y, out var normal); f.Level = Mathf.Lerp(f.Level, level, Near(0.045f, dt)); to.y = sky ? Mathf.Max(level + body[T + 3].At.y, root.y + ball.y + lift) : f.Level + Mathf.Max(ball.y, body[T + 3].At.y);
-                var turn = Quaternion.AngleAxis(warp * 0.6f, Vector3.up) * hips * fo; float yaw = YawOf(turn); bool down = !sky && prone < 0.5f && lib.Down(now, i == 0), stands = feet[1 - i].Locked;
+                var turn = Quaternion.AngleAxis(warp * 0.6f, Vector3.up) * hips * fo; float yaw = YawOf(turn); bool down = !sky && !sliding && prone < 0.5f && !low && lib.Down(now, i == 0), stands = feet[1 - i].Locked;
                 if (f.Hop < 1f) { f.Hop = Mathf.Min(1f, f.Hop + dt / 0.30f); float k = 1f - Mathf.SmoothStep(0f, 1f, f.Hop); f.Gap = f.HopGap * k + Vector3.up * (Mathf.Sin(f.Hop * Mathf.PI) * 0.05f); f.YawGap = f.HopYaw * k; if (!idle) f.Hop = 1f; }
                 else if (f.Locked)
                 {
@@ -410,6 +427,8 @@ namespace Brassfall.Characters
             if (grenade != null) { if (grenade.gameObject.activeSelf != holds) grenade.gameObject.SetActive(holds); if (holds) { var look = Quaternion.LookRotation(q[HandL] * (bones["middle_01_l"].At - body[HandL].At), q[HandL] * PalmOf(true)); grenade.SetPositionAndRotation(p[HandL] + look * new Vector3(0f, 0.042f, 0.085f), look * Quaternion.Euler(0f, 0f, 90f)); } }
         }
         static readonly Vector3 palmHold = new(0.35f, 0.9f, -0.35f); float work; Vector3 jolt, joltSpeed, push, pushSpeed, midAt, handAt; Quaternion midTurn, handTurn; bool handKnown; GunParts parts; readonly Dictionary<Transform, GunParts> known = new(); Transform next; Grip nextHold;
+        /// <summary>A body that was hit takes about a third of a second to catch itself.</summary>
+        static void Sway(ref Vector3 x, ref Vector3 v, float dt) { v += (-90f * x - 12f * v) * dt; x += v * dt; }
         static void Spring(ref Vector3 x, ref Vector3 v, float dt) { v += (-210f * x - 21f * v) * dt; x += v * dt; }
 
         /// <summary>Where the left wrist goes for each part of loading, in the space of the gun.</summary>
@@ -436,39 +455,91 @@ namespace Brassfall.Characters
             Limb(upper, lower, hand, wrist, pole, Vector3.back, root.y + 0.045f, q[Spine3] * (left ? Vector3.left : Vector3.right)); string s = left ? "_l" : "_r"; var along = bones["middle_01" + s].At - body[hand].At; q[hand] = look * Quaternion.Inverse(Quaternion.LookRotation(along, PalmOf(left)));
         }
 
-        // ---------------------------------------------------------------- ragdoll
-        void BuildRagdoll()
-        {
-            (string bone, string end, float radius, float mass, string parent, float swing, float twist)[] parts =
-            {
-                ("pelvis", "spine_02", 0.13f, 14f, null, 0, 0), ("spine_02", "neck_01", 0.15f, 20f, "pelvis", 22, 18), ("head", null, 0.105f, 5f, "spine_02", 35, 30), ("upperarm_l", "lowerarm_l", 0.05f, 3f, "spine_02", 75, 40), ("lowerarm_l", "hand_l", 0.045f, 2f, "upperarm_l", 60, 10), ("upperarm_r", "lowerarm_r", 0.05f, 3f, "spine_02", 75, 40), ("lowerarm_r", "hand_r", 0.045f, 2f, "upperarm_r", 60, 10),
-                ("thigh_l", "calf_l", 0.075f, 9f, "pelvis", 50, 20), ("calf_l", "foot_l", 0.06f, 5f, "thigh_l", 55, 5), ("thigh_r", "calf_r", 0.075f, 9f, "pelvis", 50, 20), ("calf_r", "foot_r", 0.06f, 5f, "thigh_r", 55, 5)
-            };
-            Physics.IgnoreLayerCollision(RagdollLayer, Fighter.BodyLayer, true); Physics.IgnoreLayerCollision(RagdollLayer, RagdollLayer, false);
-            foreach (var p in parts)
-            {
-                var t = bones[p.bone].T; t.gameObject.layer = RagdollLayer; var r = t.gameObject.AddComponent<Rigidbody>(); r.mass = p.mass; r.linearDamping = 0.08f; r.angularDamping = 0.6f; r.interpolation = RigidbodyInterpolation.Interpolate; r.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative; r.maxDepenetrationVelocity = 2f;
-                if (p.end == null) { var c = t.gameObject.AddComponent<SphereCollider>(); c.radius = p.radius; c.center = t.InverseTransformVector(Vector3.up * 0.09f); }
-                else { var c = t.gameObject.AddComponent<CapsuleCollider>(); var v = t.InverseTransformPoint(bones[p.end].T.position); int axis = Mathf.Abs(v.x) > Mathf.Abs(v.y) ? (Mathf.Abs(v.x) > Mathf.Abs(v.z) ? 0 : 2) : (Mathf.Abs(v.y) > Mathf.Abs(v.z) ? 1 : 2); c.direction = axis; c.center = v * 0.5f; c.radius = p.radius; c.height = v.magnitude + p.radius * 0.9f; }
-                if (p.parent != null)
-                {
-                    var j = t.gameObject.AddComponent<CharacterJoint>(); j.connectedBody = bones[p.parent].T.GetComponent<Rigidbody>(); j.enableProjection = true; j.enablePreprocessing = false; var along = p.end != null ? t.InverseTransformPoint(bones[p.end].T.position).normalized : Vector3.up; j.axis = along; j.swingAxis = Vector3.Cross(along, Mathf.Abs(along.x) < 0.8f ? Vector3.right : Vector3.forward).normalized;
-                    j.lowTwistLimit = new SoftJointLimit { limit = -p.twist }; j.highTwistLimit = new SoftJointLimit { limit = p.twist }; j.swing1Limit = new SoftJointLimit { limit = p.swing }; j.swing2Limit = new SoftJointLimit { limit = p.swing * 0.7f };
-                }
-                r.isKinematic = true; ragdoll.Add(r);
-            }
-        }
-        public const int RagdollLayer = 9;
+        // ---------------------------------------------------------------- being hit
 
-        void GoLimp()
+        Vector3 struck, struckSpeed, struckHead, struckHeadSpeed;
+        /// <summary>A bullet pushes the part it meets. The body gives way around the hips, the head around the neck, and a hit leg buckles.</summary>
+        void Struck(in HitInfo hit, float damage)
         {
-            limp = true; deadFor = 0f; if (ragdoll.Count == 0) BuildRagdoll(); var v = Fighter.State.Velocity;
-            foreach (var r in ragdoll) { r.isKinematic = false; r.linearVelocity = v * 0.8f + lastHit.normalized * 0.7f; r.angularVelocity = Random.insideUnitSphere; r.GetComponent<Collider>().enabled = true; }
-            Rigidbody near = null; float best = 9f; foreach (var r in ragdoll) { float d = Vector3.Distance(r.worldCenterOfMass, lastHitPoint); if (d < best) { best = d; near = r; } }
-            if (near != null) near.AddForceAtPosition(lastHit * Mathf.Min(near.mass, 9f) * 0.055f, lastHitPoint, ForceMode.Impulse);
-            if (grenade != null) grenade.gameObject.SetActive(false); if (Gun != null) { gunHome = Gun.parent; var g = Gun.gameObject.GetComponent<Rigidbody>(); if (g == null) { g = Gun.gameObject.AddComponent<Rigidbody>(); var c = Gun.gameObject.AddComponent<BoxCollider>(); c.center = new Vector3(0f, 0f, 0.1f); c.size = new Vector3(0.05f, 0.12f, 0.85f); Gun.gameObject.layer = RagdollLayer; g.mass = 3.4f; } g.isKinematic = false; g.linearVelocity = v + Vector3.up * 0.8f; g.angularVelocity = Random.insideUnitSphere * 3f; }
+            float power = Mathf.Clamp(damage, 10f, 70f) / 30f; var way = hit.Direction.normalized; var lever = hit.Point - p[Pelvis]; if (lever.sqrMagnitude > 1.4f) lever = Vector3.up * 0.45f; struckSpeed += Vector3.ClampMagnitude(Vector3.Cross(lever, way), 0.6f) * (power * (hit.Zone == HitZone.Head ? 12f : 25f));
+            var gun = Gun != null ? Quaternion.Inverse(Gun.rotation) * way : default; pushSpeed += gun * (0.35f * power);
+            if (hit.Zone == HitZone.Head) struckHeadSpeed += Vector3.ClampMagnitude(Vector3.Cross(hit.Point - p[Neck], way), 0.2f) * (power * 60f);
+            else if (hit.Zone == HitZone.Leg) dipSpeed -= 1.7f * power;
+            else if (hit.Zone == HitZone.Arm) { pushSpeed += gun * (0.8f * power); joltSpeed += new Vector3(-35f, Random.Range(-50f, 50f), Random.Range(-45f, 45f)) * power; }
         }
 
-        void StandUp() { limp = false; foreach (var r in ragdoll) { r.isKinematic = true; r.GetComponent<Collider>().enabled = false; } if (Gun != null && Gun.TryGetComponent(out Rigidbody g)) g.isKinematic = true; }
+        // ---------------------------------------------------------------- dying
+
+        public const int RagdollLayer = Ragdoll.Layer;
+        enum Going { Loose, Back, Knees }
+        /// <summary>The loose body, for tests and tools.</summary>
+        public Ragdoll Doll => doll; Ragdoll doll; Going going; float fallFor, fallTurn, tone, toneFor; Vector3 drift, fallWay, gunWas; Quaternion gunTurnWas, gunInHand; Vector3 gunAtHand; Transform dropped; readonly Quaternion[] held = new Quaternion[N], posture = new Quaternion[N]; readonly Vector3[] home = new Vector3[N]; bool blown, inHead; int backClip, kneesClip; float kneesFrom;
+
+        /// <summary>One frame of somebody who has died.</summary>
+        public void Dead(float dt)
+        {
+            Init(); if (dt <= 0f) return; if (!limp) Die(); fallFor += dt; Fingers(Mathf.MoveTowards(closed, 0.35f, dt * 2.5f), Mathf.MoveTowards(closedRight, 0.4f, dt * 2.5f)); if (!doll.Loose) Sink(dt); if (!doll.Loose) return; Slacken(dt); doll.Follow(posture, toneFor, tone, dt);
+        }
+
+        /// <summary>Decides how this body goes down: thrown on its back, down on its knees, or like a cut string.</summary>
+        void Die()
+        {
+            limp = true; fallFor = 0f; var hit = Fighter.LastHit; var s = Fighter.State; fallWay = Flat(hit.Direction); fallWay = fallWay.sqrMagnitude > 1e-4f ? fallWay.normalized : -(Quaternion.Euler(0f, s.Yaw, 0f) * Vector3.forward); blown = hit.Weapon != null && hit.Weapon.Id == "frag"; inHead = hit.Zone == HitZone.Head && !blown; float speed = Flat(s.Velocity).magnitude, front = Vector3.Dot(fallWay, Quaternion.Euler(0f, s.Yaw, 0f) * Vector3.forward);
+            if (grenade != null) grenade.gameObject.SetActive(false); if (next != null) Take(next, nextHold); if (parts != null && Gun != null) parts.Move(parts.Magazine, Vector3.zero); swing = 0f; bool tall = s.Stance == Stance.Stand && s.Grounded && !flying && !sliding && prone < 0.05f && hip.y + lift > 0.72f && speed < 2.6f;
+            going = blown || !tall ? Going.Loose : front < -0.35f && Random.value < 0.7f && !Blocked(fallWay) ? Going.Back : Random.value < (inHead ? 0.4f : 0.8f) ? Going.Knees : Going.Loose;
+            tone = going == Going.Back ? 0.6f : going == Going.Knees ? 0.8f : 1f; toneFor = blown ? 0.22f : inHead ? 0.22f : s.Stance == Stance.Prone ? 0.3f : going == Going.Back ? 0.5f : 0.6f; if (Gun != null) { gunInHand = Quaternion.Inverse(q[HandR]) * Gun.rotation; gunAtHand = Quaternion.Inverse(q[HandR]) * (Gun.position - body[HandR].T.position); Gun.GetPositionAndRotation(out gunWas, out gunTurnWas); }
+            for (int i = 0; i < N; i++) { held[i] = Quaternion.Inverse(q[Spine3]) * q[i]; posture[i] = q[i]; } if (going == Going.Loose) { Loosen(); return; }
+
+            // The recorded fall takes over from the pose the body is in.
+            now = going == Going.Back ? new MotionMoment { Clip = backClip, Frame = (lib.Clips[backClip].MarkA + 0.06f) * MotionLibrary.Hz, Flip = Random.value < 0.5f } : new MotionMoment { Clip = kneesClip, Frame = kneesFrom, Flip = lib.Clips[kneesClip].OnlyFlip }; lib.Sample(now, sample, out hip); var back = Quaternion.Inverse(Quaternion.Euler(0f, rootYaw, 0f));
+            for (int i = 0; i < N; i++) { off[i] = Vec(back * q[i] * Quaternion.Inverse(sample[i])); offSpeed[i] = default; } hipOff = back * (p[Pelvis] - root) - hip; hipOffSpeed = default; drift = rootSpeed; fallTurn = going == Going.Back ? Mathf.Clamp(Mathf.DeltaAngle(rootYaw, YawOf(-fallWay)), -65f, 65f) : 0f;
+        }
+        bool Blocked(Vector3 way) => Physics.SphereCast(root + Vector3.up * 1.15f, 0.18f, way, out _, 1.05f, 1, QueryTriggerInteraction.Ignore) || Physics.SphereCast(root + Vector3.up * 0.45f, 0.16f, way, out _, 0.8f, 1, QueryTriggerInteraction.Ignore);
+
+        /// <summary>Plays the recorded beginning of a fall. Physics takes over as soon as the body meets something.</summary>
+        void Sink(float dt)
+        {
+            doll.Remember(dt); if (Gun != null && dropped == null) Gun.GetPositionAndRotation(out gunWas, out gunTurnWas); ref var c = ref lib.Clips[now.Clip]; float pace = going == Going.Back ? 1f : 1.7f; now.Frame = Mathf.Min(now.Frame + dt * pace * MotionLibrary.Hz, c.Count - 1); lib.Sample(now, sample, out hip); Fade(ref hipOff, ref hipOffSpeed, 0.10f, dt); hip += hipOff;
+            var v = lib.Speed(now, out float spin); float turn = fallTurn * Near(0.11f, dt); fallTurn -= turn; rootYaw += spin * pace * dt + turn; var hips = Quaternion.Euler(0f, rootYaw, 0f); drift *= Mathf.Exp(-3f * dt); root += (hips * new Vector3(v.x, 0f, v.y) * pace + drift) * dt; root.y = Mathf.Lerp(root.y, Ground(root, Fighter.State.Position.y, out _), Near(0.05f, dt)); Sway(ref struck, ref struckSpeed, dt); Sway(ref struckHead, ref struckHeadSpeed, dt);
+            float free = going == Going.Back ? Mathf.SmoothStep(0f, 1f, (fallFor - 0.04f) / 0.32f) : 0f, sag = going == Going.Knees ? Mathf.SmoothStep(0f, 1f, fallFor / 0.35f) : 0f;
+            for (int i = 0; i < N; i++) { Fade(ref off[i], ref offSpeed[i], i >= ThighL ? 0.06f : 0.10f, dt); shown[i] = Rot(off[i]) * sample[i]; }
+            for (int i = ClavL; i <= HandR; i++) shown[i] = Quaternion.Slerp(shown[Spine3] * held[i], shown[i], free); for (int i = 0; i < N; i++) q[i] = hips * shown[i];
+            for (int i = Spine1; i <= HandR; i++) { float k = i == Spine1 ? 0.3f : i == Spine1 + 1 ? 0.65f : 1f; q[i] = Rot(struck * k) * Quaternion.AngleAxis(sag * 16f * k + (i == Head ? sag * 24f : 0f), hips * Vector3.right) * q[i]; } q[Head] = Rot(struckHead) * q[Head];
+            p[Pelvis] = root + hips * hip; Show(); if (Gun != null && dropped == null) Gun.SetPositionAndRotation(body[HandR].T.position + q[HandR] * gunAtHand, q[HandR] * gunInHand); if (going == Going.Back && fallFor > 0.20f) Drop();
+            var chest = body[Spine3].T.position; var head = body[Head].T.position; bool wall = chest.y > root.y + 0.4f && Physics.CheckSphere(chest, 0.17f, 1, QueryTriggerInteraction.Ignore) || head.y > root.y + 0.4f && Physics.CheckSphere(head, 0.12f, 1, QueryTriggerInteraction.Ignore); if (wall || hip.y < (going == Going.Back ? 0.30f : 0.54f) || fallFor > 0.85f) Loosen();
+        }
+        void Show() { body[Pelvis].T.SetPositionAndRotation(p[Pelvis], q[Pelvis] * body[Pelvis].Rest); for (int i = 1; i < N; i++) body[i].T.rotation = q[i] * body[i].Rest; }
+
+        /// <summary>Hands the body over to physics, with the speed it has.</summary>
+        void Loosen()
+        {
+            // Joints measure their angles from the rest pose, so they are made in it.
+            transform.GetPositionAndRotation(out var at, out var turn); body[Pelvis].T.position = at + turn * body[Pelvis].At; for (int i = 0; i < N; i++) body[i].T.rotation = turn * body[i].Rest; doll.Build(); Show(); doll.Release(); var hit = Fighter.LastHit; Drop(); if (dropped != null && dropped.TryGetComponent(out Collider c)) doll.Ignore(c); float hurt = Mathf.Clamp(Damage(hit), 20f, 110f);
+            if (blown) { doll.Push(fallWay * 2.4f + Vector3.up * 1.7f, 1.15f); doll.Spin(Vector3.Cross(Vector3.up, fallWay) * -3.2f + Random.insideUnitSphere * 1.4f); } else if (going == Going.Knees) doll.Push(fallWay * (Vector3.Dot(fallWay, Quaternion.Euler(0f, rootYaw, 0f) * Vector3.forward) > 0.3f ? 1.9f : 1.0f) + Vector3.Cross(Vector3.up, fallWay) * (Random.value < 0.5f ? -0.8f : 0.8f), 0f); else if (going == Going.Loose) { doll.Push(fallWay * 0.45f, 0f); doll.Hit(hit.Point, hit.Direction.normalized * (hurt * 0.24f)); }
+        }
+        static float Damage(in HitInfo hit) => hit.Weapon != null ? hit.Weapon.Damage * Mathf.Max(1, hit.Weapon.Pellets) : 40f;
+
+        /// <summary>What the muscles still try to do: finish the recorded movement, or fold up.</summary>
+        void Slacken(float dt)
+        {
+            if (going != Going.Loose) { now.Frame = Mathf.Min(now.Frame + dt * MotionLibrary.Hz, lib.Clips[now.Clip].Count - 1); lib.Sample(now, sample, out _); for (int i = 0; i < N; i++) posture[i] = sample[i]; if (going == Going.Knees) for (int i = ClavL; i <= HandR; i++) posture[i] = sample[Spine3] * held[i]; return; }
+            float fold = Mathf.SmoothStep(0f, 1f, fallFor / 0.3f); var right = Quaternion.Euler(0f, rootYaw, 0f) * Vector3.right;
+            for (int i = 0; i < N; i++) { float a = i is ThighL or ThighR ? -34f : i > ThighL && i != ThighR ? 40f : i is > Spine1 and < Neck ? 15f : i == Head ? 38f : 0f; posture[i] = Quaternion.AngleAxis(a * fold, right) * (i is >= ClavL and <= HandR ? posture[Spine3] * held[i] : q[i]); }
+        }
+
+        /// <summary>The gun falls out of the hands and becomes a thing of its own.</summary>
+        void Drop()
+        {
+            if (Gun == null || dropped != null) return; dropped = Gun; var g = Gun.gameObject; g.layer = Ragdoll.Layer; Bounds box = default; bool any = false; var toGun = Gun.worldToLocalMatrix;
+            foreach (var f in Gun.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh != null && f.name.Contains("LOD1")) { var m = toGun * f.transform.localToWorldMatrix; var b = f.sharedMesh.bounds; for (int i = 0; i < 8; i++) { var corner = m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))); if (any) box.Encapsulate(corner); else { box = new Bounds(corner, Vector3.zero); any = true; } } }
+            var c = g.AddComponent<BoxCollider>(); c.center = any ? box.center : new Vector3(0f, 0f, 0.1f); c.size = any ? Vector3.Max(Vector3.Scale(box.size, new Vector3(0.9f, 0.62f, 0.97f)), Vector3.one * 0.03f) : new Vector3(0.05f, 0.12f, 0.85f); var r = g.AddComponent<Rigidbody>(); r.mass = Mathf.Lerp(0.9f, 4f, c.size.z); r.angularDamping = 0.4f; r.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative; r.interpolation = Application.isPlaying ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
+            r.linearVelocity = Vector3.ClampMagnitude((Gun.position - gunWas) / lastDt, 5f) + (blown ? Vector3.up * 2f + fallWay * 2f : default); r.angularVelocity = Vector3.ClampMagnitude(Vec(Gun.rotation * Quaternion.Inverse(gunTurnWas)) / lastDt, 6f) + Random.insideUnitSphere * 0.8f;
+        }
+
+        void StandUp()
+        {
+            limp = false; doll.Clear(); for (int i = 1; i < N; i++) body[i].T.localPosition = home[i]; closed = closedRight = 1f; Curl(); struck = struckSpeed = struckHead = struckHeadSpeed = default;
+            if (dropped != null) { if (dropped.TryGetComponent(out Rigidbody r)) DestroyImmediate(r); if (dropped.TryGetComponent(out BoxCollider c)) DestroyImmediate(c); dropped = null; }
+        }
     }
 }

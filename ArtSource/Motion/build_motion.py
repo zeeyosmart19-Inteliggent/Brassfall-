@@ -6,7 +6,7 @@ import struct, sys; from pathlib import Path; sys.path.insert(0, str(Path(__file
 from concurrent.futures import ProcessPoolExecutor
 from fit import *
 
-STAND, CROUCH, PRONE, AIR, FALL, HIT, THROW, POSE = range(8); LOOP, NOFLIP, ONLYFLIP = 1, 2, 4; OUT_HZ = 30
+STAND, CROUCH, PRONE, AIR, FALL, HIT, THROW, SLIDE = range(8); LOOP, NOFLIP, ONLYFLIP = 1, 2, 4; OUT_HZ = 30
 LIST = []
 def add(tag, names, a=None, b=None, flags=0, marks=(0, 0), loop=None):
     for n in names.split(): LIST.append(dict(name=n, tag=tag, a=a, b=b, flags=flags, marks=marks, loop=loop))
@@ -25,7 +25,7 @@ add(STAND, "Male2_C27_CrouchToRun Male2_B25_CrouchToWalk Male2_D13_CrouchToReady
 add(CROUCH, "136_09 136_10 136_11 136_12"); add(CROUCH, "136_09 136_10 136_11 136_12", loop=(1.0, 2.0)); add(CROUCH, "Male2_B24_WalkToCrouch Male2_C26_RunToCrouch Male2_D14_ReadyToCrouch Male2_A10_LieToCrouch", flags=ONLYFLIP); add(CROUCH, "Male2_B24_WalkToCrouch", 3.4, 1.05, ONLYFLIP, loop=(0.5, 0.9))
 add(PRONE, "Male1_A11_CrawlForward Male1_A12_CrawlBackward Male2_A11_Crawl Male2_A12_CrawlBackwards"); add(PRONE, "Male2_A8_CrouchToLie", 1.2, 3.4, ONLYFLIP); add(PRONE, "Male1_A9_LieDown", 0.2, 1.6, loop=(0.8, 1.4))
 # One-off moves, started by the game. Marks: take-off and landing, start and end of the fall, moment of release.
-add(AIR, "Male2_C19_RunToJumpToWalk", marks=(0.5, 1.13)); add(AIR, "127_21", marks=(0.67, 1.07)); add(AIR, "16_01", marks=(1.07, 1.47)); add(FALL, "90_18", 0.4, 2.9, marks=(0.15, 1.05)); add(THROW, "111_33", 5.9, 1.6, marks=(0.83, 0)); add(THROW, "113_24", 1.9, 1.6, marks=(1.03, 0))
+add(AIR, "Male2_C19_RunToJumpToWalk", marks=(0.5, 1.13)); add(AIR, "127_21", marks=(0.67, 1.07)); add(AIR, "16_01", marks=(1.07, 1.47)); add(FALL, "90_18", 0.4, 2.9, marks=(0.15, 1.05)); add(THROW, "111_33", 5.9, 1.6, marks=(0.83, 0)); add(THROW, "113_24", 1.9, 1.6, marks=(1.03, 0)); add(SLIDE, "131_05", 5.2, 1.0, marks=(0.12, 0.55))
 
 def cuts(raw):
     rows = [l.strip().split(",") for l in open(raw / "100STYLE/Frame_Cuts.csv")]; return {r[0] + "_" + rows[0][i][:-6]: (int(r[i]) / 60, int(r[i + 1]) / 60) for r in rows[1:] for i in range(1, len(rows[0]), 2) if r[i] != "N/A"}

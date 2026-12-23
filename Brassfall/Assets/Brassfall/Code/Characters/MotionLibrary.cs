@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Brassfall.Characters
 {
     /// <summary>What a stretch of recorded motion is good for. The first three are searched, the others are started by the game.</summary>
-    public enum MotionKind { Stand, Crouch, Prone, Air, Fall, Hit, Throw }
+    public enum MotionKind { Stand, Crouch, Prone, Air, Fall, Hit, Throw, Slide }
 
     public struct MotionClip
     {
