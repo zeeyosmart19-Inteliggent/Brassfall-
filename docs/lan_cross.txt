@@ -1,0 +1,2 @@
+lan_cross_guest1: NET beat role=Client score=12:11 winner=0 clock=417 kills=23 mine=2 card=2/3 hits=11 in=51kbps peak=61 out=43 chat=0 rtt=144ms fixes=1 worst=0.12m gunfixes=3 snapshots=1886
+lan_cross_host: NET_OK role=Host score=12:11 winner=0 clock=417 kills=23 mine=7 card=7/3 hits=23 in=34kbps peak=43 out=61 chat=1 guests=1 faults=0

@@ -11,7 +11,7 @@ MOVING = {"Pump": ["Pump", "ActionBar"], "Bolt": ["Bolt"], "Trigger": ["Trigger"
 SET_B = {"P12_Blued", "P12_Steel", "P12_Polymer", "P12_Rubber"}
 def group_of(n):
     for g, keys in MOVING.items():
-        if any(n.rstrip("-0123456789") == k for k in keys): return g
+        if any(n.rstrip("-.0123456789") == k for k in keys): return g
     return "Body"
 
 for o in list(col.objects):

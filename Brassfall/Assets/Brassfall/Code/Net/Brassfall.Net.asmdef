@@ -7,7 +7,9 @@
     "Brassfall.Weapons",
     "Brassfall.Characters",
     "Brassfall.Modes",
-    "Unity.Collections"
+    "Unity.Collections",
+    "Brassfall.AI",
+    "Brassfall.World"
   ],
   "autoReferenced": true,
   "noEngineReferences": false

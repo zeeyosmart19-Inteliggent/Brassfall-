@@ -32,3 +32,6 @@
 | worn_metal_rack (4k prop) | Poly Haven | Luca B | CC0 | https://polyhaven.com/a/worn_metal_rack | 2026-12-23 |
 | cardboard_box_01 (4k prop) | Poly Haven | Rahul Chaudhary | CC0 | https://polyhaven.com/a/cardboard_box_01 | 2026-12-23 |
 | propane_tank (4k prop) | Poly Haven | Slinc | CC0 | https://polyhaven.com/a/propane_tank | 2026-12-23 |
+| Human body base mesh and skin (MPFB 2.0.18 add-on, installed in Blender) | MakeHuman Community | MakeHuman team | CC0 (assets) | https://static.makehumancommunity.org/mpfb.html | 2026-12-23 |
+
+Made for this project, no outside source: all guns, arms, uniforms and gear (Blender scripts in `ArtSource/`), decals and effect sprites, and all sounds and music (synthesized by the scripts in `ArtSource/Audio`).

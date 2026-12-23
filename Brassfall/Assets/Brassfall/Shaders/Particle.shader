@@ -28,7 +28,7 @@ Shader "Brassfall/Particle"
             CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST; float _Glow; float _Soft;
             CBUFFER_END
-            float4 _FxSunDirection, _FxSunColor, _FxAmbient;
+            float4 _FxSunDirection, _FxSunColor, _FxAmbient; float _FxGlow; // brightness of a flash in nits
             struct A { float3 p : POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; };
             struct V { float4 p : SV_POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; float depth : TEXCOORD1; };
             V Vert(A i)
@@ -39,10 +39,12 @@ Shader "Brassfall/Particle"
             {
                 float4 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 float scene = LinearEyeDepth(LoadCameraDepth(i.p.xy), _ZBufferParams);
-                float fade = saturate((scene - i.depth) / max(_Soft, 0.001)) * saturate((i.depth - 0.12) * 6.0);
-                if (_Glow > 0.5) return float4(t.rgb * i.c.rgb * (i.c.a * fade * GetCurrentExposureMultiplier()), 0);
+                float fade = smoothstep(0.0, 1.0, saturate((scene - i.depth) / max(_Soft, 0.001))) * saturate((i.depth - 0.12) * 6.0);
+                if (_Glow > 0.5) return float4(t.rgb * i.c.rgb * (i.c.a * fade * _FxGlow * GetCurrentExposureMultiplier()), 0);
                 // Smoke: the sprite stores which way each part of the puff faces, so the sun shapes it.
-                float3 n = float3(t.xy * 2 - 1, 0); n.z = sqrt(saturate(1 - dot(n.xy, n.xy)));
+                // Each card is turned by a random angle, so the stored direction is turned back to the screen first.
+                float2 dx = ddx(i.uv), dy = ddy(i.uv), across = float2(dx.x, -dy.x), up = float2(dx.y, -dy.y); across /= max(length(across), 1e-7); up /= max(length(up), 1e-7);
+                float2 stored = t.xy * 2 - 1; float3 n = float3(across * stored.x + up * stored.y, 0); n.z = sqrt(saturate(1 - dot(n.xy, n.xy)));
                 float3 sunView = mul((float3x3)UNITY_MATRIX_V, _FxSunDirection.xyz);
                 float facing = saturate(dot(n, sunView) * 0.5 + 0.5), through = pow(saturate(-sunView.z), 4) * (1 - t.a);
                 float3 light = _FxSunColor.rgb * (facing * facing * 0.8 + through * 1.4) * lerp(0.55, 1, t.b) + _FxAmbient.rgb * t.b;

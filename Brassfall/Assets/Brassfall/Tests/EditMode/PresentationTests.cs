@@ -1,0 +1,64 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Brassfall.Characters;
+using Brassfall.Core;
+using Brassfall.Sim;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace Brassfall.Tests
+{
+    public sealed class PresentationTests
+    {
+        const string Art = "Assets/Brassfall/Art/";
+        static SoldierRig Soldier(string team) { var r = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{Art}Characters/Fighters/{team}.prefab")).GetComponent<SoldierRig>(); r.Init(); return r; }
+
+        [Test] public void EveryGunHasItsModelAndPlaces()
+        {
+            foreach (var w in WeaponCatalog.All)
+            {
+                var g = GunRig.Of(w.Id); Assert.NotNull(g, w.Id); string d = $"{Art}Weapons/{g.Model}/{g.Model}"; Assert.NotNull(AssetDatabase.LoadAssetAtPath<GameObject>(d + ".prefab"), g.Model); Assert.NotNull(AssetDatabase.LoadAssetAtPath<GameObject>(d + "_World.prefab"), g.Model + " world");
+            }
+        }
+
+        [Test] public void EverySoundTheCodeAsksForExists()
+        {
+            var have = new HashSet<string>(Directory.GetFiles("Assets/Brassfall/Audio", "*.wav").Select(f => Regex.Replace(Path.GetFileNameWithoutExtension(f), @"_\d$", ""))); foreach (var w in WeaponCatalog.All) Assert.IsTrue(have.Contains("shot_" + w.Id), w.Id);
+            var code = File.ReadAllText("Assets/Brassfall/Code/Audio/GameAudio.cs"); foreach (Match m in Regex.Matches(code, "(?:Play|Flat|Bed|Later|Handling)\\((?:\\w+, )?\"([a-z_]+)\"")) if (!m.Groups[1].Value.EndsWith("_")) Assert.IsTrue(have.Contains(m.Groups[1].Value), m.Groups[1].Value);
+        }
+
+        [Test] public void EveryTextIsTranslatedAndDrawable()
+        {
+            var keys = new HashSet<string>(L.Keys); Assert.AreEqual(12, L.Codes.Count);
+            foreach (var f in Directory.GetFiles("Assets/Brassfall/Code/UI", "*.cs")) foreach (Match m in Regex.Matches(File.ReadAllText(f), "L\\.T\\(\"([^\"]+)\"\\)")) Assert.IsTrue(keys.Contains(m.Groups[1].Value), Path.GetFileName(f) + ": " + m.Groups[1].Value);
+            var font = TMPro.TMP_Settings.defaultFontAsset; Assert.NotNull(font); foreach (var k in keys) for (int i = 0; i < 12; i++) { var s = L.In(k, i); Assert.IsFalse(string.IsNullOrWhiteSpace(s), k + " " + L.Codes[i]); foreach (char c in s) Assert.IsTrue(font.HasCharacter(c, true, true), $"No glyph for '{c}' in {L.Codes[i]}"); }
+        }
+
+        [TestCase(1.9f)] [TestCase(4.4f)] [TestCase(6.2f)] public void PlantedFeetDoNotSlide(float speed)
+        {
+            var r = Soldier("stillwater"); try
+            {
+                const float dt = 1f / 60f; var p = new Vector3(300f, 0f, 300f); r.Place(new PlayerState { Position = p }); var was = new Vector3[2]; var down = new bool[2]; float worst = 0f; int planted = 0;
+                for (int n = 0; n < 300; n++) { p += Vector3.forward * (speed * dt); r.Pose(p, Vector3.forward * speed, 0f, 0f, 1.8f, 0f, true, dt); for (int i = 0; i < 2; i++) { bool d = r.FootDown(i); if (d && down[i] && n > 60) { planted++; worst = Mathf.Max(worst, Vector3.Distance(was[i], r.FootAt(i))); } was[i] = r.FootAt(i); down[i] = d; } }
+                Assert.Greater(planted, 60); Assert.Less(worst, 0.02f, "ankle moved while planted, metres per frame");
+            }
+            finally { Object.DestroyImmediate(r.gameObject); }
+        }
+
+        [Test] public void HandsReachEveryGun()
+        {
+            var r = Soldier("ferrymen"); try
+            {
+                foreach (var g in GunRig.All)
+                {
+                    var gun = new GameObject(g.Id).transform; gun.SetParent(r.transform); r.Carry(gun, g.Hold); r.Place(default); for (int i = 0; i < 40; i++) r.Pose(Vector3.zero, Vector3.zero, 0f, 0f, 1.8f, 0f, true, 1f / 60f);
+                    Assert.Less(Vector3.Distance(r.BoneOf("hand_r").position, gun.TransformPoint(g.Hold.Right)), 0.03f, g.Id + " right"); Assert.Less(Vector3.Distance(r.BoneOf("hand_l").position, gun.TransformPoint(g.Hold.Left)), 0.05f, g.Id + " left");
+                }
+            }
+            finally { Object.DestroyImmediate(r.gameObject); }
+        }
+    }
+}

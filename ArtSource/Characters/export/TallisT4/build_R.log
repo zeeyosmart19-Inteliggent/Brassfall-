@@ -1,0 +1,36 @@
+00:00.450  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/tallis_t4.blend"
+SKIN Glove_R verts=118002 grid=(np.int64(184), np.int64(313), np.int64(180)) 16s
+DRESS Glove_R pressed=3232/118002 17s
+<string>:24: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+SLEEVE Sleeve_R 105s
+JOINTS R {'index': [(0.034, -0.032, -0.046), (0.029, -0.006, -0.029), (0.013, 0.011, -0.035), (-0.005, 0.005, -0.037)], 'middle': [(0.034, -0.039, -0.065), (-0.016, -0.038, -0.063), (-0.026, -0.063, -0.048), (-0.022, -0.08, -0.037)], 'ring': [(0.031, -0.054, -0.081), (-0.012, -0.039, -0.088), (-0.023, -0.061, -0.073), (-0.025, -0.079, -0.061)], 'little': [(0.027, -0.073, -0.093), (0.009, -0.047, -0.111), (-0.011, -0.055, -0.104), (-0.025, -0.065, -0.095)], 'thumb': [(0.029, -0.099, -0.019), (0.01, -0.104, -0.036), (-0.022, -0.084, -0.033), (-0.025, -0.054, -0.036)]}
+Info: Saved as "TallisT4_ArmR.blend"
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove base 128s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove metal 146s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove rough 172s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove normal 196s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove ao 216s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve base 240s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve metal 248s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve rough 257s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve normal 286s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve ao 310s
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/export/TallisT4/TallisT4_ArmR.fbx'
+(bpy.data.armatures['ArmRig'], 'POSE')
+(bpy.data.armatures['ArmRig'], 'POSE')
+export finished in 0.2539 sec.
+ARMS_OK R TRIS [42004, 81664] 321s
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

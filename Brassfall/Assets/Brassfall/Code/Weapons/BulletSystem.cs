@@ -10,7 +10,7 @@ namespace Brassfall.Weapons
     /// <summary>Every live bullet, stored in one fixed array so firing never allocates memory.</summary>
     public sealed class BulletSystem
     {
-        struct Live { public BulletState B; public WeaponStats W; public int Owner; public float Life; }
+        struct Live { public BulletState B; public WeaponStats W; public int Owner, Lag; public float Life; }
         readonly Live[] live;
         readonly RaycastHit[] hits = new RaycastHit[16];
         readonly int mask;
@@ -23,19 +23,38 @@ namespace Brassfall.Weapons
         /// <summary>Returns true for colliders this attacker must not hit, such as their own body.</summary>
         public Func<int, Collider, bool> Ignore = (_, _) => false;
 
+        /// <summary>Ticks the shooter saw everyone else in the past. Bullets fired now are checked against where people were then.</summary>
+        public int Lag;
+        /// <summary>Moves every hit zone to where it was this many ticks ago. Called with 0 to put them back.</summary>
+        public Action<int> Rewind;
+
         public BulletSystem(int capacity, int layerMask) { live = new Live[capacity]; mask = layerMask; }
 
         public void Fire(int owner, WeaponStats w, Vector3 origin, Vector3 direction)
         {
             if (count == live.Length) RemoveAt(0);
-            live[count++] = new Live { Owner = owner, W = w, Life = 3f, B = new BulletState { Position = origin, Velocity = direction * w.MuzzleVelocity, Power = w.Penetration } };
+            live[count++] = new Live { Owner = owner, Lag = Lag, W = w, Life = 3f, B = new BulletState { Position = origin, Velocity = direction * w.MuzzleVelocity, Power = w.Penetration } };
         }
 
         public void Step(float dt)
         {
+            int most = 0; if (Rewind != null) for (int i = 0; i < count; i++) if (live[i].Lag > most) most = live[i].Lag;
+            bool moved = false;
+            for (int lag = most; lag >= 0; lag--)
+            {
+                bool any = false; for (int i = 0; i < count && !any; i++) any = live[i].Lag == lag || Rewind == null; if (!any) continue;
+                if (lag > 0) { Rewind(lag); moved = true; } else if (moved) { Rewind(0); moved = false; }
+                Pass(dt, lag);
+            }
+            if (moved) Rewind(0);
+        }
+
+        void Pass(float dt, int lag)
+        {
             for (int i = count - 1; i >= 0; i--)
             {
                 ref var l = ref live[i];
+                if (Rewind != null && l.Lag != lag) continue;
                 l.Life -= dt;
                 if (l.Life <= 0f || !Advance(ref l, dt)) RemoveAt(i);
             }

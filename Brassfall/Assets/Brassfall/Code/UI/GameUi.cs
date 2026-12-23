@@ -1,0 +1,153 @@
+using System;
+using System.Linq;
+using Brassfall.AI;
+using Brassfall.Characters;
+using Brassfall.Core;
+using Brassfall.Modes;
+using Brassfall.Net;
+using Brassfall.Sim;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Brassfall.UI
+{
+    /// <summary>The whole interface and its flow: menu, match, pause, settings, results and back to the menu.</summary>
+    public sealed class GameUi : MonoBehaviour
+    {
+        public enum Page { None, Menu, Settings, Pause, Buy, Results, Online, People }
+        public LocalPlayer Player; public FirstPerson First; public Match Match; public MatchView View;
+        public Page Now { get; private set; }
+        /// <summary>Where the menu camera stands and what it looks at.</summary>
+        public Vector3 MenuSpot = new(-34f, 0.02f, -15f); public float MenuYaw = 180f;
+        // Choices survive the scene reload between matches.
+        static GameMode mode = GameMode.BreachCharge; static BotLevel level = BotLevel.Regular; static int size = 5, side; static bool again, hosting; static string news; OnlinePage online; RectTransform onlinePage, people; ChatBox chat; bool joining;
+        Canvas canvas; Hud hud; BuyMenu buy; Scoreboard board; RectTransform menu, settings, pause, results; Page before; TextMeshProUGUI verdict, summary; bool fast;
+        static string[] Args => Environment.GetCommandLineArgs(); static bool Has(string a) => Array.IndexOf(Args, a) >= 0; static string Arg(string key, string fallback) { int i = Array.IndexOf(Args, key); return i >= 0 && i + 1 < Args.Length ? Args[i + 1] : fallback; }
+
+        void Start()
+        {
+            if (Has("-bfTrial")) { enabled = false; return; }
+            if (EventSystem.current == null) { var e = new GameObject("EventSystem"); e.AddComponent<EventSystem>(); e.AddComponent<InputSystemUIInputModule>().AssignDefaultActions(); }
+            Build(); if (Match == null || Has("-bfDemo")) { hud.Match = null; hud.Range = Player.GetComponent<Shooter>(); if (Has("-bfDemo")) { var gun = Arg("-bfGun", null); if (gun != null) hud.Range.Equip(gun, null); } Show(Page.None); return; }
+            if (Has("-bfSmoke") || Has("-bfWatch")) { Player.gameObject.SetActive(false); Match.Player = null; First.Hidden = true; mode = GameMode.Crossfire; size = 8; Play(); return; }
+            if (Has("-bfHost")) { mode = Enum.Parse<GameMode>(Arg("-bfMode", "Crossfire")); size = int.Parse(Arg("-bfHost", "4")); hosting = true; Play(); return; }
+            if (Has("-bfJoin") && NetSession.Parse(Arg("-bfJoin", ""), out var there)) { Player.enabled = false; First.Hidden = true; Show(Page.Online); Join(there); return; }
+            if (NetSession.Get.Rejoin) { Player.enabled = false; First.Hidden = true; Show(Page.Online); joining = true; NetSession.Get.CallAgain(); return; }
+            if (again) { again = false; Play(); } else { hosting = false; Player.enabled = false; First.Hidden = true; Show(Page.Menu); if (news != null) { Show(Page.Online); online.Tell(news); news = null; } }
+        }
+
+        /// <summary>Rebuilds every screen, for example after changing language or text size.</summary>
+        void Build()
+        {
+            if (canvas != null) { canvas.gameObject.SetActive(false); Destroy(canvas.gameObject); }
+            canvas = new GameObject("Canvas").AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 10; var scale = canvas.gameObject.AddComponent<CanvasScaler>(); scale.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scale.referenceResolution = new Vector2(1920f, 1080f); scale.matchWidthOrHeight = 0.5f; canvas.gameObject.AddComponent<GraphicRaycaster>(); var root = canvas.transform;
+            hud = Kit.Fill(root, "Hud").gameObject.AddComponent<Hud>(); hud.Match = Match; hud.View = View; hud.First = First; hud.Build(); if (Match != null && Match.Running) hud.Hook();
+            board = Kit.Fill(root, "Scoreboard").gameObject.AddComponent<Scoreboard>(); board.Match = Match; board.Build(); board.gameObject.SetActive(false);
+            if (Match != null) { buy = Kit.Fill(root, "Buy").gameObject.AddComponent<BuyMenu>(); buy.Match = Match; buy.gameObject.SetActive(false); if (Match.Running && Match.Me != null) buy.Build(); }
+            menu = MainMenu(root); settings = SettingsPage(root); pause = PausePage(root); results = ResultsPage(root); onlinePage = OnlineSheet(root); people = null; chat = Kit.Fill(root, "Chat").gameObject.AddComponent<ChatBox>(); chat.Build();
+        }
+
+        RectTransform Sheet(Transform root, string name, string title, float width)
+        {
+            var page = Kit.Fill(root, name); var panel = Kit.Box(page, "Panel", Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(96f, 0f), new Vector2(width, 0f)); Kit.Paint(panel, new Color(0.035f, 0.042f, 0.048f, 0.90f), true); Kit.Paint(Kit.Box(panel, "Edge", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5f, 0f)), Kit.Brass);
+            Kit.Label(panel, "Title", new Vector2(0f, 1f), new Vector2(44f, -60f), new Vector2(width - 80f, 84f), title, 72f, Kit.Paper, TextAlignmentOptions.Left, true); return Kit.Column(panel, "List", new Vector2(0f, 1f), new Vector2(44f, -176f), width - 88f, 9f);
+        }
+        static RectTransform PageOf(RectTransform list) => (RectTransform)list.parent.parent;
+        static void Gap(Transform list, float height) => Kit.Box(list, "Gap", Vector2.zero, Vector2.zero, Vector2.zero).gameObject.AddComponent<LayoutElement>().minHeight = height;
+        static int Wrap(int v, int n) => (v % n + n) % n;
+        public static string ModeName(GameMode m) => L.T(m == GameMode.LastUnit ? "Last Unit" : m == GameMode.Crossfire ? "Crossfire" : "Breach Charge");
+        static string LevelName(BotLevel b) => L.T(b.ToString());
+
+        RectTransform MainMenu(Transform root)
+        {
+            var list = Sheet(root, "Menu", "BRASSFALL", 620f); var about = Kit.Box(list, "About", new Vector2(0f, 1f), Vector2.zero, new Vector2(0f, 104f)); about.gameObject.AddComponent<LayoutElement>().minHeight = 104f; var text = Kit.Text(about, "Text", "", 25f, Kit.Dim, TextAlignmentOptions.TopLeft); text.textWrappingMode = TextWrappingModes.Normal; text.overflowMode = TextOverflowModes.Overflow;
+            void Tell() => text.text = L.T(mode == GameMode.LastUnit ? "No respawns. The last team standing takes the round." : mode == GameMode.Crossfire ? "Respawn and keep fighting. First team to the kill target wins." : "Attackers plant a charge at a marked site. Defenders stop them."); Tell();
+            Kit.Step(list, L.T("Mode"), () => ModeName(mode), d => { mode = (GameMode)Wrap((int)mode + d, 3); Tell(); }); Kit.Step(list, L.T("Map"), () => "Drydock Nine", _ => { }); Kit.Step(list, L.T("Team"), () => Kit.Teams[side], d => side = Wrap(side + d, 2)); Kit.Step(list, L.T("Players per team"), () => size.ToString(), d => size = Wrap(size - 1 + d, 8) + 1); Kit.Step(list, L.T("Bot skill"), () => LevelName(level), d => level = (BotLevel)Wrap((int)level + d, Enum.GetValues(typeof(BotLevel)).Length));
+            Gap(list, 14f); Kit.Button(list, L.T("PLAY"), 72f, () => { hosting = false; Play(); }, true); Kit.Button(list, L.T("Multiplayer"), 52f, () => Show(Page.Online)); Kit.Button(list, L.T("Settings"), 52f, () => { before = Page.Menu; Show(Page.Settings); }); Kit.Button(list, L.T("Quit"), 52f, Application.Quit); return PageOf(list);
+        }
+
+        RectTransform SettingsPage(Transform root)
+        {
+            var list = Sheet(root, "Settings", L.T("Settings"), 760f); string Yes(bool b) => L.T(b ? "On" : "Off"); string Percent(float f) => Mathf.RoundToInt(f * 100f) + "%";
+            Kit.Step(list, L.T("Graphics"), () => QualitySettings.names[QualitySettings.GetQualityLevel()], d => { int q = Wrap(QualitySettings.GetQualityLevel() + d, QualitySettings.names.Length); QualitySettings.SetQualityLevel(q, true); PlayerPrefs.SetInt(QualityBoot.Key, q); });
+            Kit.Step(list, L.T("Field of view"), () => Mathf.RoundToInt(GameOptions.FieldOfView).ToString(), d => GameOptions.FieldOfView += d); Kit.Step(list, L.T("Mouse sensitivity"), () => GameOptions.Sensitivity.ToString("0.00"), d => GameOptions.Sensitivity += d * 0.05f); Kit.Step(list, L.T("Invert look"), () => Yes(GameOptions.InvertY), _ => GameOptions.InvertY = !GameOptions.InvertY); Kit.Step(list, L.T("Aim"), () => L.T(GameOptions.ToggleAim ? "Toggle" : "Hold"), _ => GameOptions.ToggleAim = !GameOptions.ToggleAim);
+            Kit.Step(list, L.T("Sound volume"), () => Percent(GameOptions.Volume), d => GameOptions.Volume += d * 0.05f); Kit.Step(list, L.T("Music volume"), () => Percent(GameOptions.Music), d => GameOptions.Music += d * 0.05f); Kit.Step(list, L.T("Subtitles"), () => Yes(GameOptions.Subtitles), _ => GameOptions.Subtitles = !GameOptions.Subtitles);
+            Kit.Step(list, L.T("Language"), () => L.Labels[Mathf.Max(0, L.Codes.ToList().IndexOf(GameOptions.Language))], d => { GameOptions.Language = L.Codes[Wrap(L.Codes.ToList().IndexOf(GameOptions.Language) + d, L.Codes.Count)]; Rebuild(); }); Kit.Step(list, L.T("Text size"), () => Percent(GameOptions.TextScale), d => { GameOptions.TextScale += d * 0.1f; Rebuild(); }); Kit.Step(list, L.T("Team colors"), () => L.T(GameOptions.Colors == 0 ? "Standard" : GameOptions.Colors == 1 ? "Red-green safe" : "Blue-yellow safe"), d => { GameOptions.Colors += d; Rebuild(); });
+            Kit.Step(list, L.T("Reduced flashing"), () => Yes(GameOptions.ReducedFlash), _ => GameOptions.ReducedFlash = !GameOptions.ReducedFlash); Kit.Step(list, L.T("Reduced shake"), () => Yes(GameOptions.ReducedShake), _ => GameOptions.ReducedShake = !GameOptions.ReducedShake); Kit.Step(list, L.T("Blood"), () => Yes(GameOptions.Blood), _ => GameOptions.Blood = !GameOptions.Blood); Gap(list, 6f); Kit.Button(list, L.T("Back"), 52f, () => { PlayerPrefs.Save(); Show(before); }); return PageOf(list);
+        }
+        void Rebuild() { var on = before; Build(); before = on; Show(Page.Settings); }
+
+        RectTransform PausePage(Transform root)
+        {
+            var list = Sheet(root, "Pause", L.T("Paused"), 560f); Kit.Button(list, L.T("Resume"), 64f, () => Show(Page.None), true); Kit.Button(list, L.T("Settings"), 52f, () => { before = Page.Pause; Show(Page.Settings); }); if (NetSession.Online) Kit.Button(list, L.T("Players"), 52f, () => Show(Page.People)); Kit.Button(list, L.T("Leave match"), 52f, () => Leave(false)); return PageOf(list);
+        }
+        RectTransform ResultsPage(Transform root)
+        {
+            var page = Kit.Fill(root, "Results"); verdict = Kit.Label(page, "Verdict", new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(1400f, 100f), "", 82f, Kit.Paper, TextAlignmentOptions.Center, true); summary = Kit.Label(page, "Summary", new Vector2(0.5f, 1f), new Vector2(0f, -166f), new Vector2(1400f, 40f), "", 27f, Kit.Dim, TextAlignmentOptions.Center);
+            var row = Kit.Column(page, "Buttons", new Vector2(0.5f, 0f), new Vector2(0f, 40f), 460f, 9f); Kit.Button(row, L.T("Play again"), 60f, () => Leave(true), true); Kit.Button(row, L.T("Main menu"), 50f, () => Leave(false)); return page;
+        }
+
+        RectTransform OnlineSheet(Transform root)
+        {
+            var list = Sheet(root, "Online", L.T("Multiplayer"), 700f); var page = PageOf(list); page.gameObject.SetActive(false); online = page.gameObject.AddComponent<OnlinePage>(); online.HostGame = () => { hosting = true; Play(); }; online.Join = Join; online.BackOut = () => { joining = false; NetSession.Get.Close(); Show(Page.Menu); }; online.Build(list); return page;
+        }
+        void Join(System.Net.IPEndPoint at) { joining = true; NetSession.Get.Call(at); }
+
+        /// <summary>Follows the call to a host until the match can begin or it is clear that it cannot.</summary>
+        void Answer()
+        {
+            var c = NetSession.Get.Client; if (c == null) { joining = false; return; } if (c.State == NetClient.Stage.Calling) { online.Tell(L.T("Connecting")); return; } joining = false; if (c.State != NetClient.Stage.Playing) { string why = Failure(c); NetSession.Get.Close(); online.Tell(why); if (Has("-bfProbe")) { Debug.Log("NET_FAILED " + why); Application.Quit(); } return; }
+            var d = c.Deal; mode = d.Config.Mode; size = d.PerTeam; hosting = false; Match.Config = d.Config; Match.PerTeam = d.PerTeam; Match.MySeat = d.Seat; Match.Replica = true; Launch(); c.Restart += () => { NetSession.Get.Rejoin = true; Reload(); }; c.Attach(Match); NetProbe.Drive(Match);
+        }
+        static string Failure(NetClient c) => L.T(c.State != NetClient.Stage.Refused ? "The connection was lost" : c.Reason == Wire.RefusedFull ? "That game is full" : c.Reason == Wire.RefusedVersion ? "That game uses another version" : "The host removed you");
+        static void Reload() { Time.timeScale = 1f; AudioListener.pause = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
+
+        static void Leave(bool replay) { var net = NetSession.Get; if (net.Now == NetSession.Role.Host && replay) net.Host.Restarting(); else if (net.Now == NetSession.Role.Client && replay) net.Rejoin = true; else { net.Rejoin = false; net.Close(); } again = replay && net.Now != NetSession.Role.Client; Time.timeScale = 1f; AudioListener.pause = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
+
+        public void Play() => Play(mode, size);
+        public void Play(GameMode m, int players)
+        {
+            mode = m; size = players; Match.Replica = false; Match.MySeat = -1; Match.Config = new MatchConfig { Mode = mode, RoundsToWin = mode == GameMode.BreachCharge ? 7 : 6, KillsToWin = 10 * size }; if (Has("-bfWin")) Match.Config.RoundsToWin = Match.Config.KillsToWin = int.Parse(Arg("-bfWin", "6")); Match.Config.SwapAfter = Mathf.Max(1, Match.Config.RoundsToWin - 1); Match.PerTeam = size; Match.Level = level; Match.PlayerTeam = side; Match.Seed = Environment.TickCount & 0xFFFFF; Launch(); if (!hosting) return; if (NetSession.Get.Open(Match, Has("-bfHost"))) NetProbe.Drive(Match); else hud.Say(L.T("Could not open the game to others"), 4f);
+        }
+
+        void Launch()
+        {
+            if (pause != null) { Destroy(pause.gameObject); pause = PausePage(canvas.transform); pause.gameObject.SetActive(false); }
+            if (Match.Player != null) { Player.enabled = true; First.Hidden = false; } View.Hook(); Match.Begin(); hud.Hook(); if (Match.Me != null) buy.Build(); Match.Rules.RoundBegan += () => { if (Match.Me != null && Match.Config.Rounds) Show(Page.Buy); }; Match.Rules.RoundLive += () => { if (Now == Page.Buy) Show(Page.None); }; Match.Rules.Finished += Finish; Show(Match.Me != null && Match.Config.Rounds ? Page.Buy : Page.None);
+        }
+
+        void Finish(int winner)
+        {
+            verdict.text = winner < 0 ? L.T("Draw") : Match.Me != null ? L.T(winner == Match.Me.Team ? "VICTORY" : "DEFEAT") : Kit.Teams[winner]; verdict.color = winner < 0 ? Kit.Paper : Kit.Team(winner); if (Match.Me != null) { var c = Match.Rules.Cards[Match.Me.Id]; summary.text = $"{L.T("Kills")} {c.Kills}    {L.T("Deaths")} {c.Deaths}    {L.T("Assists")} {c.Assists}    {L.T("Headshots")} {c.Heads}"; } Show(Page.Results);
+        }
+
+        public void Show(Page p)
+        {
+            Now = p; menu.gameObject.SetActive(p == Page.Menu); settings.gameObject.SetActive(p == Page.Settings); pause.gameObject.SetActive(p == Page.Pause); results.gameObject.SetActive(p == Page.Results); onlinePage.gameObject.SetActive(p == Page.Online); if (people != null) Destroy(people.gameObject); people = null; if (p == Page.People) { var rows = Sheet(canvas.transform, "People", L.T("Players"), 640f); PeopleList.Fill(rows, Match, t => hud.Say(t, 2f)); Kit.Button(rows, L.T("Back"), 52f, () => Show(Page.Pause)); people = PageOf(rows); } board.gameObject.SetActive(p == Page.Results); if (buy != null) buy.Open(p == Page.Buy && Match.Me != null); hud.gameObject.SetActive(p is Page.None or Page.Buy);
+            bool stop = !NetSession.Online && (p == Page.Pause || p == Page.Settings && before == Page.Pause); Time.timeScale = stop ? 0f : 1f; AudioListener.pause = stop; if (Player != null) { Player.Menu = p != Page.None; if (p == Page.Results) Player.Locked = true; } if (!Application.isBatchMode) { Cursor.lockState = p == Page.None ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = p != Page.None; }
+            var list = p switch { Page.Menu => menu, Page.Settings => settings, Page.Pause => pause, Page.Results => results, Page.Online => onlinePage, Page.People => people, _ => null }; if (list != null && EventSystem.current != null) { var first = list.GetComponentsInChildren<Selectable>().FirstOrDefault(s => s is Button && p == Page.Menu) ?? list.GetComponentInChildren<Selectable>(); EventSystem.current.SetSelectedGameObject(Gamepad.current != null && first != null ? first.gameObject : null); }
+        }
+
+        void Update()
+        {
+            if (joining) Answer(); var net = NetSession.Get.Client; if (net != null && !joining && Match.Running && net.State is NetClient.Stage.Lost or NetClient.Stage.Refused) { if (net.State == NetClient.Stage.Lost && !NetSession.Get.Rejoin) NetSession.Get.Rejoin = true; else if (net.State == NetClient.Stage.Refused) { news = Failure(net); NetSession.Get.Close(); } Reload(); return; }
+            if (Match != null && Match.Running && NetSession.Online) { bool was = chat.Typing; chat.Tick(Now is Page.None or Page.Results); if (was != chat.Typing && Now == Page.None) Player.Menu = chat.Typing; if (chat.Busy) return; }
+            var k = Keyboard.current; var g = Gamepad.current; bool Key(Func<Keyboard, bool> f) => k != null && f(k); bool Pad(Func<Gamepad, bool> f) => g != null && f(g); if (Match == null || !Match.Running) { if (Match != null && (Now == Page.Settings && Key(x => x.escapeKey.wasPressedThisFrame))) Show(before); return; }
+            if (Key(x => x.escapeKey.wasPressedThisFrame) || Pad(x => x.startButton.wasPressedThisFrame)) { if (Now is Page.None) Show(Page.Pause); else if (Now is Page.Pause or Page.Buy) Show(Page.None); else if (Now == Page.Settings) Show(before); else if (Now == Page.People) Show(Page.Pause); }
+            if (Now is not (Page.None or Page.Buy)) return; if (Match.Me != null && (Key(x => x.bKey.wasPressedThisFrame) || Pad(x => x.dpad.up.wasPressedThisFrame))) { if (Now == Page.Buy) Show(Page.None); else if (Match.Rules.CanBuy(Match.Me.Id)) Show(Page.Buy); else hud.Say(L.T(Match.Config.Rounds ? "You can only buy before the round starts" : "You can only change weapons right after you spawn"), 1.6f); }
+            if (Now == Page.Buy && Pad(x => x.buttonEast.wasPressedThisFrame)) Show(Page.None); bool list = Now == Page.None && (Key(x => x.tabKey.isPressed) || Pad(x => x.selectButton.isPressed)); if (board.gameObject.activeSelf != list) board.gameObject.SetActive(list);
+            if ((Match.Me == null || !Match.Me.Alive) && Now == Page.None && (Key(x => x.spaceKey.wasPressedThisFrame) || Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame || Pad(x => x.buttonSouth.wasPressedThisFrame))) View.Next(1);
+        }
+
+        void LateUpdate()
+        {
+            if (Match == null || Match.Running || Has("-bfDemo") || View == null) return; View.PoseForMenu(MenuSpot, MenuYaw); var turn = Quaternion.Euler(0f, MenuYaw, 0f); float t = Time.time * 0.12f; var look = MenuSpot + Vector3.up * 1.32f + turn * Vector3.right * 0.75f; var at = MenuSpot + turn * new Vector3(0.75f + Mathf.Sin(t) * 0.12f, 1.42f + Mathf.Sin(t * 1.7f) * 0.03f, 2.75f); First.Camera.transform.SetPositionAndRotation(at, Quaternion.LookRotation(look - at));
+        }
+        public Scoreboard Board => board; public BuyMenu Shop => buy;
+    }
+}

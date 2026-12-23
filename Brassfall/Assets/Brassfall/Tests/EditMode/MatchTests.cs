@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using System.Linq;
+using Brassfall.AI;
+using Brassfall.Characters;
+using Brassfall.Sim;
+using Brassfall.World;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Brassfall.Tests.EditMode
+{
+    public class MatchTests
+    {
+        const float Dt = 1f / 60f;
+        static MatchRules Rules(GameMode mode = GameMode.LastUnit, int rounds = 9) { var r = new MatchRules(new MatchConfig { Mode = mode, RoundsToWin = rounds }, new[] { 0, 0, 1, 1 }); r.Begin(); return r; }
+        static void Live(MatchRules r) { while (r.Phase is MatchPhase.Buying or MatchPhase.RoundOver) r.Step(Dt); }
+        static void WinRound(MatchRules r, int team) { Live(r); foreach (var c in r.Cards) if (c.Team != team) r.Kill(-1, c.Id, -1, false); r.Step(Dt); }
+
+        [Test] public void WinnersEarnMoreThanLosers() { var r = Rules(); WinRound(r, 0); Assert.AreEqual(Economy.Start + Economy.Win, r.Cards[0].Money); Assert.AreEqual(Economy.Start + Economy.LossBase, r.Cards[2].Money); }
+
+        [Test] public void LosingStreakPaysMoreUpToALimitAndResetsOnAWin()
+        {
+            CollectionAssert.AreEqual(new[] { 1500, 1950, 2400, 2850, 2850 }, Enumerable.Range(1, 5).Select(Economy.Loss)); Assert.Less(Economy.Loss(9), Economy.Win + 100);
+            var r = Rules(); WinRound(r, 0); WinRound(r, 0); int before = r.Cards[2].Money; WinRound(r, 0); Assert.AreEqual(before + 2400, r.Cards[2].Money); WinRound(r, 1); Assert.AreEqual(0, r.Streak[1]); Assert.AreEqual(1, r.Streak[0]);
+        }
+        [Test] public void MoneyNeverPassesTheCapOrGoesNegative() { var r = Rules(); for (int i = 0; i < 8; i++) WinRound(r, 0); Assert.AreEqual(Economy.Cap, r.Cards[0].Money); r.Reward(0, -99999); Assert.AreEqual(0, r.Cards[0].Money); }
+        [Test] public void CannotBuyWithoutMoneyOrAfterBuyTime() { var r = Rules(); Assert.IsFalse(r.Buy(0, "corvane_ar1")); Assert.IsTrue(r.BuyArmor(0)); Assert.AreEqual(Economy.Start - Economy.ArmorPrice, r.Cards[0].Money); Live(r); Assert.IsFalse(r.Buy(0, Throwable.Flash)); }
+        [Test] public void DeadPlayersLoseTheirGunsAndSurvivorsKeepThem()
+        {
+            var r = Rules(); foreach (var c in r.Cards) { c.Money = 9000; Assert.IsTrue(r.Buy(c.Id, "corvane_ar1")); } WinRound(r, 0); Live(r); Assert.AreEqual("corvane_ar1", r.Cards[0].Primary); Assert.IsNull(r.Cards[2].Primary);
+        }
+        [Test] public void FirstToNineWins() { var r = Rules(); for (int i = 0; i < 9; i++) { Assert.AreNotEqual(MatchPhase.Finished, r.Phase); WinRound(r, 1); } Assert.AreEqual(MatchPhase.Finished, r.Phase); Assert.AreEqual(1, r.Winner); }
+        [Test] public void TimeUpGoesToTheTeamWithMoreAlive() { var r = Rules(); Live(r); r.Kill(0, 2, -1, false); while (r.Phase == MatchPhase.Live) r.Step(Dt); Assert.AreEqual(0, r.LastWinner); Assert.AreEqual(RoundEnd.TimeUp, r.LastEnd); }
+
+        [Test] public void ChargeCanBePlantedAndThenBlowsUp()
+        {
+            var r = Rules(GameMode.BreachCharge); r.Carrier = 2; Live(r); for (int i = 0; i < 60 * 4 && !r.Planted; i++) { r.Work(2, "A", Dt); r.Step(Dt); } Assert.IsTrue(r.Planted); Assert.AreEqual("A", r.Site);
+            r.Kill(0, 2, -1, false); r.Kill(0, 3, -1, false); r.Step(Dt); Assert.AreEqual(MatchPhase.Live, r.Phase, "killing the attackers does not stop a planted charge"); while (r.Phase == MatchPhase.Live) r.Step(Dt); Assert.AreEqual(RoundEnd.ChargeBlown, r.LastEnd); Assert.AreEqual(1, r.LastWinner);
+        }
+        [Test] public void DefusingWinsAndLettingGoStartsOver()
+        {
+            var r = Rules(GameMode.BreachCharge); r.Carrier = 2; Live(r); while (!r.Planted) { r.Work(2, "A", Dt); r.Step(Dt); }
+            for (int i = 0; i < 120; i++) { r.Work(0, "A", Dt); r.Step(Dt); } Assert.AreEqual(2f, r.WorkDone, 0.1f); for (int i = 0; i < 10; i++) r.Step(Dt); Assert.AreEqual(0f, r.WorkDone); r.Work(2, "A", Dt); Assert.AreEqual(-1, r.Worker, "attackers cannot defuse");
+            while (r.Phase == MatchPhase.Live) { r.Work(0, "A", Dt); r.Step(Dt); } Assert.AreEqual(RoundEnd.ChargeDefused, r.LastEnd); Assert.AreEqual(0, r.LastWinner);
+        }
+        [Test] public void SidesSwapOnceWithFreshMoney() { var r = Rules(GameMode.BreachCharge); int first = r.Attackers; for (int i = 0; i < 8; i++) WinRound(r, i % 2); Live(r); Assert.IsTrue(r.Swapped); Assert.AreNotEqual(first, r.Attackers); Assert.IsTrue(r.Cards.All(c => c.Money == Economy.Start)); }
+        [Test] public void LastUnitTradesEndsAtHalfTimeToo() { var r = Rules(GameMode.LastUnit); for (int i = 0; i < r.Config.SwapAfter; i++) { Assert.IsFalse(r.Swapped, "round " + r.Round); WinRound(r, i % 2); } Live(r); Assert.IsTrue(r.Swapped); Assert.IsTrue(r.Cards.All(c => c.Money == Economy.Start)); }
+        [Test] public void CrossfireGunSwapsStopSoonAfterSpawning()
+        {
+            var r = Rules(GameMode.Crossfire); Assert.IsTrue(r.Buy(0, "corvane_ar1")); Live(r); Assert.IsTrue(r.Buy(0, "varrow_p12")); for (float t = 0f; t < MatchRules.FreshTime + 1f; t += Dt) r.Step(Dt); Assert.IsFalse(r.Buy(0, "corvane_ar1")); Assert.IsFalse(r.BuyArmor(0)); Assert.IsFalse(r.Buy(0, Throwable.Frag));
+            r.Kill(2, 0, -1, false); while (!r.Cards[0].Alive) r.Step(Dt); Assert.IsTrue(r.Buy(0, "corvane_ar1"));
+        }
+        [Test] public void CrossfireRespawnsAndEndsAtTheKillLimit()
+        {
+            var r = Rules(GameMode.Crossfire); r.Config.KillsToWin = 3; Live(r); int back = 0; r.Respawn += _ => back++; for (int i = 0; i < 3; i++) { r.Kill(0, 2, -1, false); for (int k = 0; k < 60 * 5; k++) r.Step(Dt); } Assert.AreEqual(2, back, "the match ends on the third kill"); Assert.AreEqual(0, r.Winner);
+        }
+
+        // ---------------------------------------------------------------- bots
+        sealed class Stage : IBotWorld
+        {
+            public readonly List<Fighter> F = new(); public float T; public MatchRules R = Rules(GameMode.Crossfire);
+            public IReadOnlyList<Fighter> Fighters => F; public IReadOnlyList<ObjectiveZone> Zones { get; } = new List<ObjectiveZone>(); public IReadOnlyList<ObjectiveZone> Sites => Zones; MatchRules IBotWorld.Rules => R; public float Now => T;
+            public bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, 1); public Vector3 SpawnCentre(int t) => Vector3.zero; public Vector3 Charge => default; public bool ChargeLoose => false; public void Say(int s, int e, Vector3 at) { }
+        }
+        Stage stage; GameObject wall; readonly MoveConfig move = new(); sealed class Floor : ICollisionWorld { public bool Sweep(Vector3 f, float r, float h, Vector3 d, float n, out SweepHit hit) { hit = new SweepHit { Distance = Mathf.Max(0f, f.y), Normal = Vector3.up }; return d.y < 0f && f.y <= n; } public bool Overlaps(Vector3 f, float r, float h) => false; }
+        Fighter Man(int id, int team, Vector3 at, float yaw) { var f = new GameObject("F").AddComponent<Fighter>(); f.Setup(id, team, "F" + id, false); f.Shooter.Shared = true; f.Shooter.Bullets = new Brassfall.Weapons.BulletSystem(64, 0); f.Shooter.Equip("corvane_ar1", "tallis_t4"); f.Spawn(at, yaw, move); stage.F.Add(f); return f; }
+        [SetUp] public void Up() { UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene); stage = new Stage(); Live(stage.R); wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.transform.position = new Vector3(0, 2, 8); wall.transform.localScale = new Vector3(30, 6, 0.3f); Physics.SyncTransforms(); }
+        [TearDown] public void Down() { foreach (var f in stage.F) Object.DestroyImmediate(f.gameObject); Object.DestroyImmediate(wall); }
+        /// <returns>Shots fired by the bot.</returns>
+        uint Play(BotBrain b, float seconds, bool freeze = true) { uint start = b.Me.Shooter.State.Shots; var floor = new Floor(); for (float t = 0; t < seconds; t += Dt) { stage.T += Dt; var i = b.Think(Dt); if (freeze) i.Move = default; i.Buttons &= ~Buttons.Jump; b.Me.Step(i, Dt, move, floor); Physics.SyncTransforms(); } return b.Me.Shooter.State.Shots - start; }
+
+        [TestCase(BotLevel.Recruit)] [TestCase(BotLevel.Elite)]
+        public void BotIgnoresASilentEnemyBehindAWall(BotLevel level)
+        {
+            var me = Man(0, 0, Vector3.zero, 0f); Man(1, 1, new Vector3(0, 0, 14), 180f); var b = new BotBrain(me, stage, level, 5); b.Reset();
+            Assert.AreEqual(0u, Play(b, 8f)); Assert.IsFalse(b.Senses.Of[1].Known); Assert.AreEqual(0, b.Senses.Seen + b.Senses.Heard);
+        }
+        [TestCase(BotLevel.Recruit)] [TestCase(BotLevel.Elite)]
+        public void BotNeedsItsReactionTimeThenShootsWhatItSees(BotLevel level)
+        {
+            var me = Man(0, 0, Vector3.zero, 0f); Man(1, 1, new Vector3(0, 0, 14), 180f); var b = new BotBrain(me, stage, level, 5); b.Reset(); Play(b, 1f); wall.SetActive(false); Physics.SyncTransforms();
+            float from = stage.T; while (!b.Senses.Of[1].Visible && stage.T < from + 3f) Play(b, Dt); float took = stage.T - from; Assert.Greater(took, b.Skill.Reaction * 0.6f); Assert.Less(took, b.Skill.Reaction * 2.2f + 0.2f); Assert.Greater(Play(b, 3f), 2u);
+        }
+        [Test] public void BotDoesNotSeeBehindItself() { var me = Man(0, 0, Vector3.zero, 180f); wall.SetActive(false); Man(1, 1, new Vector3(0, 0, 14), 180f); var b = new BotBrain(me, stage, BotLevel.Elite, 5); b.Reset(); Play(b, 0.5f); Assert.IsFalse(b.Senses.Of[1].Known); }
+        [Test] public void BotHearsShotsButOnlyGuessesThePlace()
+        {
+            var me = Man(0, 0, Vector3.zero, 0f); Man(1, 1, new Vector3(0, 0, 30), 180f); var b = new BotBrain(me, stage, BotLevel.Regular, 5); b.Reset(); b.Senses.Hear(new Vector3(0, 0, 30), 65f, 1);
+            Assert.IsTrue(b.Senses.Of[1].Known); Assert.IsFalse(b.Senses.Of[1].Visible); Assert.Greater(Vector3.Distance(b.Senses.Of[1].Position, new Vector3(0, 0, 30)), 0.05f); b.Senses.Hear(new Vector3(500, 0, 0), 65f, 1); Assert.AreEqual(1, b.Senses.Heard); Assert.AreEqual(0u, Play(b, 2f), "never shoots at a sound through a wall");
+        }
+        [Test] public void GrenadeThrowsLandWhereAimed()
+        {
+            wall.SetActive(false); var ground = GameObject.CreatePrimitive(PrimitiveType.Cube); ground.transform.position = new Vector3(0, -0.5f, 0); ground.transform.localScale = new Vector3(80, 1, 80); Physics.SyncTransforms(); var g = new ThrowableSystem(1); Vector3 hit = default; g.Bounced = (p, _) => { if (hit == default) hit = p; };
+            var goal = new Vector3(5, 0, 15); Assert.IsTrue(ThrowableSystem.Solve(new Vector3(0, 1.6f, 0), goal, out var v)); g.Throw(0, Throwable.Frag, new Vector3(0, 1.6f, 0), v); for (int i = 0; i < 200; i++) g.Step(Dt); Object.DestroyImmediate(ground); Assert.Less(Vector2.Distance(new Vector2(hit.x, hit.z), new Vector2(5, 15)), 1f); Assert.AreEqual(0, g.Count);
+        }
+        [Test] public void SmokeBlocksSight() { wall.SetActive(false); var g = new ThrowableSystem(1); g.Throw(0, Throwable.Smoke, new Vector3(0, 0.5f, 10), Vector3.zero); for (int i = 0; i < 60 * 4; i++) g.Step(Dt); Assert.AreEqual(1, g.CloudCount); var c = g.Clouds[0].Centre; Assert.IsTrue(g.Smoked(c + Vector3.back * 8, c + Vector3.forward * 8)); Assert.IsFalse(g.Smoked(c + new Vector3(9, 0, -8), c + new Vector3(9, 0, 8))); }
+    }
+}

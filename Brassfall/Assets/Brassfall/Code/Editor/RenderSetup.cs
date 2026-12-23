@@ -59,6 +59,7 @@ namespace Brassfall.Editor
                 Set(so, "dynamicResolutionSettings.enabled", p.Scale < 100f);
                 Set(so, "dynamicResolutionSettings.forceResolution", true);
                 Set(so, "dynamicResolutionSettings.forcedPercentage", p.Scale);
+                Set(so, "dynamicResolutionSettings.useMipBias", true);   // sharper textures while upscaling
                 var up = so.FindProperty(Root + "dynamicResolutionSettings.advancedUpscalersByPriority");
                 up.arraySize = 1; up.GetArrayElementAtIndex(0).intValue = (int)AdvancedUpscalers.STP;
                 Set(so, "gpuResidentDrawerSettings.mode", 1); // 1 = Instanced Drawing
@@ -107,7 +108,8 @@ namespace Brassfall.Editor
             // adapt = how many stops the eye may open up in dark rooms
             if (adapt > 0f) { ex.mode.Override(ExposureMode.AutomaticHistogram); ex.limitMin.Override(exposure - adapt); ex.limitMax.Override(exposure + 0.4f); ex.compensation.Override(0.1f); ex.meteringMode.Override(MeteringMode.CenterWeighted); ex.adaptationSpeedDarkToLight.Override(4f); ex.adaptationSpeedLightToDark.Override(2f); var po = Add<ProbeVolumesOptions>(); po.leakReductionMode.Override(APVLeakReductionMode.Quality); }
             Add<IndirectLightingController>().indirectDiffuseLightingMultiplier.Override(ambient);
-            Add<ScreenSpaceReflection>().enabled.Override(true);
+            // 64 steps and a thicker depth test. With the default tier puddle reflections break into stripes.
+            var ssr = Add<ScreenSpaceReflection>(); ssr.enabled.Override(true); ssr.enabledTransparent.Override(false); ssr.quality.levelAndOverride = (0, true); ssr.quality.overrideState = true; ssr.rayMaxIterations = 64; ssr.depthBufferThickness.Override(0.08f);
             var ao = Add<ScreenSpaceAmbientOcclusion>(); ao.intensity.Override(1f); ao.radius.Override(1.2f);
             Add<ContactShadows>().enable.Override(true); Add<MicroShadowing>().enable.Override(true);
             var sh = Add<HDShadowSettings>(); sh.maxShadowDistance.Override(120f); sh.cascadeShadowSplitCount.Override(4);

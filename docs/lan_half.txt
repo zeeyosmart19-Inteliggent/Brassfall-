@@ -1,0 +1,2 @@
+lan_half_guest1: NET_OK role=Client score=0:3 winner=1 clock=5 kills=15 mine=5 card=5/0 hits=19 in=54kbps peak=61 out=43 chat=0 rtt=145ms fixes=14 worst=0.08m gunfixes=0 snapshots=3044
+lan_half_host: NET_OK role=Host score=0:3 winner=1 clock=5 kills=15 mine=2 card=2/3 hits=12 in=41kbps peak=43 out=61 chat=1 guests=1 faults=0

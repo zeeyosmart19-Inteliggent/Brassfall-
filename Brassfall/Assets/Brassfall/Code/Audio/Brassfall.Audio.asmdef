@@ -2,7 +2,12 @@
   "name": "Brassfall.Audio",
   "rootNamespace": "Brassfall.Audio",
   "references": [
-    "Brassfall.Core"
+    "Brassfall.Core",
+    "Brassfall.Sim",
+    "Brassfall.World",
+    "Brassfall.Weapons",
+    "Brassfall.Characters",
+    "Brassfall.Modes"
   ],
   "autoReferenced": true,
   "noEngineReferences": false

@@ -72,6 +72,18 @@ namespace Brassfall.Tests
             Assert.Greater(distance, 300f, "kept moving and did not get stuck");
         }
 
+        /// <summary>A body that touches the floor or a wall, or is slightly inside it, must neither drop through nor get stuck.</summary>
+        [UnityTest] public IEnumerator TouchingOrSlightlyInsideNeverFallsThrough()
+        {
+            Box(new Vector3(0, -0.1f, 0), new Vector3(60, 0.2f, 60)); Box(new Vector3(0, 2f, 5.2f), new Vector3(30, 4, 0.4f)); Physics.SyncTransforms(); yield return null; var c = new MoveConfig(); var w = new PhysicsCollisionWorld(1);
+            foreach (float depth in new[] { 0f, 0.001f, 0.01f, 0.03f }) foreach (float toWall in new[] { 3f, 0f, -0.01f, -0.03f }) foreach (bool grounded in new[] { true, false })
+            {
+                var s = new PlayerState { Position = new Vector3(0, -depth, 5f - c.Radius - toWall), Height = 1.8f, Grounded = grounded }; string at = $"depth {depth} wall {toWall} grounded {grounded}";
+                for (int n = 0; n < 60; n++) s = PlayerSim.Step(s, new PlayerInput { Move = Vector2.up }, GameInfo.TickDelta, c, w); Assert.AreEqual(0f, s.Position.y, 0.05f, at); Assert.Less(s.Position.z, 5f, at + " went through the wall");
+                for (int n = 0; n < 60; n++) s = PlayerSim.Step(s, new PlayerInput { Move = Vector2.down }, GameInfo.TickDelta, c, w); Assert.Less(s.Position.z, 3.2f, at + " is stuck at the wall"); Assert.AreEqual(0f, s.Position.y, 0.05f, at);
+            }
+        }
+
         [UnityTest] public IEnumerator BulletGoesThroughWoodAndStopsInSteel()
         {
             Box(new Vector3(0, 0, 10), new Vector3(4, 4, 0.04f), SurfaceKind.Wood); Box(new Vector3(0, 0, 20), new Vector3(4, 4, 0.3f), SurfaceKind.Metal); Physics.SyncTransforms(); yield return null;

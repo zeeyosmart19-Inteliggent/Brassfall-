@@ -42,12 +42,21 @@ namespace Brassfall.Editor
             m = new Mesh { vertices = f.Select(i => p[i]).ToArray(), triangles = Enumerable.Range(0, f.Length).ToArray() }; m.RecalculateNormals(); m.RecalculateBounds(); AssetDatabase.CreateAsset(m, path); return m;
         }
 
+        /// <summary>A bottlenecked brass case one unit long, scaled to the calibre in the game.</summary>
+        static GameObject BrassCase()
+        {
+            const string path = Dir + "Brass.prefab"; var old = AssetDatabase.LoadAssetAtPath<GameObject>(path); if (old != null) return old;
+            var p = new[] { new Vector2(0.0001f, -0.5f), new Vector2(0.115f, -0.5f), new Vector2(0.125f, -0.485f), new Vector2(0.125f, -0.45f), new Vector2(0.105f, -0.44f), new Vector2(0.105f, -0.415f), new Vector2(0.125f, -0.40f), new Vector2(0.118f, 0.22f), new Vector2(0.078f, 0.32f), new Vector2(0.076f, 0.5f), new Vector2(0.066f, 0.5f), new Vector2(0.066f, 0.25f), new Vector2(0.0001f, 0.2f) }; const int n = 20; var v = new System.Collections.Generic.List<Vector3>(); var f = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < p.Length - 1; i++) for (int k = 0; k < n; k++) { Vector3 P(Vector2 q, int a) => new(q.x * Mathf.Cos(a * 2f * Mathf.PI / n), q.x * Mathf.Sin(a * 2f * Mathf.PI / n), q.y); int b = v.Count; v.Add(P(p[i], k)); v.Add(P(p[i], k + 1)); v.Add(P(p[i + 1], k + 1)); v.Add(P(p[i + 1], k)); f.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 }); }
+            var m = new Mesh { vertices = v.ToArray(), triangles = f.ToArray() }; m.RecalculateNormals(); m.RecalculateBounds(); AssetDatabase.CreateAsset(m, Dir + "Brass.asset"); var g = new GameObject("Brass"); g.AddComponent<MeshFilter>().sharedMesh = m; g.AddComponent<MeshRenderer>().sharedMaterial = RenderSetup.Lit("BrassCase", new Color(0.78f, 0.57f, 0.27f), 1f, 0.72f); var saved = PrefabUtility.SaveAsPrefabAsset(g, path); Object.DestroyImmediate(g); return saved;
+        }
+
         public static CombatEffects Create()
         {
             var e = new GameObject("CombatEffects").AddComponent<CombatEffects>(); Material[] Set(string n) => Enumerable.Range(0, 3).Select(i => DecalMaterial(n + "_" + i)).ToArray();
             e.Smoke = Sprite("fx_smoke", "fx_smoke", 0f, 0.3f); e.Flash = Sprite("fx_flash", "fx_flash", 1f, 0.05f); e.Streak = Sprite("fx_streak", "fx_streak", 1f, 0.01f);
             e.Chip = RenderSetup.Lit("ConcreteChip", new Color(0.33f, 0.32f, 0.30f), 0f, 0.1f); e.WoodChip = RenderSetup.Lit("WoodChip", new Color(0.36f, 0.24f, 0.13f), 0f, 0.15f); e.ChipMesh = Shard();
-            e.ConcreteHoles = Set("hole_concrete"); e.MetalHoles = Set("hole_metal"); e.WoodHoles = Set("hole_wood"); e.BloodMarks = Set("blood"); e.Casing = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Brassfall/Art/Weapons/Shell12/Shell12.prefab");
+            e.ConcreteHoles = Set("hole_concrete"); e.MetalHoles = Set("hole_metal"); e.WoodHoles = Set("hole_wood"); e.BloodMarks = Set("blood"); e.Casing = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Brassfall/Art/Weapons/Shell12/Shell12.prefab"); e.Brass = BrassCase();
             e.Sun = Object.FindObjectsByType<Light>().FirstOrDefault(l => l.type == LightType.Directional); return e;
         }
     }

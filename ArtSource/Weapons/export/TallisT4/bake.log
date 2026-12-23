@@ -1,0 +1,40 @@
+00:00.466  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/tallis_t4.blend"
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED A base 8s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED A metal 15s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED A rough 19s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED A normal 30s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED A ao 39s
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED B base 66s
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED B metal 83s
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED B rough 96s
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED B normal 125s
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED B ao 173s
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/TallisT4/TallisT4.fbx'
+export finished in 0.0716 sec.
+Warning: Mesh 'Body_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Trigger_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+PARTS ['Body_B', 'Bolt_A', 'Magazine_B', 'Trigger_B'] TRIS 21092 188s
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

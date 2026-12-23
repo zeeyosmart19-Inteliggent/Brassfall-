@@ -11,7 +11,8 @@ namespace Brassfall.Editor
         {
             if (!assetPath.Contains("/Art/Environment/")) return;
             var t = (TextureImporter)assetImporter;
-            t.maxTextureSize = 4096; t.streamingMipmaps = true; t.anisoLevel = 12; t.textureCompression = TextureImporterCompression.CompressedHQ; t.wrapMode = TextureWrapMode.Repeat;
+            t.maxTextureSize = 4096; t.streamingMipmaps = !assetPath.Contains("/Surfaces/");   // streaming cannot see world-space mapping and would pick blurry levels
+            t.anisoLevel = 12; t.textureCompression = TextureImporterCompression.CompressedHQ; t.wrapMode = TextureWrapMode.Repeat;
             if (assetPath.Contains("_Normal.")) t.textureType = TextureImporterType.NormalMap;
             else { t.sRGBTexture = assetPath.Contains("_BaseColor."); t.alphaSource = TextureImporterAlphaSource.FromInput; }
         }
@@ -19,6 +20,13 @@ namespace Brassfall.Editor
 
     public static class Surfaces
     {
+        /// <summary>Keeps every wall and floor scan at its full 4K in memory.</summary>
+        public static void Sharpen()
+        {
+            int n = 0; AssetDatabase.StartAssetEditing(); try { foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { Dir.TrimEnd('/') })) { var t = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(g)); if (!t.streamingMipmaps) continue; t.streamingMipmaps = false; t.SaveAndReimport(); n++; } } finally { AssetDatabase.StopAssetEditing(); }
+            Debug.Log("SHARPEN_OK " + n); Batch.Exit(0);
+        }
+
         const string Dir = "Assets/Brassfall/Art/Environment/Surfaces/";
 
         /// <summary>Scanned 4K material mapped in world space, so any block gets the right real-world scale without unwrapping.</summary>

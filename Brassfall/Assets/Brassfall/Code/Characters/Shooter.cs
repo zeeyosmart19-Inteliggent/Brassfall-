@@ -7,48 +7,84 @@ using UnityEngine;
 
 namespace Brassfall.Characters
 {
-    /// <summary>Connects trigger pulls to bullets, damage and recoil for the local player.</summary>
+    /// <summary>The guns one fighter carries: trigger pulls, reloads, switching, spread and recoil. Used by players and bots alike.</summary>
     public sealed class Shooter : MonoBehaviour
     {
-        public WeaponStats Weapon = VarrowP12();
+        public string StartWeapon = "varrow_p12";
         [NonSerialized] public WeaponState State;
         public LayerMask HitMask = ~0;
         public int OwnerId = 1;
         public float Aim01 { get; private set; }
-        public event Action Fired;
+        /// <summary>1 while a gun is put away and the next comes up, falling to 0.</summary>
+        public float Swap01 { get; private set; }
+        public WeaponInfo Info { get; private set; } = WeaponCatalog.Get("varrow_p12");
+        public WeaponStats Weapon => Info.Stats;
+        public event Action Fired; public event Action<Vector2> Kicked; public event Action Changed;
         public event Action<Impact> Impacted;
-        public BulletSystem Bullets { get; private set; }
+        public BulletSystem Bullets { get; set; }
+        /// <summary>True when a match advances the bullets for everybody.</summary>
+        [NonSerialized] public bool Shared;
         public CombatEffects Effects;
+        readonly WeaponInfo[] slots = new WeaponInfo[2]; readonly WeaponState[] states = new WeaponState[2]; int slot; bool swapHeld;
+        public WeaponInfo Slot(int i) => slots[i];
+        public int Active => slot;
         LocalPlayer player;
-
-        public static WeaponStats VarrowP12() => new()
-        {
-            Id = "varrow_p12", Mode = FireMode.Pump, Damage = 12f, Pellets = 9, RoundsPerMinute = 70f, Magazine = 7, ShellByShell = true, ShellTime = 0.55f,
-            MuzzleVelocity = 400f, Drag = 0.004f, Penetration = 5f, ArmorPierce = 0.35f, SpreadHip = 2.4f, SpreadAim = 1.7f, SpreadPerShot = 0f, HeadMultiplier = 1.5f,
-            RecoilPattern = new[] { new Vector2(0.4f, 3.2f), new Vector2(-0.5f, 3.4f) }
-        };
 
         void Awake()
         {
             player = GetComponent<LocalPlayer>();
-            State = new WeaponState { Ammo = Weapon.Magazine, Reserve = 28 };
-            Bullets = new BulletSystem(256, HitMask) { SurfaceOf = Surface.Of, OnImpact = Hit, Ignore = (owner, c) => c.TryGetComponent(out Hitbox h) && h.OwnerId == owner };
-            if (player != null) player.Ticked += (input, dt) => Tick(input, player.State.Eye, dt);
+            if (slots[0] == null && slots[1] == null) Equip(StartWeapon, null);
+            Bullets ??= new BulletSystem(256, HitMask) { SurfaceOf = Surface.Of, OnImpact = Hit, Ignore = (owner, c) => c.TryGetComponent(out Hitbox h) && h.OwnerId == owner };
+            if (player != null) { player.Ticked += (input, dt) => Tick(input, player.State.Eye, dt); Kicked += player.AddRecoil; }
+        }
+
+        /// <summary>Hands over a fresh set of guns with full magazines.</summary>
+        public void Equip(string primary, string sidearm)
+        {
+            slots[0] = WeaponCatalog.Get(primary); slots[1] = WeaponCatalog.Get(sidearm);
+            for (int i = 0; i < 2; i++) if (slots[i] != null) states[i] = new WeaponState { Ammo = slots[i].Stats.Magazine, Reserve = slots[i].Reserve };
+            Select(slots[0] != null ? 0 : 1, true);
+        }
+
+        public void Select(int i, bool now = false)
+        {
+            if (slots[i] == null || (i == slot && !now)) return;
+            if (!now) { State.Phase = WeaponPhase.Ready; State.BurstLeft = 0; states[slot] = State; }
+            slot = i; State = states[i]; Info = slots[i]; Swap01 = 1f; Aim01 = 0f; Changed?.Invoke();
         }
 
         public void Tick(in PlayerInput input, Vector3 eye, float dt)
         {
-            Aim01 = Mathf.MoveTowards(Aim01, input.Has(Buttons.Aim) && State.Phase == WeaponPhase.Ready ? 1f : 0f, dt / 0.22f);
-            int shots = WeaponSim.Step(ref State, Weapon, input.Has(Buttons.Fire), input.Has(Buttons.Reload), dt);
+            bool swap = input.Has(Buttons.Swap); if (swap && !swapHeld) Select(1 - slot); swapHeld = swap;
+            Swap01 = Mathf.MoveTowards(Swap01, 0f, dt / Info.SwapTime);
+            bool ready = Swap01 <= 0.15f;
+            Aim01 = Mathf.MoveTowards(Aim01, ready && input.Has(Buttons.Aim) && State.Phase == WeaponPhase.Ready ? 1f : 0f, dt / Info.AimTime);
+            int shots = WeaponSim.Step(ref State, Weapon, ready && input.Has(Buttons.Fire), ready && input.Has(Buttons.Reload), dt);
             var aim = Quaternion.Euler(input.Pitch, input.Yaw, 0f);
             for (int s = 0; s < shots; s++)
             {
-                float spread = WeaponSim.Spread(State, Weapon, Aim01);
+                float spread = WeaponSim.Spread(State, Weapon, Aim01) + (input.Move.sqrMagnitude > 0.05f ? Mathf.Lerp(1.2f, 0.5f, Aim01) * (input.Has(Buttons.Sprint) ? 2f : 1f) * (Info.Class == WeaponClass.Shotgun ? 0.2f : 1f) : 0f);
                 for (int p = 0; p < Weapon.Pellets; p++) Bullets.Fire(OwnerId, Weapon, eye, WeaponSim.PelletDirection(aim, spread, (uint)OwnerId, State.Shots, p));
-                if (player != null) player.AddRecoil(WeaponSim.Recoil(Weapon, State.ShotIndex));
-                Fired?.Invoke();
+                Kicked?.Invoke(WeaponSim.Recoil(Weapon, State.ShotIndex)); Fired?.Invoke();
             }
-            Bullets.Step(dt);
+            if (!Shared) Bullets.Step(dt);
+        }
+
+        /// <summary>State of the gun that is put away.</summary>
+        public WeaponState Stowed => states[1 - slot];
+        public void Stow(int ammo, int reserve) { states[1 - slot].Ammo = ammo; states[1 - slot].Reserve = reserve; }
+
+        /// <summary>Another player's gun as the host describes it.</summary>
+        public void Show(WeaponInfo gun, bool reloading, bool aiming, float dt)
+        {
+            if (gun != null && gun != Info) { Info = gun; State = new WeaponState { Ammo = gun.Stats.Magazine, Reserve = gun.Reserve }; Swap01 = 1f; Changed?.Invoke(); }
+            Swap01 = Mathf.MoveTowards(Swap01, 0f, dt / Info.SwapTime); Aim01 = Mathf.MoveTowards(Aim01, aiming ? 1f : 0f, dt / Info.AimTime);
+            if (!reloading) State.Phase = WeaponPhase.Ready; else if (State.Phase != WeaponPhase.Reloading) { State.Phase = WeaponPhase.Reloading; State.PhaseTime = Weapon.ShellByShell ? Weapon.ShellTime : Weapon.ReloadPartial; } else { State.PhaseTime -= dt; if (State.PhaseTime <= 0f) State.PhaseTime = Weapon.ShellByShell ? Weapon.ShellTime : 0.01f; }
+        }
+        /// <summary>Shows a shot another player fired. The bullet makes marks and noise but hurts nobody.</summary>
+        public void ShowShot(Vector3 eye, in PlayerInput input)
+        {
+            State.Shots++; var aim = Quaternion.Euler(input.Pitch, input.Yaw, 0f); float spread = WeaponSim.Spread(State, Weapon, Aim01); for (int p = 0; p < Weapon.Pellets; p++) Bullets.Fire(OwnerId, Weapon, eye, WeaponSim.PelletDirection(aim, spread, (uint)OwnerId, State.Shots, p)); Fired?.Invoke();
         }
 
         void Hit(int owner, WeaponStats w, Impact i)

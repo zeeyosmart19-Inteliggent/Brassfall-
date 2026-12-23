@@ -1,0 +1,36 @@
+00:00.656  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/varrow_anvil.blend"
+SKIN Glove_L verts=127320 grid=(np.int64(284), np.int64(299), np.int64(180)) 37s
+DRESS Glove_L pressed=5130/127320 42s
+<string>:24: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+SLEEVE Sleeve_L 166s
+JOINTS L {'index': [(-0.015, 0.269, -0.028), (0.016, 0.301, -0.029), (0.034, 0.321, -0.03), (0.042, 0.322, -0.012)], 'middle': [(0.001, 0.257, -0.036), (0.037, 0.291, -0.038), (0.042, 0.285, -0.008), (0.03, 0.27, 0.0)], 'ring': [(0.011, 0.239, -0.039), (0.046, 0.269, -0.042), (0.044, 0.257, -0.015), (0.03, 0.243, -0.008)], 'little': [(0.018, 0.218, -0.04), (0.047, 0.239, -0.043), (0.064, 0.253, -0.044), (0.072, 0.253, -0.027)], 'thumb': [(-0.056, 0.211, -0.017), (-0.036, 0.237, -0.006), (-0.034, 0.267, 0.012), (-0.03, 0.293, 0.02)]}
+Info: Saved as "VarrowAnvil_ArmL.blend"
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove base 195s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove metal 212s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove rough 240s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove normal 297s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove ao 335s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve base 403s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve metal 471s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve rough 493s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve normal 542s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve ao 558s
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/export/VarrowAnvil/VarrowAnvil_ArmL.fbx'
+(bpy.data.armatures['ArmRig'], 'POSE')
+(bpy.data.armatures['ArmRig'], 'POSE')
+export finished in 0.2125 sec.
+ARMS_OK L TRIS [41998, 81664] 567s
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

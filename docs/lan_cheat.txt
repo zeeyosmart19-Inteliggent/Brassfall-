@@ -1,0 +1,2 @@
+lan_cheat_guest1: NET_OK role=Client score=12:9 winner=0 clock=411 kills=21 mine=3 card=3/3 hits=7 in=54kbps peak=62 out=43 chat=0 rtt=18ms fixes=882 worst=0.16m gunfixes=819 snapshots=2099
+lan_cheat_host: NET_OK role=Host score=12:9 winner=0 clock=411 kills=21 mine=3 card=3/3 hits=19 in=38kbps peak=43 out=61 chat=1 guests=1 faults=0

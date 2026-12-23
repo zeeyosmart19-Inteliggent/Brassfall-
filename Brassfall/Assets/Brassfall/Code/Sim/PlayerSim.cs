@@ -28,7 +28,7 @@ namespace Brassfall.Sim
             if (s.Grounded)
             {
                 if (s.SlideTime > 0f) flat = Vector3.MoveTowards(flat, Vector3.zero, 5f * dt);
-                else flat = Vector3.MoveTowards(flat, wish * TargetSpeed(s, i, move, c), (wish.sqrMagnitude > 0.001f ? c.GroundAccel : c.Friction * c.Run) * dt);
+                else flat = Vector3.MoveTowards(flat, wish * (TargetSpeed(s, i, move, c) * (i.Slow > 0f ? i.Slow : 1f)), (wish.sqrMagnitude > 0.001f ? c.GroundAccel : c.Friction * c.Run) * dt);
                 vertical = 0f;
                 if (jump && s.Stance != Stance.Prone) { vertical = c.JumpVelocity; s.Grounded = false; s.SlideTime = 0f; }
             }

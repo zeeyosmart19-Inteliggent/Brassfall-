@@ -42,10 +42,10 @@ namespace Brassfall.Editor
         /// <summary>One original piece. Local axes match the modelling file: X length, Z width, Y up.</summary>
         public static GameObject Piece(string name, Vector3 pos, float yaw = 0f, Transform parent = null) => Place(Root + "Kit/" + name + ".fbx", name, pos, yaw, parent, m => Mat(m), 1f, false);
 
-        public static GameObject Prop(string id, Vector3 pos, float yaw = 0f, float scale = 1f, Transform parent = null)
+        public static GameObject Prop(string id, Vector3 pos, float yaw = 0f, float scale = 1f, Transform parent = null, string only = null)
         {
             string dir = Root + "Props/" + id + "/";
-            return Place(dir + id + ".fbx", id, pos, yaw, parent, m => PropMaterial(dir, id, m), scale, true);
+            return Place(dir + id + ".fbx", id, pos, yaw, parent, m => PropMaterial(dir, id, m), scale, true, only);
         }
 
         static Material PropMaterial(string dir, string id, string slot)
@@ -60,11 +60,17 @@ namespace Brassfall.Editor
             HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); return m;
         }
 
-        static GameObject Place(string path, string name, Vector3 pos, float yaw, Transform parent, System.Func<string, Material> material, float scale, bool boxes)
+        static GameObject Place(string path, string name, Vector3 pos, float yaw, Transform parent, System.Func<string, Material> material, float scale, bool boxes, string only = null)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(path) ?? throw new FileNotFoundException(path);
             var root = new GameObject(name); if (parent != null) root.transform.SetParent(parent, false);
             var g = (GameObject)PrefabUtility.InstantiatePrefab(model); g.transform.SetParent(root.transform, false); g.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * g.transform.localRotation; g.transform.localScale *= scale;
+            if (only != null)
+            {   // Some files hold a whole family side by side. Keep one member and stand it on the spot.
+                PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); var parts = g.GetComponentsInChildren<MeshRenderer>(); if (!parts.Any(r => r.name.Contains(only))) throw new FileNotFoundException(name + " has no part " + only);
+                foreach (var r in parts) if (!r.name.Contains(only)) UnityEngine.Object.DestroyImmediate(r.gameObject);
+                var kept = g.GetComponentsInChildren<MeshRenderer>(); var box = kept[0].bounds; foreach (var r in kept) if (!r.name.Contains("cable")) box.Encapsulate(r.bounds); g.transform.position -= new Vector3(box.center.x, 0f, box.center.z);
+            }
             foreach (var r in g.GetComponentsInChildren<MeshRenderer>())
             {
                 r.sharedMaterials = r.sharedMaterials.Select(m => material(m == null ? "" : m.name)).ToArray();

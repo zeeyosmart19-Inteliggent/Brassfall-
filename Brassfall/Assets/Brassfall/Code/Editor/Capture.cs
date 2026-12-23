@@ -49,8 +49,8 @@ namespace Brassfall.Editor
             Batch.Exit(code);
         }
         /// <summary>Photos must not depend on how long the eye had to adapt.</summary>
-        static void InstantExposure() { var v = new GameObject("CaptureExposure").AddComponent<UnityEngine.Rendering.Volume>(); v.isGlobal = true; v.priority = 100f; v.profile.Add<Exposure>(false).adaptationMode.Override(AdaptationMode.Fixed); }
-        static void Shoot(CaptureViewpoint v, int w, int h, string file)
+        internal static void InstantExposure() { var v = new GameObject("CaptureExposure").AddComponent<UnityEngine.Rendering.Volume>(); v.isGlobal = true; v.priority = 100f; v.profile.Add<Exposure>(false).adaptationMode.Override(AdaptationMode.Fixed); }
+        internal static void Shoot(CaptureViewpoint v, int w, int h, string file)
         {
             var go = new GameObject("CaptureCamera"); go.transform.SetPositionAndRotation(v.transform.position, v.transform.rotation);
             var cam = go.AddComponent<Camera>(); cam.fieldOfView = v.FieldOfView; cam.nearClipPlane = 0.02f; cam.farClipPlane = 2000f;

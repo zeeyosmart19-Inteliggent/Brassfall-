@@ -46,6 +46,26 @@ namespace Brassfall.Editor
             Debug.Log("RANGE_OK");
         }
 
+        /// <summary>One gun in the player's hands, switched off until it is held. Guns that are not built yet are skipped.</summary>
+        static ViewModel AddGun(GunRig rig, Transform camera, Shooter shooter, LocalPlayer player, CombatEffects effects)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{rig.Model}/{rig.Model}.prefab"); if (prefab == null) { Debug.LogWarning("GUN_MISSING " + rig.Model); return null; }
+            var gun = (GameObject)PrefabUtility.InstantiatePrefab(prefab); gun.transform.SetParent(camera, false); gun.transform.localPosition = rig.Hip; var vm = gun.AddComponent<ViewModel>(); vm.WeaponId = rig.Id; vm.Shooter = shooter; vm.Player = player; vm.Effects = effects; vm.Arms = gun.GetComponent<WeaponArms>();
+            var meshes = gun.GetComponentsInChildren<MeshRenderer>(true); Transform[] Parts(string n) => meshes.Where(m => m.name == n + "_A" || m.name == n + "_B").Select(m => m.transform).ToArray(); vm.Pump = Parts("Pump"); vm.Bolt = Parts("Bolt"); vm.Magazine = Parts("Magazine"); vm.Charging = Parts("Charging");
+            Bounds Of(Transform[] t) { var b = t[0].GetComponent<Renderer>().bounds; foreach (var x in t) b.Encapsulate(x.GetComponent<Renderer>().bounds); return new Bounds(gun.transform.InverseTransformPoint(b.center), gun.transform.InverseTransformVector(b.size)); }
+            if (vm.Magazine.Length > 0) { var b = Of(vm.Magazine); vm.MagazineBase = b.center + Vector3.down * (Mathf.Abs(b.size.y) * 0.5f - 0.02f); } if (vm.Bolt.Length > 0) { var b = Of(vm.Bolt); vm.BoltKnob = new Vector3(b.center.x + Mathf.Abs(b.size.x) * 0.5f - 0.012f, 0.008f, -0.125f); }
+            var flash = new GameObject("MuzzleFlash").AddComponent<Light>(); flash.transform.SetParent(gun.transform, false); flash.transform.localPosition = rig.Muzzle; flash.type = LightType.Point; flash.gameObject.AddComponent<HDAdditionalLightData>(); flash.lightUnit = LightUnit.Lumen; flash.intensity = 60000f; flash.range = 12f; flash.color = new Color(1f, 0.72f, 0.4f); flash.enabled = false; vm.Flash = flash; vm.Muzzle = flash.transform; gun.SetActive(false); return vm;
+        }
+
+        /// <summary>The match, everything it shows, its sounds and the interface.</summary>
+        public static void AddMatch()
+        {
+            var g = new GameObject("Match"); var match = g.AddComponent<Brassfall.Modes.Match>(); var player = UnityEngine.Object.FindAnyObjectByType<LocalPlayer>(); match.Player = player; match.Effects = UnityEngine.Object.FindAnyObjectByType<CombatEffects>(); var view = g.AddComponent<Brassfall.Modes.MatchView>(); view.Match = match; view.First = UnityEngine.Object.FindAnyObjectByType<FirstPerson>();
+            view.Soldiers = SoldierImport.Teams.Select(t => AssetDatabase.LoadAssetAtPath<GameObject>(SoldierImport.Dir + t + ".prefab")).ToArray(); view.Guns = GunRig.All.Select(r => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{r.Model}/{r.Model}_World.prefab")).ToArray();
+            view.Throwables = new[] { "Frag", "Flash", "Smoke" }.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/Throwables/{n}.prefab")).ToArray(); UnityEngine.Object.FindAnyObjectByType<GameUi>().Match = match; UnityEngine.Object.FindAnyObjectByType<GameUi>().View = view; var sound = g.AddComponent<Brassfall.Audio.GameAudio>(); sound.Match = match; sound.Effects = match.Effects; sound.Clips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Brassfall/Audio" }).Select(x => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(x))).ToArray(); player.View.gameObject.AddComponent<Brassfall.Audio.MasterLimiter>();
+            view.Charge = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Brassfall/Art/Weapons/Throwables/Charge.prefab");
+        }
+
         /// <summary>Player, camera, held weapon with arms, muzzle light and temporary HUD.</summary>
         public static void AddPlayer(Vector3 position, float yaw)
         {
@@ -54,12 +74,8 @@ namespace Brassfall.Editor
             var cam = camera.AddComponent<Camera>(); cam.fieldOfView = 58f; cam.nearClipPlane = 0.03f; cam.farClipPlane = 1500f; cam.allowDynamicResolution = true;
             var hd = camera.AddComponent<HDAdditionalCameraData>(); hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; hd.allowDynamicResolution = true; camera.AddComponent<AudioListener>(); move.View = camera.transform;
 
-            var gun = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Brassfall/Art/Weapons/VarrowP12/VarrowP12.prefab"));
-            gun.transform.SetParent(camera.transform, false); var vm = gun.AddComponent<ViewModel>(); vm.Shooter = shooter; vm.Player = move; gun.transform.localPosition = vm.HipPosition;
-            Transform Part(string n) => gun.GetComponentsInChildren<Transform>().First(t => t.name == n);
-            vm.Arms = gun.GetComponent<WeaponArms>(); vm.Pump = Part("Pump_B"); vm.Bolt = Part("Bolt_B");
-            var flash = new GameObject("MuzzleFlash").AddComponent<Light>(); flash.transform.SetParent(gun.transform, false); flash.transform.localPosition = new Vector3(0, 0.034f, 0.62f); flash.type = LightType.Point; flash.gameObject.AddComponent<HDAdditionalLightData>(); flash.lightUnit = LightUnit.Lumen; flash.intensity = 60000f; flash.range = 12f; flash.color = new Color(1f, 0.72f, 0.4f); flash.enabled = false; vm.Flash = flash; vm.Muzzle = flash.transform; vm.Effects = shooter.Effects = Fx.Create();
-            var hud = new GameObject("HUD"); hud.AddComponent<RangeHud>().Shooter = shooter; hud.AddComponent<SmokeRun>(); hud.AddComponent<DemoRun>();
+            var effects = shooter.Effects = Fx.Create(); var first = camera.AddComponent<FirstPerson>(); first.Shooter = shooter; first.Camera = cam; first.Guns = GunRig.All.Select(r => AddGun(r, camera.transform, shooter, move, effects)).Where(g => g != null).ToArray();
+            var hud = new GameObject("HUD"); hud.AddComponent<SmokeRun>(); hud.AddComponent<DemoRun>(); hud.AddComponent<TourRun>(); var ui = hud.AddComponent<GameUi>(); ui.Player = move; ui.First = first;
         }
     }
 }

@@ -15,13 +15,13 @@ namespace Brassfall.Characters
         public Material Smoke, Flash, Streak, Chip, WoodChip;
         public Material[] ConcreteHoles, MetalHoles, WoodHoles, BloodMarks;
         public Mesh ChipMesh;
-        public GameObject Casing;
+        public GameObject Casing, Brass;
         public Light Sun;
         /// <summary>A hit on something that makes a sound: point, material, strength 0 to 1.</summary>
         public event System.Action<Vector3, SurfaceKind, float> Struck;
-        ParticleSystem smoke, glow, sparks, chips, splinters, tracers;
+        ParticleSystem smoke, glow, sparks, chips, splinters, tracers, veil; Light blast; float blastAge = 9f, blastPower;
         readonly DecalProjector[] decals = new DecalProjector[MaxDecals]; int nextDecal;
-        readonly Rigidbody[] casings = new Rigidbody[MaxCasings]; int nextCasing;
+        readonly Rigidbody[] casings = new Rigidbody[MaxCasings], brass = new Rigidbody[MaxCasings]; int nextCasing, nextBrass;
         readonly RaycastHit[] one = new RaycastHit[1];
         float ambient = 1f;
         public int DecalCount { get; private set; }
@@ -30,7 +30,9 @@ namespace Brassfall.Characters
         {
             smoke = System("Smoke", Smoke, 900, ParticleSystemRenderMode.Billboard); Sheet(smoke, 4); Curves(smoke, 1f, 3.2f); smoke.GetComponent<ParticleSystemRenderer>().sortMode = ParticleSystemSortMode.Distance;
             var limit = smoke.limitVelocityOverLifetime; limit.enabled = true; limit.dampen = 0.16f; limit.limit = 0.25f; var noise = smoke.noise; noise.enabled = true; noise.strength = 0.12f; noise.frequency = 0.7f;
-            glow = System("Flash", Flash, 40, ParticleSystemRenderMode.Billboard); Sheet(glow, 2);
+            Material screen = Smoke; if (Smoke != null) { screen = new Material(Smoke) { name = "Smoke screen" }; screen.SetFloat("_Soft", 1.4f); } // big cards need a long fade where they meet the ground
+            veil = System("Veil", screen, 700, ParticleSystemRenderMode.Billboard); Sheet(veil, 4); veil.GetComponent<ParticleSystemRenderer>().sortMode = ParticleSystemSortMode.Distance; veil.GetComponent<ParticleSystemRenderer>().maxParticleSize = 5f; Fade(veil); var drift = veil.noise; drift.enabled = true; drift.strength = 0.10f; drift.frequency = 0.25f; drift.scrollSpeed = 0.15f;
+            glow = System("Flash", Flash, 60, ParticleSystemRenderMode.Billboard); Sheet(glow, 2); var dim = glow.colorOverLifetime; dim.enabled = true; var ember = new Gradient(); ember.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.42f, 0.14f), 1f) }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.35f), new GradientAlphaKey(0f, 1f) }); dim.color = ember;
             sparks = System("Sparks", Streak, 500, ParticleSystemRenderMode.Stretch); var r = sparks.GetComponent<ParticleSystemRenderer>(); r.velocityScale = 0.018f; r.lengthScale = 1f; var m = sparks.main; m.gravityModifier = 1f; Bounce(sparks, 0.35f);
             tracers = System("Tracers", Streak, 80, ParticleSystemRenderMode.Stretch); r = tracers.GetComponent<ParticleSystemRenderer>(); r.velocityScale = 0.012f; r.lengthScale = 1f;
             chips = System("Chips", Chip, 300, ParticleSystemRenderMode.Mesh); Solid(chips); splinters = System("Splinters", WoodChip, 200, ParticleSystemRenderMode.Mesh); Solid(splinters);
@@ -38,6 +40,9 @@ namespace Brassfall.Characters
 
         void Update()
         {
+            if (blast != null) { blastAge += Time.deltaTime; blast.enabled = blastAge < 0.22f && !GameOptions.ReducedFlash; if (blast.enabled) blast.intensity = blastPower * Mathf.Pow(1f - blastAge / 0.22f, 2f); }
+            // Flashes must outshine sunlit ground, or nobody sees them by day.
+            Shader.SetGlobalFloat("_FxGlow", Sun != null ? Mathf.Max(Sun.intensity * 1.6f, 600f) : 8000f);
             if (Sun == null) return;
             var c = Mathf.CorrelatedColorTemperatureToRGB(Sun.colorTemperature); float lux = Sun.intensity;
             Shader.SetGlobalVector("_FxSunDirection", -Sun.transform.forward); Shader.SetGlobalVector("_FxSunColor", new Vector4(c.r, c.g, c.b) * (lux * 0.20f)); Shader.SetGlobalVector("_FxAmbient", new Vector4(0.80f, 0.92f, 1.1f) * (lux * 0.045f * ambient));
@@ -88,17 +93,49 @@ namespace Brassfall.Characters
             tracers.Emit(new ParticleSystem.EmitParams { position = from + d * 1.5f, velocity = d * Mathf.Min(speed, 420f), startSize = 0.022f, startLifetime = length / Mathf.Min(speed, 420f), startColor = new Color(1f, 0.72f, 0.36f, 0.7f) }, 1);
         }
 
-        public void Eject(Vector3 at, Quaternion turn, Vector3 velocity)
+        static void Fade(ParticleSystem p) { var c = p.colorOverLifetime; c.enabled = true; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(1f, 0.82f), new GradientAlphaKey(0f, 1f) }); c.color = g; }
+
+        /// <summary>Throws out a spent case. Length 0 is a shotgun shell, anything else a brass case that long.</summary>
+        public void Eject(Vector3 at, Quaternion turn, Vector3 velocity, float length = 0f)
         {
-            if (Casing == null) return;
-            var body = casings[nextCasing];
+            bool shell = length <= 0f; var source = shell ? Casing : Brass; if (source == null) return; var pool = shell ? casings : brass; ref int next = ref (shell ? ref nextCasing : ref nextBrass); var body = pool[next];
             if (body == null)
             {
-                var g = Instantiate(Casing, transform); g.name = "Casing"; g.SetActive(true); foreach (var old in g.GetComponentsInChildren<Collider>()) Destroy(old); var c = g.AddComponent<CapsuleCollider>(); c.direction = 2; c.radius = 0.0105f; c.height = 0.068f; c.gameObject.layer = 2;
-                body = g.AddComponent<Rigidbody>(); body.mass = 0.012f; body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative; body.interpolation = RigidbodyInterpolation.Interpolate; casings[nextCasing] = body;
+                var g = Instantiate(source, transform); g.name = "Casing"; g.SetActive(true); foreach (var old in g.GetComponentsInChildren<Collider>()) Destroy(old); var c = g.AddComponent<CapsuleCollider>(); c.direction = 2; c.radius = shell ? 0.0105f : 0.14f; c.height = shell ? 0.068f : 1f; g.layer = 2;
+                body = g.AddComponent<Rigidbody>(); body.mass = 0.012f; body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative; body.interpolation = RigidbodyInterpolation.Interpolate; pool[next] = body;
             }
-            nextCasing = (nextCasing + 1) % MaxCasings; body.transform.SetPositionAndRotation(at, turn); body.position = at; body.rotation = turn; body.linearVelocity = velocity; body.angularVelocity = turn * new Vector3(Random.Range(-25f, 25f), Random.Range(-14f, 14f), 0f);
+            next = (next + 1) % MaxCasings; if (!shell) body.transform.localScale = new Vector3(Mathf.Max(length, 0.034f), Mathf.Max(length, 0.034f), length); body.transform.SetPositionAndRotation(at, turn); body.position = at; body.rotation = turn; body.linearVelocity = velocity; body.angularVelocity = turn * new Vector3(Random.Range(-25f, 25f), Random.Range(-14f, 14f), 0f);
         }
+
+        /// <summary>A grenade or charge going off: light, fireball, sparks, thrown dirt and a rolling dust cloud.</summary>
+        public void Explosion(Vector3 at, float power)
+        {
+            float light = Openness(at + Vector3.up * 0.4f); bool calm = GameOptions.ReducedFlash;
+            if (blast == null) { blast = new GameObject("BlastLight").AddComponent<Light>(); blast.transform.SetParent(transform, false); blast.type = LightType.Point; blast.gameObject.AddComponent<HDAdditionalLightData>(); blast.lightUnit = LightUnit.Lumen; blast.color = new Color(1f, 0.66f, 0.34f); }
+            blast.transform.position = at + Vector3.up * 0.6f; blast.range = 26f * power; blastPower = 1600000f * power; blastAge = 0f;
+            for (int i = 0; i < (calm ? 2 : 14); i++) glow.Emit(new ParticleSystem.EmitParams { position = at + Vector3.up * 0.3f + Random.insideUnitSphere * 0.5f * power, velocity = Random.insideUnitSphere * 5f + Vector3.up * 3f, startSize = Random.Range(1.4f, 3.4f) * power, startLifetime = Random.Range(0.08f, 0.30f), startColor = Color.white * (calm ? 0.2f : 1f), rotation = Random.Range(0f, 360f) }, 1);
+            Sparks(at + Vector3.up * 0.1f, Vector3.up * 0.6f, 60, 6f, 26f, 0.5f);
+            for (int i = 0; i < 26; i++) { float turn = Random.Range(0f, 6.283f); var d = new Vector3(Mathf.Cos(turn), Random.Range(0.02f, 0.14f), Mathf.Sin(turn)); Puff(at + d * 0.5f, d * Random.Range(7f, 17f) * power, Random.Range(0.45f, 0.9f) * power, Random.Range(1.8f, 4.2f), new Color(0.44f, 0.40f, 0.35f, 0.5f), light); } // dust racing along the ground
+            for (int i = 0; i < 52; i++) { var d = Random.onUnitSphere; d.y = Mathf.Abs(d.y) * 1.3f + 0.2f; Puff(at + d * 0.3f, d * Random.Range(2f, 14f) * power, Random.Range(0.45f, 1.15f) * power, Random.Range(2.2f, 5.5f), i % 3 == 0 ? new Color(0.13f, 0.12f, 0.11f, 0.75f) : new Color(0.42f, 0.39f, 0.35f, 0.58f), light); }
+            Fly(chips, at + Vector3.up * 0.1f, Vector3.up * 1.6f, 46, Vector3.one * 0.022f);
+            if (Physics.RaycastNonAlloc(at + Vector3.up * 0.3f, Vector3.down, one, 1.5f, 1, QueryTriggerInteraction.Ignore) > 0) Hole(ConcreteHoles, new Impact { Point = one[0].point, Normal = one[0].normal, Collider = one[0].collider }, 1.7f * power, 1f);
+            Struck?.Invoke(at, SurfaceKind.Dirt, 1f);
+        }
+
+        /// <summary>A flash grenade: a white pop and a thin puff.</summary>
+        public void Pop(Vector3 at)
+        {
+            if (!GameOptions.ReducedFlash) for (int i = 0; i < 3; i++) glow.Emit(new ParticleSystem.EmitParams { position = at + Vector3.up * 0.1f, startSize = 1.6f, startLifetime = 0.06f, startColor = Color.white, rotation = Random.Range(0f, 360f) }, 1);
+            for (int i = 0; i < 10; i++) Puff(at, Random.insideUnitSphere * 3f + Vector3.up, 0.14f, 1.2f, new Color(0.8f, 0.8f, 0.8f, 0.3f), Openness(at + Vector3.up * 0.3f)); Sparks(at, Vector3.up, 20, 3f, 10f, 0.3f);
+        }
+
+        /// <summary>Adds to a standing smoke screen. Called every frame while it fills up.</summary>
+        public void Veil(Vector3 centre, float radius, float life, int count)
+        {
+            float light = Openness(centre);
+            for (int i = 0; i < count; i++) { var p = Random.insideUnitSphere * radius; p.y *= 0.62f; float lit = Mathf.Clamp01(0.5f + 0.32f * p.y / (radius * 0.62f) + (Sun != null ? 0.38f * Vector3.Dot(p / radius, -Sun.transform.forward) : 0f)), shade = Mathf.Lerp(0.34f, 0.60f, lit) * Random.Range(0.94f, 1.06f) * Mathf.Lerp(light, Openness(centre + p), 0.7f); veil.Emit(new ParticleSystem.EmitParams { position = centre + p, velocity = p.normalized * 0.12f, startSize = Random.Range(2.2f, 3.6f), startLifetime = life * Random.Range(0.88f, 1f), startColor = new Color(shade, shade, shade * 1.02f, 0.62f), rotation = Random.Range(0f, 360f), angularVelocity = Random.Range(-7f, 7f) }, 1); }
+        }
+        public void ClearAir() { veil.Clear(); smoke.Clear(); }
 
         /// <param name="power">1 = rifle bullet, about 0.35 for one shotgun pellet.</param>
         public void Impact(in Impact i, SurfaceKind kind, float power)

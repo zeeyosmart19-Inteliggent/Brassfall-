@@ -1,0 +1,29 @@
+SKIN Glove_L verts=127088 grid=(np.int64(257), np.int64(298), np.int64(181)) 20s
+DRESS Glove_L pressed=4507/127088 22s
+SLEEVE Sleeve_L 101s
+BAKED Glove base 201s
+BAKED Glove metal 253s
+BAKED Glove rough 307s
+BAKED Glove normal 385s
+BAKED Glove ao 445s
+BAKED Sleeve base 493s
+BAKED Sleeve metal 506s
+BAKED Sleeve rough 517s
+BAKED Sleeve normal 545s
+BAKED Sleeve ao 572s
+ARMS_OK L TRIS [41998, 81664] 580s
+SKIN Glove_R verts=117964 grid=(np.int64(184), np.int64(313), np.int64(180)) 16s
+DRESS Glove_R pressed=4571/117964 17s
+SLEEVE Sleeve_R 95s
+BAKED Glove base 182s
+BAKED Glove metal 239s
+BAKED Glove rough 297s
+BAKED Glove normal 382s
+BAKED Glove ao 436s
+BAKED Sleeve base 481s
+BAKED Sleeve metal 494s
+BAKED Sleeve rough 508s
+BAKED Sleeve normal 541s
+BAKED Sleeve ao 563s
+ARMS_OK R TRIS [42006, 81664] 576s
+14

@@ -1,0 +1,36 @@
+00:00.475  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/ostrand_horizon.blend"
+SKIN Glove_L verts=127088 grid=(np.int64(257), np.int64(298), np.int64(181)) 20s
+DRESS Glove_L pressed=4507/127088 22s
+<string>:24: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+SLEEVE Sleeve_L 101s
+JOINTS L {'index': [(-0.015, 0.259, -0.029), (0.016, 0.291, -0.03), (0.034, 0.311, -0.031), (0.042, 0.312, -0.012)], 'middle': [(0.001, 0.247, -0.036), (0.037, 0.281, -0.038), (0.038, 0.271, -0.009), (0.027, 0.257, 0.002)], 'ring': [(0.011, 0.229, -0.04), (0.046, 0.259, -0.042), (0.044, 0.247, -0.016), (0.028, 0.234, -0.016)], 'little': [(0.018, 0.208, -0.041), (0.047, 0.229, -0.041), (0.044, 0.22, -0.021), (0.042, 0.212, -0.004)], 'thumb': [(-0.056, 0.201, -0.017), (-0.036, 0.227, -0.007), (-0.034, 0.257, 0.011), (-0.03, 0.283, 0.019)]}
+Info: Saved as "OstrandHorizon_ArmL.blend"
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove base 201s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove metal 253s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove rough 307s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove normal 385s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove ao 445s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve base 493s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve metal 506s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve rough 517s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve normal 545s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve ao 572s
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/export/OstrandHorizon/OstrandHorizon_ArmL.fbx'
+(bpy.data.armatures['ArmRig'], 'POSE')
+(bpy.data.armatures['ArmRig'], 'POSE')
+export finished in 0.3526 sec.
+ARMS_OK L TRIS [41998, 81664] 580s
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

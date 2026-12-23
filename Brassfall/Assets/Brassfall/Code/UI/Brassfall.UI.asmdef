@@ -8,7 +8,12 @@
     "Brassfall.Characters",
     "Brassfall.Modes",
     "Brassfall.Meta",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "Brassfall.AI",
+    "Brassfall.World",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI",
+    "Brassfall.Net"
   ],
   "autoReferenced": true,
   "noEngineReferences": false

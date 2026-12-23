@@ -17,7 +17,8 @@
     "Brassfall.UI",
     "Brassfall.Editor",
     "Unity.RenderPipelines.Core.Runtime",
-    "Unity.RenderPipelines.HighDefinition.Runtime"
+    "Unity.RenderPipelines.HighDefinition.Runtime",
+    "Unity.TextMeshPro"
   ],
   "autoReferenced": true,
   "includePlatforms": [

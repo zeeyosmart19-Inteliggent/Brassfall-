@@ -1,0 +1,124 @@
+en|es|pt|fr|de|it|pl|tr|ru|uk|nl|id
+English|Español|Português|Français|Deutsch|Italiano|Polski|Türkçe|Русский|Українська|Nederlands|Bahasa Indonesia
+PLAY|JUGAR|JOGAR|JOUER|SPIELEN|GIOCA|GRAJ|OYNA|ИГРАТЬ|ГРАТИ|SPELEN|MAIN
+Settings|Ajustes|Definições|Paramètres|Einstellungen|Impostazioni|Ustawienia|Ayarlar|Настройки|Налаштування|Instellingen|Pengaturan
+Quit|Salir|Sair|Quitter|Beenden|Esci|Wyjdź|Çıkış|Выход|Вийти|Stoppen|Keluar
+Back|Volver|Voltar|Retour|Zurück|Indietro|Wstecz|Geri|Назад|Назад|Terug|Kembali
+Mode|Modo|Modo|Mode|Modus|Modalità|Tryb|Mod|Режим|Режим|Modus|Mode
+Map|Mapa|Mapa|Carte|Karte|Mappa|Mapa|Harita|Карта|Карта|Kaart|Peta
+Team|Equipo|Equipa|Équipe|Team|Squadra|Drużyna|Takım|Команда|Команда|Team|Tim
+Players per team|Jugadores por equipo|Jogadores por equipa|Joueurs par équipe|Spieler pro Team|Giocatori per squadra|Graczy w drużynie|Takım başına oyuncu|Игроков в команде|Гравців у команді|Spelers per team|Pemain per tim
+Bot skill|Nivel de bots|Nível dos bots|Niveau des bots|Bot-Stärke|Abilità dei bot|Poziom botów|Bot seviyesi|Уровень ботов|Рівень ботів|Botniveau|Level bot
+Last Unit|Última Unidad|Última Unidade|Dernière Unité|Letzte Einheit|Ultima Unità|Ostatni Oddział|Son Birlik|Последний отряд|Останній загін|Laatste Eenheid|Unit Terakhir
+Crossfire|Fuego Cruzado|Fogo Cruzado|Feu Croisé|Kreuzfeuer|Fuoco Incrociato|Krzyżowy Ogień|Çapraz Ateş|Перекрёстный огонь|Перехресний вогонь|Kruisvuur|Baku Tembak
+Breach Charge|Carga de Asalto|Carga de Assalto|Charge de Brèche|Sprengladung|Carica d'Assalto|Ładunek|Patlayıcı Yükü|Подрывной заряд|Підривний заряд|Springlading|Muatan Peledak
+No respawns. The last team standing takes the round.|Sin reapariciones. El último equipo en pie gana la ronda.|Sem renascer. A última equipa de pé vence a ronda.|Pas de réapparition. La dernière équipe debout gagne la manche.|Kein Wiedereinstieg. Das letzte Team gewinnt die Runde.|Nessun rientro. L'ultima squadra in piedi vince il round.|Bez odradzania. Ostatnia żywa drużyna wygrywa rundę.|Yeniden doğma yok. Ayakta kalan son takım raundu alır.|Без возрождения. Раунд берёт последняя уцелевшая команда.|Без відродження. Раунд бере остання вціліла команда.|Geen respawns. Het laatste team wint de ronde.|Tanpa hidup lagi. Tim terakhir yang bertahan menang.
+Respawn and keep fighting. First team to the kill target wins.|Reaparece y sigue luchando. Gana el primer equipo en llegar al objetivo.|Renasce e continua. Vence a primeira equipa a atingir a meta.|Réapparaissez et combattez. La première équipe à l'objectif gagne.|Steig wieder ein und kämpfe weiter. Das erste Team am Ziel gewinnt.|Rientra e combatti. Vince la prima squadra che raggiunge l'obiettivo.|Odradzaj się i walcz. Wygrywa pierwsza drużyna, która osiągnie cel.|Yeniden doğ ve savaş. Hedefe ilk ulaşan takım kazanır.|Возрождайтесь и сражайтесь. Побеждает команда, первой набравшая цель.|Відроджуйтеся та бийтеся. Перемагає команда, що першою досягне мети.|Respawn en vecht door. Het eerste team op het doel wint.|Hidup lagi dan terus bertarung. Tim pertama yang capai target menang.
+Attackers plant a charge at a marked site. Defenders stop them.|Los atacantes colocan una carga en una zona marcada. Los defensores lo impiden.|Os atacantes colocam uma carga numa zona marcada. Os defensores impedem.|Les attaquants posent une charge sur un site marqué. Les défenseurs les arrêtent.|Angreifer legen eine Ladung an einem markierten Ort. Verteidiger halten sie auf.|Gli attaccanti piazzano una carica in un sito segnato. I difensori li fermano.|Atakujący podkładają ładunek w oznaczonym miejscu. Obrońcy ich powstrzymują.|Saldıranlar işaretli bölgeye yük kurar. Savunanlar durdurur.|Атакующие ставят заряд на отмеченной точке. Защитники мешают им.|Нападники ставлять заряд на позначеній точці. Захисники їх зупиняють.|Aanvallers plaatsen een lading op een gemarkeerde plek. Verdedigers houden ze tegen.|Penyerang memasang muatan di lokasi bertanda. Penjaga menghentikan mereka.
+Recruit|Recluta|Recruta|Recrue|Rekrut|Recluta|Rekrut|Acemi|Новичок|Новачок|Rekruut|Pemula
+Regular|Regular|Regular|Normal|Normal|Normale|Zwykły|Normal|Обычный|Звичайний|Normaal|Biasa
+Veteran|Veterano|Veterano|Vétéran|Veteran|Veterano|Weteran|Kıdemli|Ветеран|Ветеран|Veteraan|Veteran
+Elite|Élite|Elite|Élite|Elite|Élite|Elita|Elit|Элита|Еліта|Elite|Elit
+On|Sí|Ligado|Oui|An|Sì|Wł.|Açık|Вкл.|Увімк.|Aan|Nyala
+Off|No|Desligado|Non|Aus|No|Wył.|Kapalı|Выкл.|Вимк.|Uit|Mati
+Graphics|Gráficos|Gráficos|Graphismes|Grafik|Grafica|Grafika|Grafik|Графика|Графіка|Beeld|Grafis
+Field of view|Campo de visión|Campo de visão|Champ de vision|Sichtfeld|Campo visivo|Pole widzenia|Görüş alanı|Угол обзора|Кут огляду|Gezichtsveld|Bidang pandang
+Mouse sensitivity|Sensibilidad del ratón|Sensibilidade do rato|Sensibilité souris|Mausempfindlichkeit|Sensibilità mouse|Czułość myszy|Fare hassasiyeti|Чувствительность мыши|Чутливість миші|Muisgevoeligheid|Sensitivitas mouse
+Invert look|Invertir vista|Inverter visão|Inverser la vue|Blick umkehren|Inverti visuale|Odwróć widok|Bakışı ters çevir|Инверсия обзора|Інверсія огляду|Kijken omkeren|Balik arah pandang
+Aim|Apuntar|Mirar|Viser|Zielen|Mira|Celowanie|Nişan|Прицел|Приціл|Richten|Bidik
+Toggle|Alternar|Alternar|Basculer|Umschalten|Alterna|Przełącz|Aç/kapa|Переключение|Перемикання|Wisselen|Ganti
+Hold|Mantener|Manter|Maintenir|Halten|Tieni|Przytrzymaj|Basılı tut|Удержание|Утримання|Vasthouden|Tahan
+Sound volume|Volumen de sonido|Volume do som|Volume sonore|Lautstärke|Volume suoni|Głośność|Ses seviyesi|Громкость|Гучність|Geluidsvolume|Volume suara
+Music volume|Volumen de música|Volume da música|Volume musique|Musiklautstärke|Volume musica|Głośność muzyki|Müzik seviyesi|Громкость музыки|Гучність музики|Muziekvolume|Volume musik
+Subtitles|Subtítulos|Legendas|Sous-titres|Untertitel|Sottotitoli|Napisy|Altyazı|Субтитры|Субтитри|Ondertiteling|Teks bantu
+Language|Idioma|Idioma|Langue|Sprache|Lingua|Język|Dil|Язык|Мова|Taal|Bahasa
+Text size|Tamaño de texto|Tamanho do texto|Taille du texte|Textgröße|Dimensione testo|Rozmiar tekstu|Yazı boyutu|Размер текста|Розмір тексту|Tekstgrootte|Ukuran teks
+Team colors|Colores de equipo|Cores das equipas|Couleurs d'équipe|Teamfarben|Colori squadre|Kolory drużyn|Takım renkleri|Цвета команд|Кольори команд|Teamkleuren|Warna tim
+Standard|Estándar|Padrão|Standard|Standard|Standard|Standardowe|Standart|Стандарт|Стандарт|Standaard|Standar
+Red-green safe|Seguro rojo-verde|Seguro vermelho-verde|Rouge-vert|Rot-Grün-sicher|Rosso-verde|Czerwono-zielone|Kırmızı-yeşil|Красно-зелёный|Червоно-зелений|Rood-groen|Merah-hijau
+Blue-yellow safe|Seguro azul-amarillo|Seguro azul-amarelo|Bleu-jaune|Blau-Gelb-sicher|Blu-giallo|Niebiesko-żółte|Mavi-sarı|Сине-жёлтый|Синьо-жовтий|Blauw-geel|Biru-kuning
+Reduced flashing|Menos destellos|Menos clarões|Moins de flashs|Weniger Blitze|Meno lampi|Mniej błysków|Az parlama|Меньше вспышек|Менше спалахів|Minder flitsen|Kurangi kilatan
+Reduced shake|Menos temblor|Menos tremor|Moins de secousses|Weniger Wackeln|Meno tremolio|Mniej wstrząsów|Az sarsıntı|Меньше тряски|Менше тряски|Minder schudden|Kurangi getaran
+Blood|Sangre|Sangue|Sang|Blut|Sangue|Krew|Kan|Кровь|Кров|Bloed|Darah
+Paused|Pausa|Pausa|Pause|Pausiert|Pausa|Pauza|Duraklatıldı|Пауза|Пауза|Gepauzeerd|Jeda
+Resume|Continuar|Continuar|Reprendre|Fortsetzen|Riprendi|Wznów|Devam et|Продолжить|Продовжити|Verder|Lanjutkan
+Leave match|Abandonar partida|Sair da partida|Quitter la partie|Match verlassen|Lascia partita|Opuść mecz|Maçtan ayrıl|Покинуть матч|Залишити матч|Match verlaten|Tinggalkan laga
+Play again|Jugar otra vez|Jogar novamente|Rejouer|Nochmal spielen|Gioca ancora|Zagraj ponownie|Tekrar oyna|Играть снова|Грати знову|Opnieuw spelen|Main lagi
+Main menu|Menú principal|Menu principal|Menu principal|Hauptmenü|Menu principale|Menu główne|Ana menü|Главное меню|Головне меню|Hoofdmenu|Menu utama
+BUY|COMPRAR|COMPRAR|ACHETER|KAUFEN|COMPRA|KUP|SATIN AL|КУПИТЬ|КУПИТИ|KOPEN|BELI
+FREE|GRATIS|GRÁTIS|GRATUIT|GRATIS|GRATIS|ZA DARMO|ÜCRETSİZ|БЕСПЛАТНО|БЕЗКОШТОВНО|GRATIS|GRATIS
+OWNED|TUYO|TEU|POSSÉDÉ|VORHANDEN|TUO|MASZ|SENDE|ЕСТЬ|Є|IN BEZIT|DIMILIKI
+CLOSE RANGE|CORTA DISTANCIA|CURTA DISTÂNCIA|COURTE PORTÉE|NAHKAMPF|CORTO RAGGIO|BLISKI ZASIĘG|YAKIN MENZİL|БЛИЖНИЙ БОЙ|БЛИЖНІЙ БІЙ|KORTE AFSTAND|JARAK DEKAT
+RIFLES|FUSILES|ESPINGARDAS|FUSILS|GEWEHRE|FUCILI|KARABINY|TÜFEKLER|ВИНТОВКИ|ГВИНТІВКИ|GEWEREN|SENAPAN
+SUPPORT|APOYO|APOIO|SOUTIEN|UNTERSTÜTZUNG|SUPPORTO|WSPARCIE|DESTEK|ПОДДЕРЖКА|ПІДТРИМКА|STEUN|DUKUNGAN
+EQUIPMENT|EQUIPO|EQUIPAMENTO|ÉQUIPEMENT|AUSRÜSTUNG|EQUIPAGGIAMENTO|WYPOSAŻENIE|EKİPMAN|СНАРЯЖЕНИЕ|СПОРЯДЖЕННЯ|UITRUSTING|PERLENGKAPAN
+Damage|Daño|Dano|Dégâts|Schaden|Danno|Obrażenia|Hasar|Урон|Шкода|Schade|Daya
+Fire rate|Cadencia|Cadência|Cadence|Feuerrate|Cadenza|Szybkość|Atış hızı|Темп|Темп|Vuursnelheid|Laju tembak
+Range|Alcance|Alcance|Portée|Reichweite|Gittata|Zasięg|Menzil|Дальность|Дальність|Bereik|Jarak
+Armor|Blindaje|Colete|Gilet|Weste|Corazza|Kamizelka|Zırh|Броня|Броня|Vest|Rompi
+Helmet|Casco|Capacete|Casque|Helm|Elmetto|Hełm|Kask|Шлем|Шолом|Helm|Helm
+Defuse kit|Kit de desactivación|Kit de desarme|Kit de désamorçage|Entschärfer|Kit disinnesco|Zestaw saperski|İmha kiti|Набор сапёра|Набір сапера|Ontmantelset|Alat jinak
+Frag|Granada|Granada|Grenade|Splitter|Granata|Odłamkowy|El bombası|Осколочная|Осколкова|Scherf|Granat
+Flash|Cegadora|Atordoante|Flash|Blend|Accecante|Błyskowy|Flaş|Световая|Світлова|Flits|Kilat
+Smoke|Humo|Fumo|Fumigène|Rauch|Fumogena|Dymny|Sis|Дымовая|Димова|Rook|Asap
+Column number, then item number. B closes.|Número de columna y luego de artículo. B cierra.|Número da coluna e depois do artigo. B fecha.|Numéro de colonne, puis d'article. B ferme.|Spaltennummer, dann Artikelnummer. B schließt.|Numero colonna, poi numero articolo. B chiude.|Numer kolumny, potem przedmiotu. B zamyka.|Önce sütun, sonra eşya numarası. B kapatır.|Номер столбца, затем предмета. B закрывает.|Номер стовпця, потім предмета. B закриває.|Kolomnummer, dan artikelnummer. B sluit.|Nomor kolom, lalu nomor barang. B menutup.
+Buy weapons|Comprar armas|Comprar armas|Acheter des armes|Waffen kaufen|Compra armi|Kup broń|Silah satın al|Купить оружие|Купити зброю|Wapens kopen|Beli senjata
+You can only buy before the round starts|Solo puedes comprar antes de la ronda|Só podes comprar antes da ronda|Achat possible avant la manche seulement|Kaufen geht nur vor der Runde|Puoi comprare solo prima del round|Kupować można tylko przed rundą|Yalnızca raunt başlamadan satın alınır|Покупать можно только до раунда|Купувати можна лише до раунду|Kopen kan alleen voor de ronde|Hanya bisa beli sebelum ronde
+ARMOR|BLINDAJE|COLETE|GILET|WESTE|CORAZZA|KAMIZELKA|ZIRH|БРОНЯ|БРОНЯ|VEST|ROMPI
+NO ARMOR|SIN BLINDAJE|SEM COLETE|SANS GILET|KEINE WESTE|NO CORAZZA|BEZ KAMIZELKI|ZIRH YOK|БЕЗ БРОНИ|БЕЗ БРОНІ|GEEN VEST|TANPA ROMPI
+BUY TIME|COMPRA|COMPRA|ACHATS|KAUFZEIT|ACQUISTI|ZAKUPY|ALIŞVERİŞ|ЗАКУПКА|ЗАКУПІВЛЯ|KOOPTIJD|WAKTU BELI
+CHARGE|CARGA|CARGA|CHARGE|LADUNG|CARICA|ŁADUNEK|YÜK|ЗАРЯД|ЗАРЯД|LADING|MUATAN
+KIT|KIT|KIT|KIT|KIT|KIT|ZESTAW|KİT|НАБОР|НАБІР|SET|ALAT
+ROUND OVER|FIN DE RONDA|FIM DA RONDA|FIN DE MANCHE|RUNDE VORBEI|FINE ROUND|KONIEC RUNDY|RAUNT BİTTİ|КОНЕЦ РАУНДА|КІНЕЦЬ РАУНДУ|RONDE VOORBIJ|RONDE USAI
+Round|Ronda|Ronda|Manche|Runde|Round|Runda|Raunt|Раунд|Раунд|Ronde|Ronde
+FIRST TO|PRIMERO A|PRIMEIRO A|PREMIER À|ZUERST|PRIMO A|DO|İLK|ДО|ДО|EERST BIJ|PERTAMA KE
+ALIVE|VIVOS|VIVOS|EN VIE|AM LEBEN|VIVI|ŻYWI|HAYATTA|ЖИВЫ|ЖИВІ|IN LEVEN|HIDUP
+Go!|¡Ya!|Vai!|Go !|Los!|Via!|Start!|Başla!|Вперёд!|Вперед!|Start!|Mulai!
+Plant the charge at a marked site|Coloca la carga en una zona marcada|Coloca a carga numa zona marcada|Posez la charge sur un site marqué|Lege die Ladung an einem markierten Ort|Piazza la carica in un sito segnato|Podłóż ładunek w oznaczonym miejscu|Yükü işaretli bölgeye kur|Установите заряд на отмеченной точке|Встановіть заряд на позначеній точці|Plaats de lading op een gemarkeerde plek|Pasang muatan di lokasi bertanda
+Stop them from planting the charge|Impide que coloquen la carga|Impede que coloquem a carga|Empêchez-les de poser la charge|Verhindere die Ladung|Impedisci che piazzino la carica|Nie pozwól podłożyć ładunku|Yükü kurmalarını engelle|Не дайте установить заряд|Не дайте встановити заряд|Voorkom dat ze de lading plaatsen|Cegah mereka memasang muatan
+The charge is planted|La carga está colocada|A carga foi colocada|La charge est posée|Die Ladung ist gelegt|La carica è piazzata|Ładunek podłożony|Yük kuruldu|Заряд установлен|Заряд встановлено|De lading is geplaatst|Muatan terpasang
+Round drawn|Ronda empatada|Ronda empatada|Manche nulle|Runde unentschieden|Round pari|Runda nierozstrzygnięta|Raunt berabere|Ничья в раунде|Нічия в раунді|Ronde gelijk|Ronde seri
+Stillwater win the round|Stillwater gana la ronda|Stillwater vence a ronda|Stillwater gagne la manche|Stillwater gewinnt die Runde|Stillwater vince il round|Stillwater wygrywa rundę|Raundu Stillwater kazandı|Раунд за Stillwater|Раунд за Stillwater|Stillwater wint de ronde|Stillwater menang ronde
+Ferrymen win the round|Ferrymen gana la ronda|Ferrymen vence a ronda|Ferrymen gagne la manche|Ferrymen gewinnt die Runde|Ferrymen vince il round|Ferrymen wygrywa rundę|Raundu Ferrymen kazandı|Раунд за Ferrymen|Раунд за Ferrymen|Ferrymen wint de ronde|Ferrymen menang ronde
+You|Tú|Tu|Vous|Du|Tu|Ty|Sen|Вы|Ви|Jij|Kamu
+HEAD|CABEZA|CABEÇA|TÊTE|KOPF|TESTA|GŁOWA|KAFA|ГОЛОВА|ГОЛОВА|HOOFD|KEPALA
+Blast|Explosión|Explosão|Explosion|Explosion|Esplosione|Wybuch|Patlama|Взрыв|Вибух|Explosie|Ledakan
+Watching|Observando a|A observar|Vous suivez|Du siehst|Stai guardando|Oglądasz|İzleniyor|Наблюдение|Спостереження|Je kijkt naar|Menonton
+Defusing|Desactivando|A desarmar|Désamorçage|Entschärfen|Disinnesco|Rozbrajanie|İmha ediliyor|Обезвреживание|Знешкодження|Ontmantelen|Menjinakkan
+Planting|Colocando|A colocar|Pose en cours|Ladung wird gelegt|Piazzamento|Podkładanie|Kuruluyor|Установка|Встановлення|Plaatsen|Memasang
+Hold F to defuse|Mantén F para desactivar|Mantém F para desarmar|Maintenez F pour désamorcer|F halten zum Entschärfen|Tieni F per disinnescare|Przytrzymaj F, by rozbroić|İmha için F'yi basılı tut|Удерживайте F, чтобы обезвредить|Утримуйте F, щоб знешкодити|Houd F vast om te ontmantelen|Tahan F untuk menjinakkan
+Hold F to plant the charge|Mantén F para colocar la carga|Mantém F para colocar a carga|Maintenez F pour poser la charge|F halten, um die Ladung zu legen|Tieni F per piazzare la carica|Przytrzymaj F, by podłożyć ładunek|Yükü kurmak için F'yi basılı tut|Удерживайте F, чтобы установить заряд|Утримуйте F, щоб встановити заряд|Houd F vast om te plaatsen|Tahan F untuk memasang muatan
+PLAYER|JUGADOR|JOGADOR|JOUEUR|SPIELER|GIOCATORE|GRACZ|OYUNCU|ИГРОК|ГРАВЕЦЬ|SPELER|PEMAIN
+KILLS|BAJAS|ABATES|ÉLIM.|KILLS|UCCISIONI|ZABÓJSTWA|LEŞ|УБИЙСТВА|ВБИВСТВА|KILLS|BUNUH
+DEATHS|MUERTES|MORTES|MORTS|TODE|MORTI|ŚMIERCI|ÖLÜM|СМЕРТИ|СМЕРТІ|DOOD|MATI
+ASSISTS|ASISTENCIAS|ASSIST.|ASSIST.|VORLAGEN|ASSIST|ASYSTY|ASİST|ПОМОЩЬ|ДОПОМОГА|ASSISTS|BANTUAN
+MONEY|DINERO|DINHEIRO|ARGENT|GELD|SOLDI|PIENIĄDZE|PARA|ДЕНЬГИ|ГРОШІ|GELD|UANG
+Draw|Empate|Empate|Égalité|Unentschieden|Pareggio|Remis|Berabere|Ничья|Нічия|Gelijkspel|Seri
+VICTORY|VICTORIA|VITÓRIA|VICTOIRE|SIEG|VITTORIA|ZWYCIĘSTWO|ZAFER|ПОБЕДА|ПЕРЕМОГА|OVERWINNING|MENANG
+DEFEAT|DERROTA|DERROTA|DÉFAITE|NIEDERLAGE|SCONFITTA|PORAŻKA|YENİLGİ|ПОРАЖЕНИЕ|ПОРАЗКА|NEDERLAAG|KALAH
+Kills|Bajas|Abates|Éliminations|Kills|Uccisioni|Zabójstwa|Leş|Убийства|Вбивства|Kills|Bunuh
+Deaths|Muertes|Mortes|Morts|Tode|Morti|Śmierci|Ölüm|Смерти|Смерті|Doden|Mati
+Assists|Asistencias|Assistências|Assistances|Vorlagen|Assist|Asysty|Asist|Помощь|Допомога|Assists|Bantuan
+Headshots|Tiros a la cabeza|Tiros na cabeça|Tirs à la tête|Kopfschüsse|Colpi alla testa|Strzały w głowę|Kafadan vuruş|В голову|У голову|Hoofdschoten|Tembakan kepala
+Multiplayer|Multijugador|Multijogador|Multijoueur|Mehrspieler|Multigiocatore|Gra wieloosobowa|Çok oyunculu|Сетевая игра|Гра по мережі|Multiplayer|Multipemain
+Your name|Tu nombre|O teu nome|Votre nom|Dein Name|Il tuo nome|Twoje imię|Adın|Ваше имя|Ваше ім'я|Jouw naam|Namamu
+Host a game|Crear partida|Criar partida|Héberger|Spiel hosten|Ospita partita|Utwórz grę|Oyun kur|Создать игру|Створити гру|Spel hosten|Buat permainan
+Games on this network|Partidas en esta red|Partidas nesta rede|Parties sur ce réseau|Spiele in diesem Netzwerk|Partite su questa rete|Gry w tej sieci|Bu ağdaki oyunlar|Игры в этой сети|Ігри в цій мережі|Spellen op dit netwerk|Permainan di jaringan ini
+None found yet|Ninguna por ahora|Nenhuma por agora|Aucune pour l'instant|Noch keine gefunden|Ancora nessuna|Nic nie znaleziono|Henüz bulunamadı|Пока не найдено|Поки не знайдено|Nog niets gevonden|Belum ditemukan
+Address|Dirección|Endereço|Adresse|Adresse|Indirizzo|Adres|Adres|Адрес|Адреса|Adres|Alamat
+Join|Unirse|Entrar|Rejoindre|Beitreten|Unisciti|Dołącz|Katıl|Войти|Приєднатися|Meedoen|Gabung
+That address does not look right|Esa dirección no parece correcta|Esse endereço não parece correto|Cette adresse semble incorrecte|Diese Adresse stimmt nicht|Indirizzo non valido|Ten adres jest nieprawidłowy|Bu adres doğru görünmüyor|Похоже, адрес неверный|Схоже, адреса неправильна|Dat adres klopt niet|Alamat itu tampaknya salah
+Connecting|Conectando|A ligar|Connexion|Verbinden|Connessione|Łączenie|Bağlanıyor|Подключение|Підключення|Verbinden|Menghubungkan
+The connection was lost|Se perdió la conexión|A ligação perdeu-se|Connexion perdue|Verbindung verloren|Connessione persa|Utracono połączenie|Bağlantı koptu|Соединение потеряно|З'єднання втрачено|Verbinding verbroken|Koneksi terputus
+That game is full|Esa partida está llena|Essa partida está cheia|Cette partie est pleine|Dieses Spiel ist voll|La partita è piena|Ta gra jest pełna|Bu oyun dolu|Игра заполнена|Гра заповнена|Dat spel is vol|Permainan itu penuh
+That game uses another version|Esa partida usa otra versión|Essa partida usa outra versão|Cette partie utilise une autre version|Dieses Spiel nutzt eine andere Version|La partita usa un'altra versione|Ta gra ma inną wersję|Bu oyun başka sürüm kullanıyor|У этой игры другая версия|У цієї гри інша версія|Dat spel gebruikt een andere versie|Permainan itu memakai versi lain
+The host removed you|El anfitrión te expulsó|O anfitrião removeu-te|L'hôte vous a exclu|Der Host hat dich entfernt|L'host ti ha rimosso|Gospodarz cię usunął|Kurucu seni çıkardı|Хост исключил вас|Хост вилучив вас|De host heeft je verwijderd|Host mengeluarkanmu
+Could not open the game to others|No se pudo abrir la partida a otros|Não foi possível abrir a partida a outros|Impossible d'ouvrir la partie aux autres|Spiel konnte nicht geöffnet werden|Impossibile aprire la partita ad altri|Nie można otworzyć gry dla innych|Oyun başkalarına açılamadı|Не удалось открыть игру для других|Не вдалося відкрити гру для інших|Kon het spel niet openstellen|Tidak bisa membuka permainan untuk orang lain
+Players|Jugadores|Jogadores|Joueurs|Spieler|Giocatori|Gracze|Oyuncular|Игроки|Гравці|Spelers|Pemain
+Muted|Silenciado|Silenciado|Muet|Stumm|Silenziato|Wyciszony|Susturuldu|Заглушён|Заглушено|Gedempt|Dibisukan
+Heard|Audible|Audível|Audible|Hörbar|Udibile|Słyszalny|Duyuluyor|Слышен|Чутно|Hoorbaar|Terdengar
+Remove|Expulsar|Remover|Exclure|Entfernen|Rimuovi|Usuń|Çıkar|Исключить|Вилучити|Verwijderen|Keluarkan
+Report|Denunciar|Denunciar|Signaler|Melden|Segnala|Zgłoś|Bildir|Пожаловаться|Поскаржитися|Melden|Laporkan
+The host was told|Se avisó al anfitrión|O anfitrião foi avisado|L'hôte a été prévenu|Der Host wurde informiert|L'host è stato avvisato|Gospodarz został powiadomiony|Kurucuya bildirildi|Хост уведомлён|Хоста сповіщено|De host is ingelicht|Host sudah diberi tahu
+You can only change weapons right after you spawn|Solo puedes cambiar de arma justo al aparecer|Só podes trocar de arma logo ao aparecer|Changement d'arme possible juste après l'apparition|Waffenwechsel nur direkt nach dem Einstieg|Puoi cambiare arma solo appena rientri|Broń można zmienić tylko tuż po odrodzeniu|Silah yalnızca doğduktan hemen sonra değişir|Сменить оружие можно только сразу после появления|Змінити зброю можна лише одразу після появи|Wapens wisselen kan alleen net na je start|Senjata hanya bisa diganti tepat setelah muncul
+Half-time. The teams trade ends.|Descanso. Los equipos cambian de lado.|Intervalo. As equipas trocam de lado.|Mi-temps. Les équipes changent de côté.|Halbzeit. Die Teams tauschen die Seiten.|Metà partita. Le squadre cambiano lato.|Połowa meczu. Drużyny zamieniają się stronami.|Devre arası. Takımlar taraf değiştiriyor.|Половина матча. Команды меняются сторонами.|Половина матчу. Команди міняються сторонами.|Rust. De teams wisselen van kant.|Paruh waktu. Tim bertukar sisi.

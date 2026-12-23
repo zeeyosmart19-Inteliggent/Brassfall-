@@ -1,23 +1,22 @@
 # Progress
 
-Only things that were run and checked are marked working.
+Only things that were run and checked are marked done. See BLOCKED.md for what cannot be finished here.
 
-## Phase 0: Foundation
-- [x] Compiles with zero errors on built-in packages. Five registry packages are blocked, see BLOCKED.md
-- [x] EditMode 24/24 and PlayMode 6/6 pass
-- [x] 4K capture saved and opened (captures/phase01)
-- [ ] macOS build launches
+## Working now
+- [x] Mac build launches and plays: menu, settings, 12 languages, buy menu, HUD, scoreboard
+- [x] Movement, shooting, grenades, reloads, penetration, armour. EditMode 75/75, PlayMode 8/8
+- [x] Six guns with first-person hands, two 4K soldiers
+- [x] Bots at four levels, none stuck in the balance runs
+- [x] Online play over a local network. The host decides everything and a cheating guest gains nothing
+- [x] Three modes: Last Unit, Crossfire, Breach Charge. Teams trade ends at half-time
+- [x] One finished map: Drydock Nine
 
-## Phase 1: Render setup
-- [x] Four presets created: Performance, High, Cinematic, Photo
-- [ ] Exposure. The first capture was far too dark and orange, with no sky light in the shadows
-- [ ] Frame time on High measured in a real build
+## Balance (docs/balance.sh, Regular bots, equal money)
+- Breach Charge: attackers win about 54% over the last three runs (879 rounds). Single runs swing from 47 to 61%. Map ends 45 to 55%
+- Last Unit: the east end still wins about 60% of rounds. Trading ends at half-time evens it out between the teams (46 to 54% per run). The map itself is not yet inside the guide's 45 to 55%
 
-## Phases 2 and 3: Movement and gunplay (simulation only)
-- [x] Speeds, jump height, stairs, slopes, ceilings, repeatable results, 10-minute random run
-- [x] Fire rate at 30/60/120 Hz, reloads, drop, penetration, ricochet, armour, no memory allocation
-- [ ] Not yet playable: no scene uses the player or weapons, and feel has not been tested by hand
-
-## Phase 4: Varrow P12
-- [x] Modelled, baked to two 4K texture sets, exported with separate moving parts (37,044 triangles)
-- [ ] Hands, sleeves, animations. Triangle count is below the 60,000 target
+## Open
+- [ ] Look scores below 4, see LOOK_SCORES.md
+- [ ] Killcam, key rebinding, gamepad-only check, 40 m readability check, other lighting setups
+- [ ] A person has not yet judged feel, sound or readability
+- [ ] 42 of 48 guns, 11 of 12 maps, 11 of 14 modes, factions, progression, release build

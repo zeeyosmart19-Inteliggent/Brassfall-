@@ -1,0 +1,36 @@
+00:00.452  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/corvane_ar1.blend"
+SKIN Glove_L verts=128126 grid=(np.int64(279), np.int64(289), np.int64(198)) 32s
+DRESS Glove_L pressed=2836/128126 33s
+<string>:24: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+SLEEVE Sleeve_L 122s
+JOINTS L {'index': [(-0.015, 0.294, -0.028), (0.016, 0.326, -0.026), (0.033, 0.335, -0.007), (0.029, 0.324, 0.009)], 'middle': [(0.001, 0.282, -0.036), (0.037, 0.306, -0.011), (0.057, 0.317, 0.009), (0.07, 0.323, 0.025)], 'ring': [(0.011, 0.264, -0.039), (0.034, 0.268, 0.0), (0.023, 0.252, 0.022), (0.016, 0.24, 0.038)], 'little': [(0.018, 0.243, -0.04), (0.026, 0.236, -0.006), (0.023, 0.227, 0.014), (0.02, 0.219, 0.031)], 'thumb': [(-0.056, 0.236, -0.017), (-0.036, 0.262, -0.006), (-0.034, 0.292, 0.012), (-0.03, 0.318, 0.02)]}
+Info: Saved as "CorvaneAR1_ArmL.blend"
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove base 160s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove metal 176s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove rough 202s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove normal 249s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove ao 282s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve base 332s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve metal 344s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve rough 358s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve normal 385s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve ao 412s
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/export/CorvaneAR1/CorvaneAR1_ArmL.fbx'
+(bpy.data.armatures['ArmRig'], 'POSE')
+(bpy.data.armatures['ArmRig'], 'POSE')
+export finished in 0.2115 sec.
+ARMS_OK L TRIS [41998, 81664] 420s
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

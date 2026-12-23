@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Brassfall.Sim
 {
     [Flags]
-    public enum Buttons : ushort { None = 0, Jump = 1, Crouch = 2, Prone = 4, Sprint = 8, Walk = 16, LeanLeft = 32, LeanRight = 64, Fire = 128, Aim = 256, Reload = 512, Use = 1024 }
+    public enum Buttons : ushort { None = 0, Jump = 1, Crouch = 2, Prone = 4, Sprint = 8, Walk = 16, LeanLeft = 32, LeanRight = 64, Fire = 128, Aim = 256, Reload = 512, Use = 1024, Swap = 2048, Frag = 4096, Flash = 8192, Smoke = 16384 }
 
     public enum Stance : byte { Stand, Crouch, Prone }
 
@@ -15,6 +15,8 @@ namespace Brassfall.Sim
         public Vector2 Move;
         public float Yaw, Pitch;
         public Buttons Buttons;
+        /// <summary>Speed factor of the held weapon. Filled in by the simulation, never trusted from a client. 0 means none.</summary>
+        public float Slow;
         public readonly bool Has(Buttons b) => (Buttons & b) != 0;
     }
 

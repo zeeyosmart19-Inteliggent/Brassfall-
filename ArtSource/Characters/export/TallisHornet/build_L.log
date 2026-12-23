@@ -1,0 +1,36 @@
+00:00.467  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/tallis_hornet.blend"
+SKIN Glove_L verts=128478 grid=(np.int64(278), np.int64(270), np.int64(201)) 24s
+DRESS Glove_L pressed=2029/128478 26s
+<string>:24: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+SLEEVE Sleeve_L 171s
+JOINTS L {'index': [(-0.015, 0.209, -0.028), (0.016, 0.241, -0.027), (0.028, 0.243, -0.003), (0.027, 0.234, 0.015)], 'middle': [(0.001, 0.197, -0.036), (0.038, 0.223, -0.014), (0.048, 0.222, 0.015), (0.037, 0.207, 0.025)], 'ring': [(0.011, 0.179, -0.039), (0.037, 0.187, -0.003), (0.028, 0.171, 0.019), (0.019, 0.159, 0.034)], 'little': [(0.018, 0.158, -0.04), (0.046, 0.172, -0.022), (0.055, 0.172, -0.002), (0.063, 0.172, 0.015)], 'thumb': [(-0.056, 0.151, -0.017), (-0.036, 0.177, -0.006), (-0.034, 0.207, 0.012), (-0.03, 0.233, 0.02)]}
+Info: Saved as "TallisHornet_ArmL.blend"
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove base 263s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove metal 306s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove rough 359s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove normal 453s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove ao 478s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve base 545s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve metal 567s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve rough 591s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve normal 623s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve ao 641s
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/export/TallisHornet/TallisHornet_ArmL.fbx'
+(bpy.data.armatures['ArmRig'], 'POSE')
+(bpy.data.armatures['ArmRig'], 'POSE')
+export finished in 0.2202 sec.
+ARMS_OK L TRIS [42000, 81664] 649s
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

@@ -1,0 +1,37 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Brassfall.Sim
+{
+    public enum WeaponClass : byte { Pistol, Smg, Shotgun, Rifle, Sniper, MachineGun }
+
+    /// <summary>One gun as the shop, the bots and the shooting code see it.</summary>
+    public sealed class WeaponInfo
+    {
+        public string Name; public WeaponClass Class; public int Price, Reserve; public WeaponStats Stats;
+        /// <summary>Distance in metres where bots like to fight, and how fast you run while holding it.</summary>
+        public float IdealRange = 18f, MoveScale = 1f, SwapTime = 0.6f, AimTime = 0.22f, Zoom = 1.25f;
+        public string Id => Stats.Id;
+        public bool Sidearm => Class == WeaponClass.Pistol;
+        /// <summary>Money for a kill. Riskier short-range guns pay more.</summary>
+        public int Reward => Class switch { WeaponClass.Shotgun => 550, WeaponClass.Smg => 450, WeaponClass.Sniper => 150, WeaponClass.MachineGun => 250, _ => 300 };
+    }
+
+    public static class WeaponCatalog
+    {
+        public const string DefaultSidearm = "tallis_t4";
+        static Vector2 V(float x, float y) => new(x, y);
+        public static readonly WeaponInfo[] All =
+        {
+            new() { Name = "Tallis T4", Class = WeaponClass.Pistol, Price = 0, Reserve = 48, IdealRange = 12, SwapTime = 0.4f, AimTime = 0.15f, Stats = new WeaponStats { Id = "tallis_t4", Mode = FireMode.Semi, Damage = 29, HeadMultiplier = 3.1f, RoundsPerMinute = 420, Magazine = 16, MuzzleVelocity = 370, Drag = 0.0022f, Penetration = 7, ArmorPierce = 0.5f, SpreadHip = 1.3f, SpreadAim = 0.35f, SpreadPerShot = 0.55f, SpreadMax = 2.6f, ReloadPartial = 1.6f, ReloadEmpty = 2.0f, RecoilPattern = new[] { V(0.1f, 1.0f), V(-0.15f, 1.1f), V(0.2f, 1.1f) } } },
+            new() { Name = "Tallis Hornet", Class = WeaponClass.Smg, Price = 1450, Reserve = 120, IdealRange = 10, MoveScale = 0.98f, AimTime = 0.18f, Stats = new WeaponStats { Id = "tallis_hornet", Mode = FireMode.Auto, Damage = 23, HeadMultiplier = 2.6f, RoundsPerMinute = 880, Magazine = 30, MuzzleVelocity = 400, Drag = 0.0021f, Penetration = 7, ArmorPierce = 0.52f, SpreadHip = 1.9f, SpreadAim = 0.55f, SpreadPerShot = 0.14f, SpreadMax = 2.2f, ReloadPartial = 1.9f, ReloadEmpty = 2.4f, RecoilPattern = new[] { V(0, 0.5f), V(0.05f, 0.55f), V(0.1f, 0.6f), V(0.2f, 0.55f), V(0.25f, 0.45f), V(-0.1f, 0.4f), V(-0.35f, 0.35f), V(-0.4f, 0.3f), V(-0.1f, 0.3f), V(0.35f, 0.3f), V(0.4f, 0.28f) } } },
+            new() { Name = "Varrow P12", Class = WeaponClass.Shotgun, Price = 1300, Reserve = 28, IdealRange = 6, MoveScale = 0.96f, Zoom = 1.1f, Stats = new WeaponStats { Id = "varrow_p12", Mode = FireMode.Pump, Damage = 12f, Pellets = 9, RoundsPerMinute = 70f, Magazine = 7, ShellByShell = true, ShellTime = 0.55f, MuzzleVelocity = 400f, Drag = 0.004f, Penetration = 5f, ArmorPierce = 0.35f, SpreadHip = 2.4f, SpreadAim = 1.7f, SpreadPerShot = 0f, HeadMultiplier = 1.5f, RecoilPattern = new[] { V(0.4f, 3.2f), V(-0.5f, 3.4f) } } },
+            new() { Name = "Corvane AR1", Class = WeaponClass.Rifle, Price = 2900, Reserve = 90, IdealRange = 22, MoveScale = 0.94f, Zoom = 1.35f, Stats = new WeaponStats { Id = "corvane_ar1", Mode = FireMode.Auto, Damage = 33, HeadMultiplier = 3.2f, RoundsPerMinute = 690, Magazine = 30, MuzzleVelocity = 860, Drag = 0.0008f, Penetration = 20, ArmorPierce = 0.72f, SpreadHip = 2.3f, SpreadAim = 0.09f, SpreadPerShot = 0.18f, SpreadMax = 2.6f, ReloadPartial = 2.1f, ReloadEmpty = 2.7f, RecoilPattern = new[] { V(0, 0.75f), V(0.03f, 0.85f), V(-0.05f, 0.95f), V(-0.12f, 0.95f), V(-0.2f, 0.8f), V(-0.1f, 0.6f), V(0.2f, 0.5f), V(0.4f, 0.4f), V(0.45f, 0.35f), V(0.3f, 0.3f), V(-0.1f, 0.3f), V(-0.45f, 0.28f), V(-0.5f, 0.25f) } } },
+            new() { Name = "Ostrand Horizon", Class = WeaponClass.Sniper, Price = 4600, Reserve = 25, IdealRange = 38, MoveScale = 0.86f, SwapTime = 0.9f, AimTime = 0.34f, Zoom = 4f, Stats = new WeaponStats { Id = "ostrand_horizon", Mode = FireMode.Bolt, Damage = 112, HeadMultiplier = 2.5f, LimbMultiplier = 0.75f, RoundsPerMinute = 42, Magazine = 5, MuzzleVelocity = 920, Drag = 0.0005f, Penetration = 34, ArmorPierce = 0.95f, SpreadHip = 5.5f, SpreadAim = 0.02f, SpreadPerShot = 0.4f, ReloadPartial = 3.0f, ReloadEmpty = 3.6f, RecoilPattern = new[] { V(0.3f, 3.6f) } } },
+            new() { Name = "Varrow Anvil", Class = WeaponClass.MachineGun, Price = 4900, Reserve = 200, IdealRange = 20, MoveScale = 0.82f, SwapTime = 1.1f, AimTime = 0.38f, Zoom = 1.3f, Stats = new WeaponStats { Id = "varrow_anvil", Mode = FireMode.Auto, Damage = 31, HeadMultiplier = 2.6f, RoundsPerMinute = 720, Magazine = 100, MuzzleVelocity = 830, Drag = 0.0008f, Penetration = 22, ArmorPierce = 0.74f, SpreadHip = 3.2f, SpreadAim = 0.3f, SpreadPerShot = 0.12f, SpreadMax = 2.6f, ReloadPartial = 5.2f, ReloadEmpty = 6.0f, RecoilPattern = new[] { V(0, 0.9f), V(0.1f, 0.8f), V(0.2f, 0.7f), V(-0.2f, 0.6f), V(-0.35f, 0.5f), V(0.1f, 0.45f), V(0.35f, 0.4f) } } },
+        };
+        static readonly Dictionary<string, WeaponInfo> byId = Index();
+        static Dictionary<string, WeaponInfo> Index() { var d = new Dictionary<string, WeaponInfo>(); foreach (var w in All) d[w.Id] = w; return d; }
+        public static WeaponInfo Get(string id) => id != null && byId.TryGetValue(id, out var w) ? w : null;
+    }
+}

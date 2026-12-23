@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Brassfall.AI;
+using Brassfall.Characters;
+using Brassfall.Core;
+using Brassfall.Sim;
+using Brassfall.Weapons;
+using Brassfall.World;
+using UnityEngine;
+
+namespace Brassfall.Modes
+{
+    /// <summary>Runs one match on the loaded map: spawns fighters, advances everyone at the fixed tick and applies the rules.</summary>
+    public sealed class Match : MonoBehaviour, IBotWorld
+    {
+        public MatchConfig Config = new(); public BotLevel Level = BotLevel.Regular; public int PerTeam = 8, Seed = 1, PlayerTeam;
+        public MatchRules Rules { get; private set; }
+        public readonly List<Fighter> All = new(); public readonly List<BotBrain> Bots = new();
+        public ThrowableSystem Grenades { get; private set; } public BulletSystem Bullets { get; private set; } public CombatEffects Effects;
+        public LocalPlayer Player; public Fighter Me { get; private set; }
+        public float Now { get; private set; }
+        public Vector3 Charge { get; private set; } public bool ChargeLoose { get; private set; }
+        /// <summary>Milliseconds the bots needed in the last tick.</summary>
+        public double BotMs { get; private set; }
+        public event Action<Fighter, Fighter, WeaponInfo, bool> Killed; public event Action<Fighter> Spawned; public event Action<ThrowableSystem.Flying> Thrown, Burst; public event Action<Fighter, Vector3, float> FriendCalled;
+        /// <summary>Anything audible: place, how far it carries, who made it, what it is.</summary>
+        public event Action<Vector3, float, int, string> Noise; public event Action<Fighter, HitInfo, float> Hurt;
+        // Playing with others
+        /// <summary>This is a copy of a match that runs on another computer.</summary>
+        public bool Replica;
+        /// <summary>For balance tests: the teams start at each other's end.</summary>
+        [NonSerialized] public bool Flip; public int MySeat = -1; public uint TickNow { get; private set; } public readonly bool[] Human = new bool[32];
+        /// <summary>Fills in the waiting inputs of a remote player and returns how many. LagOf tells how many ticks behind that player sees the others.</summary>
+        public Func<Fighter, PlayerInput[], int> Drive; public Func<int, int> LagOf; public Action<float> Mirror; public event Action Ticked; public event Action<int, int> Ordered;
+        readonly PlayerInput[] drive = new PlayerInput[4]; const int Kept = 32; readonly (PlayerState s, float pitch)[,] past = new (PlayerState, float)[32, Kept];
+        IReadOnlyList<Fighter> IBotWorld.Fighters => All; public IReadOnlyList<ObjectiveZone> Zones => zones; public IReadOnlyList<ObjectiveZone> Sites => sites;
+        ObjectiveZone[] zones = Array.Empty<ObjectiveZone>(), sites = Array.Empty<ObjectiveZone>(); SpawnPoint[] spawns; ICollisionWorld collision; readonly MoveConfig move = new(); System.Random rng; float accumulator; readonly float[] stepped = new float[32]; readonly bool[] throwHeld = new bool[32]; readonly List<(float at, int team, int enemy, Vector3 where, int speaker)> calls = new(); readonly Vector3[] centre = new Vector3[2]; readonly System.Diagnostics.Stopwatch watch = new();
+        static readonly string[] names = { "Osk", "Brannel", "Tove", "Kesh", "Marrow", "Ilsa", "Dunmore", "Vig", "Pell", "Corrin", "Hask", "Yara", "Stent", "Quill", "Rook", "Odda" };
+        public static float FixedStep => GameInfo.TickDelta;
+        public bool Running { get; private set; }
+        /// <summary>0 to 1 between two ticks, for smooth drawing.</summary>
+        public float Blend => accumulator / GameInfo.TickDelta;
+
+        public void Begin()
+        {
+            rng = new System.Random(Seed); collision = new PhysicsCollisionWorld(1); zones = FindObjectsByType<ObjectiveZone>().OrderBy(z => z.Label).ToArray(); sites = zones.Length > 2 ? new[] { zones[0], zones[^1] } : zones; spawns = FindObjectsByType<SpawnPoint>().OrderBy(s => s.name, StringComparer.Ordinal).ToArray();
+            for (int t = 0; t < 2; t++) { var own = spawns.Where(s => s.Team == t && !s.Forward).ToArray(); centre[t] = own.Length > 0 ? own.Aggregate(Vector3.zero, (a, s) => a + s.transform.position) / own.Length : new Vector3(t == 0 ? -20 : 20, 0, 0); }
+            var teams = Enumerable.Range(0, PerTeam * 2).Select(i => i < PerTeam ? 0 : 1).ToArray(); Rules = new MatchRules(Config, teams); Grenades = new ThrowableSystem(1) { Burst = OnBurst, Bounced = (p, v) => MakeNoise(p, 9f, -1, "bounce") };
+            Bullets = new BulletSystem(512, 1 | 1 << Fighter.BodyLayer) { SurfaceOf = Surface.Of, OnImpact = OnImpact, Rewind = Rewind, Ignore = (owner, c) => c.TryGetComponent(out Hitbox h) && (h.OwnerId == owner || TeamOf(h.OwnerId) == TeamOf(owner)) };
+            Physics.IgnoreLayerCollision(Fighter.BodyLayer, 0, true);
+            int mine = Player != null ? MySeat >= 0 ? MySeat : PlayerTeam * PerTeam : -1;
+            for (int i = 0; i < teams.Length; i++)
+            {
+                bool local = i == mine; var g = local ? Player.gameObject : new GameObject("Fighter"); if (!local) g.transform.SetParent(transform, false); var f = g.GetComponent<Fighter>(); if (f == null) f = g.AddComponent<Fighter>(); f.Setup(i, teams[i], local ? "You" : names[i % names.Length], local); f.TeamOf = TeamOf; f.Shooter.Bullets = Bullets; f.Shooter.Shared = true;
+                f.Shooter.Fired += () => MakeNoise(f.Eye, 65f, f.Id, "shot"); f.Died += OnDied; f.Hurt += (a, b, c) => Hurt?.Invoke(a, b, c); All.Add(f);
+                if (local) { Me = f; Player.Ticked += (input, dt) => { if (Running) AfterStep(f, input, dt); }; } else if (!Replica) Bots.Add(new BotBrain(f, this, Level, Seed * 1000 + i));
+            }
+            Rules.RoundBegan += StartRound; Rules.RoundLive += GoLive; Rules.Respawn += id => { Shop(id); SpawnOne(All[id]); }; Rules.ChargePlanted += () => { ChargeLoose = false; }; Rules.RoundEnded += (_, how) => { if (how == RoundEnd.ChargeBlown) { if (!Replica) Explode(Charge + Vector3.up * 0.3f, -1, 16f, 260f); Burst?.Invoke(new ThrowableSystem.Flying { Kind = Throwable.Frag, Position = Charge, Owner = -1 }); } };
+            Running = true; Rules.Begin();
+        }
+
+        public int TeamOf(int id) => id >= 0 && id < Rules.Cards.Length ? Rules.Cards[id].Team : -1;
+        public Vector3 SpawnCentre(int team) => centre[End(team)];
+        /// <summary>Which end of the map a team starts at now. Ends trade at half-time.</summary>
+        public int End(int team) => Flip != Rules.Swapped ? 1 - team : team;
+        public bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, 1, QueryTriggerInteraction.Ignore) && !Grenades.Smoked(a, b);
+        void Shop(int id) { if (Me == null || id != Me.Id) BotShopper.Shop(Rules, id, rng); }
+
+        void StartRound()
+        {
+            Grenades.Clear(); calls.Clear(); ChargeLoose = false; if (Player != null) Player.Locked = Config.Rounds; if (Replica) return; int lane = rng.Next(1000);
+            for (int i = 0; i < Bots.Count; i++) Bots[i].Lane = lane * 97 + Bots[i].Me.Id;
+            foreach (var f in All) { Shop(f.Id); SpawnOne(f); }
+            if (Config.Mode == GameMode.BreachCharge) { var a = All.Where(f => f.Team == Rules.Attackers).ToArray(); Rules.Carrier = a[rng.Next(a.Length)].Id; }
+        }
+        /// <summary>Equipment is handed over when buying ends, so changing your mind is free.</summary>
+        void GoLive() { foreach (var f in All) if (Config.Rounds && (!Replica || f == Me)) Arm(f); if (Player != null) Player.Locked = false; }
+        public void Arm(Fighter f) { var c = Rules.Cards[f.Id]; f.Shooter.Equip(c.Primary, c.Sidearm); f.Armor = c.Armor; f.Helmet = c.Helmet; }
+
+        void SpawnOne(Fighter f)
+        {
+            bool ahead = Config.Mode == GameMode.BreachCharge && f.Team != Rules.Attackers; int end = End(f.Team); var own = spawns.Where(s => s.Team == end && s.Forward == ahead).ToArray(); if (own.Length == 0) own = spawns.Where(s => s.Team == end).ToArray(); var at = own.Length > 0 ? own[f.Id % own.Length].transform : transform;
+            if (!Config.Rounds && Now > 1f)
+            {   // Respawn on whichever of your points no enemy is near.
+                at = own.OrderByDescending(s => Mathf.Min(35f, All.Where(e => e.Alive && e.Team != f.Team).Select(e => Vector3.Distance(e.State.Position, s.transform.position)).DefaultIfEmpty(99f).Min()) + rng.Next(6)).First().transform;
+            }
+            f.Spawn(at.position, at.eulerAngles.y, move); Arm(f); Bots.Find(b => b.Me == f)?.Reset(); Spawned?.Invoke(f);
+        }
+
+        void Update()
+        {
+            if (!Running) return;
+            accumulator = Mathf.Min(accumulator + Time.deltaTime, 0.1f); while (accumulator >= FixedStep) { accumulator -= FixedStep; Step(FixedStep); }
+        }
+
+        /// <summary>One tick of the whole match.</summary>
+        public void Step(float dt)
+        {
+            Now += dt; TickNow++; Physics.SyncTransforms(); watch.Restart();
+            if (Replica) { if (Me != null && Rules.Phase == MatchPhase.Live) Rules.Cards[Me.Id].Fresh += dt; Mirror?.Invoke(dt); foreach (var f in All) if (f.Alive && f != Me) Sounds(f, dt); Physics.SyncTransforms(); Bullets.Step(dt); Grenades.Step(dt); return; }
+            for (int i = calls.Count - 1; i >= 0; i--) if (calls[i].at <= Now) { foreach (var b in Bots) if (b.Me.Team == calls[i].team && b.Me.Alive && b.Me.Id != calls[i].speaker) b.Senses.Told(calls[i].enemy, calls[i].where); calls.RemoveAt(i); }
+            think.Clear(); foreach (var b in Bots) think.Add(b.Me.Alive ? b.Think(dt) : default); BotMs = watch.Elapsed.TotalMilliseconds;
+            for (int i = 0; i < Bots.Count; i++) { var f = Bots[i].Me; if (!f.Alive) continue; f.Step(think[i], dt, move, collision); AfterStep(f, think[i], dt); }
+            if (Drive != null) foreach (var f in All)
+            {
+                if (!Human[f.Id]) continue; int n = Drive(f, drive); Bullets.Lag = LagOf != null ? LagOf(f.Id) : 0;
+                for (int k = 0; k < n && f.Alive; k++) { var i = drive[k]; if (Rules.Phase == MatchPhase.Finished || Config.Rounds && Rules.Phase == MatchPhase.Buying) { i.Move = Vector2.zero; i.Buttons = 0; } f.Step(i, dt, move, collision); AfterStep(f, i, dt); } Bullets.Lag = 0;
+            }
+            foreach (var f in All) past[f.Id, TickNow % Kept] = (f.State, f.Input.Pitch);
+            Physics.SyncTransforms(); Bullets.Step(dt); Grenades.Step(dt); Rules.Step(dt); Ticked?.Invoke();
+        }
+
+        void Rewind(int lag)
+        {
+            foreach (var f in All) { if (!f.Alive) continue; if (lag == 0) f.ZonesAt(f.State, f.Input.Pitch); else { var (s, pitch) = past[f.Id, (TickNow - (uint)Mathf.Min(lag, (int)Mathf.Min(TickNow, Kept - 1))) % Kept]; if (s.Height > 0f && (s.Position - f.State.Position).sqrMagnitude < 25f) f.ZonesAt(s, pitch); } } Physics.SyncTransforms();
+        }
+
+        /// <summary>Gives a seat to a person, or back to a bot when the name is null. The fighter carries on where it stands.</summary>
+        public void Seat(int id, string name)
+        {
+            var f = All[id]; Bots.RemoveAll(b => b.Me == f); Human[id] = name != null; f.DisplayName = name ?? names[id % names.Length]; if (name == null) { var b = new BotBrain(f, this, Level, Seed * 1000 + id + (int)TickNow); b.Reset(); Bots.Add(b); }
+        }
+
+        /// <summary>Something bought for one player: 0 gun, 1 armour, 2 throwable, 3 kit. The rules decide whether it is allowed.</summary>
+        public bool Shop(int id, int kind, int arg)
+        {
+            var c = Rules.Cards[id]; bool ok = kind switch { 0 => arg < WeaponCatalog.All.Length && Rules.Buy(id, WeaponCatalog.All[arg].Id), 1 => Rules.BuyArmor(id), 2 => arg < 3 && Rules.Buy(id, (Throwable)arg), 3 => Rules.BuyKit(id), _ => false }; if (!ok) return false; if (kind == 0) Arm(All[id]); else if (kind == 1) { All[id].Armor = c.Armor; All[id].Helmet = c.Helmet; } return true;
+        }
+        /// <summary>The local player buys something. A guest shows it at once and the host confirms.</summary>
+        public void Order(int kind, int arg) { if (Me != null && Shop(Me.Id, kind, arg) && Replica) Ordered?.Invoke(kind, arg); }
+
+        // What a host tells its guests
+        public void MirrorSpawn(Fighter f, Vector3 at, float yaw) { Rules.Cards[f.Id].Fresh = 0f; f.Spawn(at, yaw, move); Arm(f); Spawned?.Invoke(f); }
+        public void MirrorHurt(Fighter f, HitInfo h, float d) => Hurt?.Invoke(f, h, d);
+        public void MirrorCharge(Vector3 at, bool loose) { Charge = at; ChargeLoose = loose; }
+        public void MirrorThrow(int owner, Throwable kind, Vector3 at, Vector3 velocity, float late) { Grenades.Throw(owner, kind, at, velocity); Thrown?.Invoke(Grenades.Live[Grenades.Count - 1]); if (owner >= 0 && owner < All.Count) MakeNoise(at, 7f, owner, "throw"); Grenades.Hurry(late); }
+        readonly List<PlayerInput> think = new();
+
+        /// <summary>Steps, landings and reloads other players can hear.</summary>
+        float Sounds(Fighter f, float dt)
+        {
+            var v = f.State.Velocity; float speed = f.State.Grounded ? new Vector2(v.x, v.z).magnitude : 0f; stepped[f.Id] += speed * dt;
+            if (!f.Previous.Grounded && f.State.Grounded && f.Previous.AirTime > 0.25f) MakeNoise(f.State.Position, 16f, f.Id, "land");
+            if (stepped[f.Id] > (speed > 5f ? 2.0f : 1.6f)) { stepped[f.Id] = 0f; MakeNoise(f.State.Position, speed > 5f ? 22f : speed > 3f ? 15f : 4f, f.Id, "step"); }
+            if (f.Shooter.State.Phase == WeaponPhase.Reloading && !reloading[f.Id]) MakeNoise(f.Eye, 10f, f.Id, "reload"); reloading[f.Id] = f.Shooter.State.Phase == WeaponPhase.Reloading; return speed;
+        }
+
+        void AfterStep(Fighter f, in PlayerInput input, float dt)
+        {
+            if (!f.Alive) return; float speed = Sounds(f, dt); if (Replica) return;
+            bool press = input.Has(Buttons.Frag) || input.Has(Buttons.Flash) || input.Has(Buttons.Smoke);
+            if (press && !throwHeld[f.Id] && Rules.Phase == MatchPhase.Live) Toss(f, input.Has(Buttons.Frag) ? Throwable.Frag : input.Has(Buttons.Flash) ? Throwable.Flash : Throwable.Smoke); throwHeld[f.Id] = press;
+            if (Config.Mode != GameMode.BreachCharge || Rules.Phase != MatchPhase.Live) return;
+            if (ChargeLoose && f.Team == Rules.Attackers && (f.State.Position - Charge).sqrMagnitude < 1.7f) { Rules.Carrier = f.Id; ChargeLoose = false; }
+            if (!input.Has(Buttons.Use) || speed > 0.6f) return;
+            if (Rules.Planted) { if ((f.State.Position - Charge).sqrMagnitude < 3f) Rules.Work(f.Id, Rules.Site, dt); }
+            else if (Rules.Carrier == f.Id) foreach (var z in sites) if (z.Contains(f.State.Position)) { Charge = f.State.Position; Rules.Work(f.Id, z.Label, dt); break; }
+        }
+        readonly bool[] reloading = new bool[32];
+
+        void Toss(Fighter f, Throwable kind)
+        {
+            var have = Rules.Cards[f.Id].Throwables; if (have[(int)kind] <= 0) return; have[(int)kind]--;
+            var dir = f.Aim * Vector3.forward; Grenades.Throw(f.Id, kind, f.Eye + dir * 0.35f, dir * ThrowableSystem.Speed); Thrown?.Invoke(Grenades.Live[Grenades.Count - 1]); MakeNoise(f.Eye, 7f, f.Id, "throw");
+        }
+
+        public void MakeNoise(Vector3 at, float radius, int source, string what)
+        {
+            Noise?.Invoke(at, radius, source, what); if (source < 0) return; int team = TeamOf(source);
+            foreach (var b in Bots) if (b.Me.Team != team) b.Senses.Hear(at, radius, source);
+        }
+
+        public void Say(int speaker, int enemy, Vector3 at)
+        {
+            var s = All[speaker]; if (calls.Count > 24) return; calls.Add((Now + 0.35f, s.Team, enemy, at, speaker)); FriendCalled?.Invoke(s, at, Now);
+        }
+
+        void OnImpact(int owner, WeaponStats w, Impact i)
+        {
+            bool body = i.Collider.TryGetComponent(out Hitbox box);
+            if (body && !i.Exit) box.Owner?.TakeHit(new HitInfo { Weapon = w, Zone = box.Zone, Point = i.Point, Direction = i.Direction, Speed = i.Speed, Attacker = owner });
+            if (Effects != null) Effects.Impact(i, body ? SurfaceKind.Flesh : Surface.Of(i.Collider), w.Pellets > 1 ? 0.35f : 1f);
+        }
+
+        void OnBurst(ThrowableSystem.Flying g)
+        {
+            Burst?.Invoke(g); MakeNoise(g.Position, g.Kind == Throwable.Smoke ? 15f : 60f, g.Owner, g.Kind.ToString().ToLowerInvariant());
+            if (g.Kind == Throwable.Frag && !Replica) Explode(g.Position + Vector3.up * 0.15f, g.Owner, ThrowableSystem.FragRadius, ThrowableSystem.FragDamage);
+            if (g.Kind != Throwable.Flash) return;
+            foreach (var f in All)
+            {
+                float d = Vector3.Distance(f.Eye, g.Position); if (!f.Alive || d > ThrowableSystem.FlashRadius || !Clear(f.Eye, g.Position + Vector3.up * 0.1f)) continue;
+                float facing = Mathf.InverseLerp(110f, 40f, Vector3.Angle(f.Aim * Vector3.forward, g.Position - f.Eye)), time = Mathf.Lerp(0.4f, 3.6f, facing) * Mathf.Lerp(1f, 0.3f, d / ThrowableSystem.FlashRadius); f.BlindUntil = Now + time; f.BlindFull = time;
+            }
+        }
+
+        static readonly WeaponStats blast = new() { Id = "frag" }; public static WeaponStats Blast => blast;
+        void Explode(Vector3 at, int owner, float radius, float damage)
+        {
+            foreach (var f in All)
+            {
+                if (!f.Alive || (owner >= 0 && f.Id != owner && f.Team == TeamOf(owner))) continue; float d = Vector3.Distance(f.Chest, at); if (d > radius || (Physics.Linecast(at, f.Chest, 1) && Physics.Linecast(at, f.Eye, 1))) continue;
+                float k = 1f - d / radius, hit = damage * k * k * (f.Armor > 0f ? 0.6f : 1f) + damage * 0.12f * k; f.Damage(hit, new HitInfo { Weapon = blast, Zone = HitZone.Chest, Point = f.Chest, Direction = (f.Chest - at).normalized, Attacker = owner, Speed = 400f });
+            }
+        }
+
+        void OnDied(Fighter f, HitInfo hit, float _)
+        {
+            bool head = hit.Zone == HitZone.Head && hit.Weapon != blast; int killer = hit.Attacker; if (Replica) { Killed?.Invoke(killer >= 0 ? All[killer] : null, f, WeaponCatalog.Get(hit.Weapon?.Id), head); return; } Rules.Kill(killer, f.Id, f.Assist(killer), head);
+            var info = WeaponCatalog.Get(hit.Weapon?.Id); if (killer >= 0 && TeamOf(killer) != f.Team) Rules.Reward(killer, info != null ? info.Reward : 300);
+            if (Rules.Carrier == f.Id) { Rules.Carrier = -1; ChargeLoose = true; Charge = f.State.Position; }
+            Killed?.Invoke(killer >= 0 ? All[killer] : null, f, info, head);
+        }
+    }
+}

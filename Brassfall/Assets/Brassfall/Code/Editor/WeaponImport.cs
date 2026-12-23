@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
 namespace Brassfall.Editor
@@ -15,7 +16,7 @@ namespace Brassfall.Editor
         {
             if (!assetPath.Contains("/Art/Weapons/")) return;
             var t = (TextureImporter)assetImporter;
-            t.maxTextureSize = 4096; t.streamingMipmaps = true; t.anisoLevel = 8; t.mipmapEnabled = true; t.textureCompression = TextureImporterCompression.CompressedHQ;
+            t.maxTextureSize = assetPath.Contains("_Sleeve_") && !assetPath.Contains("VarrowP12") ? 2048 : 4096; t.streamingMipmaps = true; t.anisoLevel = 8; t.mipmapEnabled = true; t.textureCompression = TextureImporterCompression.CompressedHQ;
             if (assetPath.EndsWith("_Normal.png")) t.textureType = TextureImporterType.NormalMap;
             else { t.sRGBTexture = assetPath.EndsWith("_BaseColor.png"); t.alphaSource = TextureImporterAlphaSource.FromInput; t.alphaIsTransparency = false; }
         }
@@ -23,7 +24,7 @@ namespace Brassfall.Editor
         {
             if (!assetPath.Contains("/Art/Weapons/")) return;
             var m = (ModelImporter)assetImporter;
-            m.materialImportMode = ModelImporterMaterialImportMode.None; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.importAnimation = false; m.isReadable = false;
+            m.materialImportMode = assetPath.Contains("/Throwables/") ? ModelImporterMaterialImportMode.ImportViaMaterialDescription : ModelImporterMaterialImportMode.None; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.importAnimation = false; m.isReadable = false;
         }
     }
 
@@ -40,7 +41,6 @@ namespace Brassfall.Editor
                 AssetDatabase.Refresh();
                 BuildPrefab("Shell12"); BuildPrefab("VarrowP12");
                 BuildHero();
-                RangeScene.Build();
                 AssetDatabase.SaveAssets();
                 Debug.Log("HERO_OK");
             }
@@ -98,25 +98,21 @@ namespace Brassfall.Editor
             var shell = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Art + "Shell12/Shell12.prefab")); shell.name = "ShellInHand"; shell.transform.SetParent(go.transform, false); shell.SetActive(false); arms.Shell = shell.transform;
         }
 
+        /// <summary>The quality reference: the P12 held up in the finished dockyard, against the light.</summary>
         static void BuildHero()
         {
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var look = RenderSetup.CreateLook("Hero", new Vector3(11f, -150f, 0f), 100000f, 5900f, 10.7f, 320f);
-            var dof = look.Add<DepthOfField>(false); dof.name = "DepthOfField"; AssetDatabase.AddObjectToAsset(dof, look);
-            dof.focusMode.Override(DepthOfFieldMode.Manual); dof.nearFocusStart.Override(0f); dof.nearFocusEnd.Override(0.08f); dof.farFocusStart.Override(1.1f); dof.farFocusEnd.Override(9f); EditorUtility.SetDirty(look);
-            RenderSetup.Shape(PrimitiveType.Plane, "Ground", Vector3.zero, Vector3.one * 40f, Surfaces.Get("asphalt_02", 3f));
-            var wall = Surfaces.Get("concrete_block_wall", 2f); var sheet = Surfaces.Get("box_profile_metal_sheet", 2f); var plate = Surfaces.Get("blue_metal_plate", 2f);
-            RenderSetup.Shape(PrimitiveType.Cube, "YardWall", new Vector3(6f, 1.6f, 24f), new Vector3(46f, 3.2f, 0.4f), wall);
-            RenderSetup.Shape(PrimitiveType.Cube, "SideWall", new Vector3(9f, 1.6f, 6f), new Vector3(0.4f, 3.2f, 36f), wall);
-            RenderSetup.Shape(PrimitiveType.Cube, "ContainerA", new Vector3(4.6f, 1.3f, 13f), new Vector3(2.44f, 2.6f, 6.1f), plate);
-            RenderSetup.Shape(PrimitiveType.Cube, "ContainerB", new Vector3(-5.4f, 1.3f, 17f), new Vector3(6.1f, 2.6f, 2.44f), sheet);
-            RenderSetup.Shape(PrimitiveType.Cube, "ContainerC", new Vector3(-5f, 3.9f, 17.1f), new Vector3(6.1f, 2.6f, 2.44f), plate);
-            RenderSetup.Shape(PrimitiveType.Cube, "Barrier", new Vector3(1.2f, 0.45f, 9f), new Vector3(3f, 0.9f, 0.5f), wall);
-            var gun = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Art + "VarrowP12/VarrowP12.prefab"));
-            gun.transform.position = new Vector3(0f, 1.6f, 0f);
-            RenderSetup.Viewpoint("side", new Vector3(-0.95f, 1.72f, 0.06f), new Vector3(0f, 1.6f, 0.05f), 40f);
-            RenderSetup.Viewpoint("firstperson", new Vector3(-0.17f, 1.81f, -0.42f), new Vector3(0f, 1.62f, 0.16f), 50f);
-            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), "Assets/Brassfall/Maps/HeroShot.unity");
+            var scene = EditorSceneManager.OpenScene(DrydockScene.Path); foreach (var root in scene.GetRootGameObjects()) if (root.name is "Player" or "PlayerCamera" or "Match" || root.GetComponentInChildren<Camera>(true) != null) UnityEngine.Object.DestroyImmediate(root);
+            foreach (var old in UnityEngine.Object.FindObjectsByType<Brassfall.Core.CaptureViewpoint>()) UnityEngine.Object.DestroyImmediate(old.gameObject);
+            const string path = "Assets/Brassfall/Settings/Look_HeroFocus.asset"; AssetDatabase.DeleteAsset(path); var look = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(look, path);
+            var dof = look.Add<DepthOfField>(false); dof.name = "DepthOfField"; AssetDatabase.AddObjectToAsset(dof, look); dof.focusMode.Override(DepthOfFieldMode.Manual); dof.nearFocusStart.Override(0f); dof.nearFocusEnd.Override(0.08f); dof.farFocusStart.Override(1.6f); dof.farFocusEnd.Override(30f); EditorUtility.SetDirty(look);
+            var focus = new GameObject("HeroFocus").AddComponent<Volume>(); focus.isGlobal = true; focus.priority = 5f; focus.sharedProfile = look; var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Art + "VarrowP12/VarrowP12.prefab");
+            // The sun travels along yaw 24, so looking along about 174 puts it ahead and to the right.
+            foreach (var (label, x, z, yaw) in new[] { ("west", -30f, 9f, 172f), ("quay", 9f, -11f, 168f), ("east", 33f, 13f, 200f), ("ship", -22f, 10.5f, 150f) })
+            {
+                var turn = Quaternion.Euler(0f, yaw, 0f); var at = new Vector3(x, 1.6f, z); var gun = (GameObject)PrefabUtility.InstantiatePrefab(prefab); gun.name = "Hero_" + label; gun.transform.SetPositionAndRotation(at, turn);
+                RenderSetup.Viewpoint(label, at + turn * new Vector3(-0.17f, 0.21f, -0.42f), at + turn * new Vector3(0f, 0.045f, 0.16f), 50f);
+            }
+            EditorSceneManager.SaveScene(scene, "Assets/Brassfall/Maps/HeroShot.unity", true);
         }
     }
 }

@@ -371,7 +371,7 @@ MonoBehaviour:
       bufferFormat: 74
     dynamicResolutionSettings:
       enabled: 0
-      useMipBias: 0
+      useMipBias: 1
       advancedUpscalersByPriority: 02y
       advancedUpscalerNames: []
       DLSSPerfQualitySetting: 0

@@ -21,9 +21,19 @@ namespace Brassfall.Tests
             var p = new NavMeshPath(); NavMesh.CalculatePath(ha.position, hb.position, NavMesh.AllAreas, p); if (p.status != NavMeshPathStatus.PathComplete) return float.PositiveInfinity;
             float d = 0; for (int i = 1; i < p.corners.Length; i++) d += Vector3.Distance(p.corners[i - 1], p.corners[i]); return d;
         }
-        static SpawnPoint[] Spawns(int team) => Object.FindObjectsByType<SpawnPoint>().Where(s => s.Team == team).ToArray();
+        static SpawnPoint[] Spawns(int team, bool forward = false) => Object.FindObjectsByType<SpawnPoint>().Where(s => s.Team == team && s.Forward == forward).ToArray();
 
         [Test] public void EightSpawnsPerTeamAndThreeZones() { Assert.AreEqual(8, Spawns(0).Length); Assert.AreEqual(8, Spawns(1).Length); Assert.AreEqual(3, Object.FindObjectsByType<ObjectiveZone>().Length); }
+
+        [Test] public void DefendersStartOnFreeGroundAndReachEverySiteFirst()
+        {
+            foreach (int t in new[] { 0, 1 })
+            {
+                var ahead = Spawns(t, true); Assert.AreEqual(8, ahead.Length);
+                foreach (var s in ahead) Assert.IsFalse(Physics.CheckCapsule(s.transform.position + Vector3.up * 0.5f, s.transform.position + Vector3.up * 1.5f, 0.35f, 1, QueryTriggerInteraction.Ignore), s.name + " stands inside something");
+                foreach (var z in Object.FindObjectsByType<ObjectiveZone>().Where(z => z.Label != "B")) { float mine = ahead.Average(s => Walk(s.transform.position, z.transform.position)), theirs = Spawns(1 - t).Average(s => Walk(s.transform.position, z.transform.position)); Debug.Log($"MAP defend {t} {z.Label} {mine:F1} m against {theirs:F1} m"); Assert.Less(mine, theirs - 5.3f, $"team {t} defending {z.Label}"); }
+            }
+        }
 
         [Test] public void EverySpawnReachesEveryZone()
         {

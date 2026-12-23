@@ -9,6 +9,7 @@ namespace Brassfall.World
         public HitZone Zone = HitZone.Chest;
         public int OwnerId;
         IDamageable owner;
+        public void SetOwner(IDamageable o) => owner = o;
         public IDamageable Owner => owner ??= GetComponentInParent<IDamageable>();
     }
 }
