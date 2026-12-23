@@ -4,6 +4,9 @@ using Brassfall.Characters;
 using Brassfall.Modes;
 using Brassfall.Sim;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using PlayerInput = Brassfall.Sim.PlayerInput;
 
 namespace Brassfall.UI
 {
@@ -15,6 +18,8 @@ namespace Brassfall.UI
             var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, "-bfTour"); if (i < 0 || i + 1 >= args.Length) yield break; string dir = args[i + 1]; int shot = 0; Application.runInBackground = true; QualitySettings.vSyncCount = 0; Application.targetFrameRate = 60; var ui = GetComponent<GameUi>(); var match = ui.Match; var player = ui.Player;
             IEnumerator Take(string label) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot($"{dir}/{shot++:00}_{label}.png"); yield return null; }
             if (Array.IndexOf(args, "-bfClose") >= 0) { yield return new WaitForSecondsRealtime(4f); ui.Play(GameMode.Crossfire, 1); yield return new WaitForSeconds(1f); ui.Shop.Number(1); ui.Shop.Number(0); goto fight; }
+            int m = Array.IndexOf(args, "-bfTourMode"); if (m >= 0) { yield return Mode(ui, Enum.Parse<GameMode>(args[m + 1]), Take); Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break; }
+            if (Array.IndexOf(args, "-bfKeys") >= 0) { yield return Keys(ui, Take); Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break; }
             yield return new WaitForSecondsRealtime(6f); yield return Take("menu"); ui.Show(GameUi.Page.Settings); yield return new WaitForSecondsRealtime(0.4f); yield return Take("settings"); ui.Show(GameUi.Page.Menu); ui.Play(GameMode.Crossfire, 8); yield return new WaitForSeconds(1.5f); yield return Take("start");
             ui.Show(GameUi.Page.Buy); yield return new WaitForSecondsRealtime(0.3f); yield return Take("shop"); ui.Shop.Number(1); ui.Shop.Number(0); ui.Shop.Number(3); ui.Shop.Number(0); ui.Show(GameUi.Page.None);
             fight: float yaw = player.State.Yaw, pitch = 0f; Buttons press = 0; Vector2 move = default; player.Script = () => new PlayerInput { Yaw = yaw, Pitch = pitch, Buttons = press, Move = move }; yield return new WaitForSeconds(2f); yield return Take("rifle"); press = Buttons.Fire; yield return new WaitForSeconds(0.35f); yield return Take("burst"); press = Buttons.Aim; yield return new WaitForSeconds(0.7f); yield return Take("aim"); press = Buttons.Reload; yield return new WaitForSeconds(0.1f); press = 0; for (int k = 0; k < 4; k++) { yield return new WaitForSeconds(0.42f); yield return Take("reload"); }
@@ -23,6 +28,32 @@ namespace Brassfall.UI
             for (int n = 0; n < 5; n++) { yield return new WaitForSeconds(4f); if (!match.Me.Alive) { yield return Take("dead"); while (!match.Me.Alive) yield return null; yield return new WaitForSeconds(0.5f); continue; } Fighter near = null; float best = 1e9f; foreach (var f in match.All) if (f.Alive && f.Team != match.Me.Team && (f.Chest - match.Me.Eye).sqrMagnitude < best) { best = (f.Chest - match.Me.Eye).sqrMagnitude; near = f; } if (near == null) continue; var d = near.Chest - match.Me.Eye; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; pitch = -Mathf.Asin(d.normalized.y) * Mathf.Rad2Deg; move = Vector2.up; yield return new WaitForSeconds(0.3f); yield return Take("fight"); }
             move = default; ui.Board.gameObject.SetActive(true); yield return null; yield return null; match.Me.Damage(500f, new Brassfall.World.HitInfo { Weapon = WeaponCatalog.Get("corvane_ar1").Stats, Attacker = Array.Find(match.All.ToArray(), f => f.Team != match.Me.Team).Id, Direction = Vector3.forward, Point = match.Me.Chest }); yield return new WaitForSeconds(0.6f); yield return Take("killed"); yield return new WaitForSeconds(2.6f); yield return Take("watching");
             Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit();
+        }
+
+        /// <summary>The screens of one mode: the start, the areas or the next gun, and the scores later on.</summary>
+        IEnumerator Mode(GameUi ui, GameMode mode, Func<string, IEnumerator> take)
+        {
+            yield return new WaitForSecondsRealtime(4f); ui.Play(mode, 5); var match = ui.Match; float yaw = ui.Player.State.Yaw; ui.Player.Script = () => new PlayerInput { Yaw = yaw }; yield return new WaitForSeconds(1.5f); yield return take(mode + "_start"); if (match.Config.FixedGuns) { ui.Show(GameUi.Page.Buy); yield return null; ui.Show(GameUi.Page.None); }
+            for (int n = 0; n < 5; n++)
+            {
+                yield return new WaitForSeconds(n == 0 ? 6f : 9f); while (!match.Me.Alive) yield return null; yield return new WaitForSeconds(0.3f);
+                if (mode == GameMode.Holdpoints) { var d = match.Zones[n % 3].transform.position - match.Me.State.Position; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; yield return new WaitForSeconds(0.4f); }
+                if (mode == GameMode.ArmoryClimb) { for (int k = 0; k < 2; k++) { Fighter foe = null; foreach (var f in match.All) if (f.Alive && f.Team != match.Me.Team) { foe = f; break; } foe?.Damage(500f, new Brassfall.World.HitInfo { Weapon = match.Me.Shooter.Info.Stats, Attacker = match.Me.Id, Direction = Vector3.forward, Point = foe.Chest }); } yield return new WaitForSeconds(0.9f); Debug.Log($"TOUR holds {match.Me.Shooter.Info.Name} after {match.Rules.Cards[match.Me.Id].Kills} kills"); }
+                yield return take(mode + "_" + n);
+            }
+            ui.Board.gameObject.SetActive(true); yield return null; yield return take(mode + "_board");
+        }
+
+        /// <summary>Changes keys on the real page with real key events, then checks that the new key works in a match and the old one does not.</summary>
+        IEnumerator Keys(GameUi ui, Func<string, IEnumerator> take)
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; var k = InputSystem.AddDevice<Keyboard>(); k.MakeCurrent(); var kept = new int[Bindings.Count]; for (int i = 0; i < kept.Length; i++) kept[i] = Bindings.Get((Act)i); Bindings.Reset(); int bad = 0; void Check(bool ok, string what) { if (!ok) bad++; Debug.Log($"KEYS {(ok ? "ok" : "BAD")} {what}"); }
+            IEnumerator Tap(Key key, int frames) { InputSystem.QueueStateEvent(k, new KeyboardState(key)); for (int i = 0; i < frames; i++) yield return null; InputSystem.QueueStateEvent(k, new KeyboardState()); yield return null; yield return null; }
+            yield return new WaitForSecondsRealtime(4f); ui.Show(GameUi.Page.Settings); yield return null; yield return take("settings"); ui.Show(GameUi.Page.Controls); yield return null; yield return take("controls"); var page = FindFirstObjectByType<KeysPage>(); UnityEngine.UI.Button Row(Act a) => page.GetComponentsInChildren<UnityEngine.UI.Button>()[(int)a];
+            Row(Act.Jump).onClick.Invoke(); yield return null; yield return take("waiting"); yield return Tap(Key.P, 3); Check(Bindings.Get(Act.Jump) == (int)Key.P, "jump moved to P"); Check(!page.Listening, "page listens no more"); Row(Act.Prone).onClick.Invoke(); yield return null; yield return Tap(Key.Escape, 3); Check(Bindings.Get(Act.Prone) == (int)Key.Z && ui.Now == GameUi.Page.Controls, "escape keeps the old key and the page"); yield return Tap(Key.Escape, 2); Check(ui.Now == GameUi.Page.Settings, "escape goes back"); 
+            ui.Play(GameMode.Crossfire, 1); yield return new WaitForSeconds(1.5f); k.MakeCurrent(); ui.Match.Me.Puppet = true; float ground = ui.Match.Me.State.Position.y, top = 0f; IEnumerator Jump(Key key) { top = 0f; InputSystem.QueueStateEvent(k, new KeyboardState(key)); for (int i = 0; i < 25; i++) { yield return null; top = Mathf.Max(top, ui.Match.Me.State.Position.y - ground); } InputSystem.QueueStateEvent(k, new KeyboardState()); yield return new WaitForSeconds(1f); }
+            yield return Jump(Key.Space); Check(top < 0.1f, $"space no longer jumps ({top:F2} m)"); yield return Jump(Key.P); Check(top > 0.3f, $"P jumps ({top:F2} m)"); var from = ui.Match.Me.State.Position; InputSystem.QueueStateEvent(k, new KeyboardState(Key.W)); yield return new WaitForSeconds(0.5f); InputSystem.QueueStateEvent(k, new KeyboardState()); Check((ui.Match.Me.State.Position - from).magnitude > 0.5f, "W still walks"); yield return Tap(Key.B, 2); Check(ui.Now == GameUi.Page.Buy, "B opens the shop"); yield return take("shop");
+            Bindings.Reset(); for (int i = 0; i < kept.Length; i++) Bindings.Set((Act)i, kept[i]); PlayerPrefs.Save(); Debug.Log(bad == 0 ? "KEYS_OK" : "KEYS_FAILED " + bad);
         }
 
         /// <summary>Bullet holes, dust, casings, an explosion and smoke from two metres away.</summary>

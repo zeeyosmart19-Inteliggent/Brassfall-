@@ -19,14 +19,14 @@ namespace Brassfall.UI
     /// <summary>The whole interface and its flow: menu, match, pause, settings, results and back to the menu.</summary>
     public sealed class GameUi : MonoBehaviour
     {
-        public enum Page { None, Menu, Settings, Pause, Buy, Results, Online, People }
+        public enum Page { None, Menu, Settings, Pause, Buy, Results, Online, People, Controls }
         public LocalPlayer Player; public FirstPerson First; public Match Match; public MatchView View;
         public Page Now { get; private set; }
         /// <summary>Where the menu camera stands and what it looks at.</summary>
         public Vector3 MenuSpot = new(-34f, 0.02f, -15f); public float MenuYaw = 180f;
         // Choices survive the scene reload between matches.
         static GameMode mode = GameMode.BreachCharge; static BotLevel level = BotLevel.Regular; static int size = 5, side; static bool again, hosting; static string news; OnlinePage online; RectTransform onlinePage, people; ChatBox chat; bool joining;
-        Canvas canvas; Hud hud; BuyMenu buy; Scoreboard board; RectTransform menu, settings, pause, results; Page before; TextMeshProUGUI verdict, summary; bool fast;
+        Canvas canvas; Hud hud; BuyMenu buy; Scoreboard board; RectTransform menu, settings, controls, pause, results; KeysPage keys; Page before; TextMeshProUGUI verdict, summary; bool fast;
         static string[] Args => Environment.GetCommandLineArgs(); static bool Has(string a) => Array.IndexOf(Args, a) >= 0; static string Arg(string key, string fallback) { int i = Array.IndexOf(Args, key); return i >= 0 && i + 1 < Args.Length ? Args[i + 1] : fallback; }
 
         void Start()
@@ -49,7 +49,7 @@ namespace Brassfall.UI
             hud = Kit.Fill(root, "Hud").gameObject.AddComponent<Hud>(); hud.Match = Match; hud.View = View; hud.First = First; hud.Build(); if (Match != null && Match.Running) hud.Hook();
             board = Kit.Fill(root, "Scoreboard").gameObject.AddComponent<Scoreboard>(); board.Match = Match; board.Build(); board.gameObject.SetActive(false);
             if (Match != null) { buy = Kit.Fill(root, "Buy").gameObject.AddComponent<BuyMenu>(); buy.Match = Match; buy.gameObject.SetActive(false); if (Match.Running && Match.Me != null) buy.Build(); }
-            menu = MainMenu(root); settings = SettingsPage(root); pause = PausePage(root); results = ResultsPage(root); onlinePage = OnlineSheet(root); people = null; chat = Kit.Fill(root, "Chat").gameObject.AddComponent<ChatBox>(); chat.Build();
+            menu = MainMenu(root); settings = SettingsPage(root); controls = ControlsPage(root); pause = PausePage(root); results = ResultsPage(root); onlinePage = OnlineSheet(root); people = null; chat = Kit.Fill(root, "Chat").gameObject.AddComponent<ChatBox>(); chat.Build();
         }
 
         RectTransform Sheet(Transform root, string name, string title, float width)
@@ -60,14 +60,14 @@ namespace Brassfall.UI
         static RectTransform PageOf(RectTransform list) => (RectTransform)list.parent.parent;
         static void Gap(Transform list, float height) => Kit.Box(list, "Gap", Vector2.zero, Vector2.zero, Vector2.zero).gameObject.AddComponent<LayoutElement>().minHeight = height;
         static int Wrap(int v, int n) => (v % n + n) % n;
-        public static string ModeName(GameMode m) => L.T(m == GameMode.LastUnit ? "Last Unit" : m == GameMode.Crossfire ? "Crossfire" : "Breach Charge");
+        public static string ModeName(GameMode m) => L.T(m switch { GameMode.LastUnit => "Last Unit", GameMode.Crossfire => "Crossfire", GameMode.Longshot => "Longshot", GameMode.ArmoryClimb => "Armory Climb", GameMode.Holdpoints => "Holdpoints", _ => "Breach Charge" });
         static string LevelName(BotLevel b) => L.T(b.ToString());
 
         RectTransform MainMenu(Transform root)
         {
             var list = Sheet(root, "Menu", "BRASSFALL", 620f); var about = Kit.Box(list, "About", new Vector2(0f, 1f), Vector2.zero, new Vector2(0f, 104f)); about.gameObject.AddComponent<LayoutElement>().minHeight = 104f; var text = Kit.Text(about, "Text", "", 25f, Kit.Dim, TextAlignmentOptions.TopLeft); text.textWrappingMode = TextWrappingModes.Normal; text.overflowMode = TextOverflowModes.Overflow;
-            void Tell() => text.text = L.T(mode == GameMode.LastUnit ? "No respawns. The last team standing takes the round." : mode == GameMode.Crossfire ? "Respawn and keep fighting. First team to the kill target wins." : "Attackers plant a charge at a marked site. Defenders stop them."); Tell();
-            Kit.Step(list, L.T("Mode"), () => ModeName(mode), d => { mode = (GameMode)Wrap((int)mode + d, 3); Tell(); }); Kit.Step(list, L.T("Map"), () => "Drydock Nine", _ => { }); Kit.Step(list, L.T("Team"), () => Kit.Teams[side], d => side = Wrap(side + d, 2)); Kit.Step(list, L.T("Players per team"), () => size.ToString(), d => size = Wrap(size - 1 + d, 8) + 1); Kit.Step(list, L.T("Bot skill"), () => LevelName(level), d => level = (BotLevel)Wrap((int)level + d, Enum.GetValues(typeof(BotLevel)).Length));
+            void Tell() => text.text = L.T(mode switch { GameMode.LastUnit => "No respawns. The last team standing takes the round.", GameMode.Crossfire => "Respawn and keep fighting. First team to the kill target wins.", GameMode.Longshot => "Sniper rifles only. First team to the kill target wins.", GameMode.ArmoryClimb => "Every two kills bring the next gun. First through all six wins.", GameMode.Holdpoints => "Hold three areas. Each one you own brings points.", _ => "Attackers plant a charge at a marked site. Defenders stop them." }); Tell();
+            Kit.Step(list, L.T("Mode"), () => ModeName(mode), d => { mode = (GameMode)Wrap((int)mode + d, Enum.GetValues(typeof(GameMode)).Length); Tell(); }); Kit.Step(list, L.T("Map"), () => "Drydock Nine", _ => { }); Kit.Step(list, L.T("Team"), () => Kit.Teams[side], d => side = Wrap(side + d, 2)); Kit.Step(list, L.T("Players per team"), () => size.ToString(), d => size = Wrap(size - 1 + d, 8) + 1); Kit.Step(list, L.T("Bot skill"), () => LevelName(level), d => level = (BotLevel)Wrap((int)level + d, Enum.GetValues(typeof(BotLevel)).Length));
             Gap(list, 14f); Kit.Button(list, L.T("PLAY"), 72f, () => { hosting = false; Play(); }, true); Kit.Button(list, L.T("Multiplayer"), 52f, () => Show(Page.Online)); Kit.Button(list, L.T("Settings"), 52f, () => { before = Page.Menu; Show(Page.Settings); }); Kit.Button(list, L.T("Quit"), 52f, Application.Quit); return PageOf(list);
         }
 
@@ -78,7 +78,11 @@ namespace Brassfall.UI
             Kit.Step(list, L.T("Field of view"), () => Mathf.RoundToInt(GameOptions.FieldOfView).ToString(), d => GameOptions.FieldOfView += d); Kit.Step(list, L.T("Mouse sensitivity"), () => GameOptions.Sensitivity.ToString("0.00"), d => GameOptions.Sensitivity += d * 0.05f); Kit.Step(list, L.T("Invert look"), () => Yes(GameOptions.InvertY), _ => GameOptions.InvertY = !GameOptions.InvertY); Kit.Step(list, L.T("Aim"), () => L.T(GameOptions.ToggleAim ? "Toggle" : "Hold"), _ => GameOptions.ToggleAim = !GameOptions.ToggleAim);
             Kit.Step(list, L.T("Sound volume"), () => Percent(GameOptions.Volume), d => GameOptions.Volume += d * 0.05f); Kit.Step(list, L.T("Music volume"), () => Percent(GameOptions.Music), d => GameOptions.Music += d * 0.05f); Kit.Step(list, L.T("Subtitles"), () => Yes(GameOptions.Subtitles), _ => GameOptions.Subtitles = !GameOptions.Subtitles);
             Kit.Step(list, L.T("Language"), () => L.Labels[Mathf.Max(0, L.Codes.ToList().IndexOf(GameOptions.Language))], d => { GameOptions.Language = L.Codes[Wrap(L.Codes.ToList().IndexOf(GameOptions.Language) + d, L.Codes.Count)]; Rebuild(); }); Kit.Step(list, L.T("Text size"), () => Percent(GameOptions.TextScale), d => { GameOptions.TextScale += d * 0.1f; Rebuild(); }); Kit.Step(list, L.T("Team colors"), () => L.T(GameOptions.Colors == 0 ? "Standard" : GameOptions.Colors == 1 ? "Red-green safe" : "Blue-yellow safe"), d => { GameOptions.Colors += d; Rebuild(); });
-            Kit.Step(list, L.T("Reduced flashing"), () => Yes(GameOptions.ReducedFlash), _ => GameOptions.ReducedFlash = !GameOptions.ReducedFlash); Kit.Step(list, L.T("Reduced shake"), () => Yes(GameOptions.ReducedShake), _ => GameOptions.ReducedShake = !GameOptions.ReducedShake); Kit.Step(list, L.T("Blood"), () => Yes(GameOptions.Blood), _ => GameOptions.Blood = !GameOptions.Blood); Gap(list, 6f); Kit.Button(list, L.T("Back"), 52f, () => { PlayerPrefs.Save(); Show(before); }); return PageOf(list);
+            Kit.Step(list, L.T("Reduced flashing"), () => Yes(GameOptions.ReducedFlash), _ => GameOptions.ReducedFlash = !GameOptions.ReducedFlash); Kit.Step(list, L.T("Reduced shake"), () => Yes(GameOptions.ReducedShake), _ => GameOptions.ReducedShake = !GameOptions.ReducedShake); Kit.Step(list, L.T("Blood"), () => Yes(GameOptions.Blood), _ => GameOptions.Blood = !GameOptions.Blood); Gap(list, 6f); var row = Kit.Grid(list, new Vector2(332f, 52f)); Kit.Button(row, L.T("Controls"), 52f, () => Show(Page.Controls)); Kit.Button(row, L.T("Back"), 52f, () => { PlayerPrefs.Save(); Show(before); }); return PageOf(list);
+        }
+        RectTransform ControlsPage(Transform root)
+        {
+            var list = Sheet(root, "Controls", L.T("Controls"), 1040f); var page = PageOf(list); keys = page.gameObject.AddComponent<KeysPage>(); keys.Build(list, () => { PlayerPrefs.Save(); Show(Page.Settings); }); return page;
         }
         void Rebuild() { var on = before; Build(); before = on; Show(Page.Settings); }
 
@@ -112,7 +116,7 @@ namespace Brassfall.UI
         public void Play() => Play(mode, size);
         public void Play(GameMode m, int players)
         {
-            mode = m; size = players; Match.Replica = false; Match.MySeat = -1; Match.Config = new MatchConfig { Mode = mode, RoundsToWin = mode == GameMode.BreachCharge ? 7 : 6, KillsToWin = 10 * size }; if (Has("-bfWin")) Match.Config.RoundsToWin = Match.Config.KillsToWin = int.Parse(Arg("-bfWin", "6")); Match.Config.SwapAfter = Mathf.Max(1, Match.Config.RoundsToWin - 1); Match.PerTeam = size; Match.Level = level; Match.PlayerTeam = side; Match.Seed = Environment.TickCount & 0xFFFFF; Launch(); if (!hosting) return; if (NetSession.Get.Open(Match, Has("-bfHost"))) NetProbe.Drive(Match); else hud.Say(L.T("Could not open the game to others"), 4f);
+            mode = m; size = players; Match.Replica = false; Match.MySeat = -1; Match.Config = new MatchConfig { Mode = mode, RoundsToWin = mode == GameMode.BreachCharge ? 7 : 6, KillsToWin = MatchConfig.Target(mode, size) }; if (Has("-bfWin")) Match.Config.RoundsToWin = Match.Config.KillsToWin = int.Parse(Arg("-bfWin", "6")); Match.Config.SwapAfter = Mathf.Max(1, Match.Config.RoundsToWin - 1); Match.PerTeam = size; Match.Level = level; Match.PlayerTeam = side; Match.Seed = Environment.TickCount & 0xFFFFF; Launch(); if (!hosting) return; if (NetSession.Get.Open(Match, Has("-bfHost"))) NetProbe.Drive(Match); else hud.Say(L.T("Could not open the game to others"), 4f);
         }
 
         void Launch()
@@ -128,20 +132,21 @@ namespace Brassfall.UI
 
         public void Show(Page p)
         {
-            Now = p; menu.gameObject.SetActive(p == Page.Menu); settings.gameObject.SetActive(p == Page.Settings); pause.gameObject.SetActive(p == Page.Pause); results.gameObject.SetActive(p == Page.Results); onlinePage.gameObject.SetActive(p == Page.Online); if (people != null) Destroy(people.gameObject); people = null; if (p == Page.People) { var rows = Sheet(canvas.transform, "People", L.T("Players"), 640f); PeopleList.Fill(rows, Match, t => hud.Say(t, 2f)); Kit.Button(rows, L.T("Back"), 52f, () => Show(Page.Pause)); people = PageOf(rows); } board.gameObject.SetActive(p == Page.Results); if (buy != null) buy.Open(p == Page.Buy && Match.Me != null); hud.gameObject.SetActive(p is Page.None or Page.Buy);
-            bool stop = !NetSession.Online && (p == Page.Pause || p == Page.Settings && before == Page.Pause); Time.timeScale = stop ? 0f : 1f; AudioListener.pause = stop; if (Player != null) { Player.Menu = p != Page.None; if (p == Page.Results) Player.Locked = true; } if (!Application.isBatchMode) { Cursor.lockState = p == Page.None ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = p != Page.None; }
-            var list = p switch { Page.Menu => menu, Page.Settings => settings, Page.Pause => pause, Page.Results => results, Page.Online => onlinePage, Page.People => people, _ => null }; if (list != null && EventSystem.current != null) { var first = list.GetComponentsInChildren<Selectable>().FirstOrDefault(s => s is Button && p == Page.Menu) ?? list.GetComponentInChildren<Selectable>(); EventSystem.current.SetSelectedGameObject(Gamepad.current != null && first != null ? first.gameObject : null); }
+            Now = p; menu.gameObject.SetActive(p == Page.Menu); settings.gameObject.SetActive(p == Page.Settings); controls.gameObject.SetActive(p == Page.Controls); pause.gameObject.SetActive(p == Page.Pause); results.gameObject.SetActive(p == Page.Results); onlinePage.gameObject.SetActive(p == Page.Online); if (people != null) Destroy(people.gameObject); people = null; if (p == Page.People) { var rows = Sheet(canvas.transform, "People", L.T("Players"), 640f); PeopleList.Fill(rows, Match, t => hud.Say(t, 2f)); Kit.Button(rows, L.T("Back"), 52f, () => Show(Page.Pause)); people = PageOf(rows); } board.gameObject.SetActive(p == Page.Results); if (buy != null) buy.Open(p == Page.Buy && Match.Me != null); hud.gameObject.SetActive(p is Page.None or Page.Buy);
+            bool stop = !NetSession.Online && (p == Page.Pause || p is Page.Settings or Page.Controls && before == Page.Pause); Time.timeScale = stop ? 0f : 1f; AudioListener.pause = stop; if (Player != null) { Player.Menu = p != Page.None; if (p == Page.Results) Player.Locked = true; } if (!Application.isBatchMode) { Cursor.lockState = p == Page.None ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = p != Page.None; }
+            var list = p switch { Page.Menu => menu, Page.Settings => settings, Page.Controls => controls, Page.Pause => pause, Page.Results => results, Page.Online => onlinePage, Page.People => people, _ => null }; if (list != null && EventSystem.current != null) { var first = list.GetComponentsInChildren<Selectable>().FirstOrDefault(s => s is Button && p == Page.Menu) ?? list.GetComponentInChildren<Selectable>(); EventSystem.current.SetSelectedGameObject(Gamepad.current != null && first != null ? first.gameObject : null); }
         }
 
         void Update()
         {
             if (joining) Answer(); var net = NetSession.Get.Client; if (net != null && !joining && Match.Running && net.State is NetClient.Stage.Lost or NetClient.Stage.Refused) { if (net.State == NetClient.Stage.Lost && !NetSession.Get.Rejoin) NetSession.Get.Rejoin = true; else if (net.State == NetClient.Stage.Refused) { news = Failure(net); NetSession.Get.Close(); } Reload(); return; }
             if (Match != null && Match.Running && NetSession.Online) { bool was = chat.Typing; chat.Tick(Now is Page.None or Page.Results); if (was != chat.Typing && Now == Page.None) Player.Menu = chat.Typing; if (chat.Busy) return; }
+            if (Now == Page.Controls) { if (!keys.Listening && (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)) { PlayerPrefs.Save(); Show(Page.Settings); } return; }
             var k = Keyboard.current; var g = Gamepad.current; bool Key(Func<Keyboard, bool> f) => k != null && f(k); bool Pad(Func<Gamepad, bool> f) => g != null && f(g); if (Match == null || !Match.Running) { if (Match != null && (Now == Page.Settings && Key(x => x.escapeKey.wasPressedThisFrame))) Show(before); return; }
             if (Key(x => x.escapeKey.wasPressedThisFrame) || Pad(x => x.startButton.wasPressedThisFrame)) { if (Now is Page.None) Show(Page.Pause); else if (Now is Page.Pause or Page.Buy) Show(Page.None); else if (Now == Page.Settings) Show(before); else if (Now == Page.People) Show(Page.Pause); }
-            if (Now is not (Page.None or Page.Buy)) return; if (Match.Me != null && (Key(x => x.bKey.wasPressedThisFrame) || Pad(x => x.dpad.up.wasPressedThisFrame))) { if (Now == Page.Buy) Show(Page.None); else if (Match.Rules.CanBuy(Match.Me.Id)) Show(Page.Buy); else hud.Say(L.T(Match.Config.Rounds ? "You can only buy before the round starts" : "You can only change weapons right after you spawn"), 1.6f); }
-            if (Now == Page.Buy && Pad(x => x.buttonEast.wasPressedThisFrame)) Show(Page.None); bool list = Now == Page.None && (Key(x => x.tabKey.isPressed) || Pad(x => x.selectButton.isPressed)); if (board.gameObject.activeSelf != list) board.gameObject.SetActive(list);
-            if ((Match.Me == null || !Match.Me.Alive) && Now == Page.None && (Key(x => x.spaceKey.wasPressedThisFrame) || Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame || Pad(x => x.buttonSouth.wasPressedThisFrame))) View.Next(1);
+            if (Now is not (Page.None or Page.Buy)) return; if (Match.Me != null && (Bindings.Pressed(Act.Shop) || Pad(x => x.dpad.up.wasPressedThisFrame))) { if (Now == Page.Buy) Show(Page.None); else if (Match.Rules.CanBuy(Match.Me.Id)) Show(Page.Buy); else hud.Say(L.T(Match.Config.FixedGuns ? "This mode hands out the guns" : Match.Config.Rounds ? "You can only buy before the round starts" : "You can only change weapons right after you spawn"), 1.6f); }
+            if (Now == Page.Buy && Pad(x => x.buttonEast.wasPressedThisFrame)) Show(Page.None); bool list = Now == Page.None && (Bindings.Held(Act.Scores) || Pad(x => x.selectButton.isPressed)); if (board.gameObject.activeSelf != list) board.gameObject.SetActive(list);
+            if ((Match.Me == null || !Match.Me.Alive) && Now == Page.None && (Bindings.Pressed(Act.Jump) || Bindings.Pressed(Act.Fire) || Pad(x => x.buttonSouth.wasPressedThisFrame))) View.Next(1);
         }
 
         void LateUpdate()

@@ -48,7 +48,7 @@ namespace Brassfall.Net
             else if (type == Wire.Refused) { Reason = r.U8(); State = Stage.Refused; } else if (type == Wire.Bye) { if (r.U32() == key) State = Stage.Lost; }
             else if (type == Wire.Welcome && State == Stage.Calling)
             {
-                uint k = r.U32(); var d = new Terms { Seat = r.U8(), PerTeam = r.U8() }; d.Config = new MatchConfig { Mode = (GameMode)Mathf.Min(r.U8(), 2), RoundsToWin = r.U8(), SwapAfter = r.U8(), KillsToWin = r.U16(), BuyTime = r.F32(), RoundTime = r.F32(), Respawn = r.F32() }; d.Tick = r.U32(); if (r.Bad || d.PerTeam is < 1 or > 8 || d.Seat >= d.PerTeam * 2) return; key = k; Deal = d; Link.LastHeard = now; State = Stage.Playing;
+                uint k = r.U32(); var d = new Terms { Seat = r.U8(), PerTeam = r.U8() }; d.Config = new MatchConfig { Mode = (GameMode)Mathf.Min(r.U8(), (int)GameMode.Holdpoints), RoundsToWin = r.U8(), SwapAfter = r.U8(), KillsToWin = r.U16(), BuyTime = r.F32(), RoundTime = r.F32(), Respawn = r.F32() }; d.Tick = r.U32(); if (r.Bad || d.PerTeam is < 1 or > 8 || d.Seat >= d.PerTeam * 2) return; key = k; Deal = d; Link.LastHeard = now; State = Stage.Playing;
             }
         }
 
@@ -93,9 +93,11 @@ namespace Brassfall.Net
             }
         }
 
+        readonly int[] owners = new int[3]; readonly float[] turned = new float[3];
         void Snapshot(ref ByteReader r)
         {
             uint tick = r.U32(), ack = r.U32(); if (shots.Last != null && tick <= shots.Last.Value.Tick) return; var rules = Match.Rules; int flags = r.U8(); var m = new MatchRules.Copy { Phase = (MatchPhase)(flags & 3), Swapped = (flags & 4) != 0, Planted = (flags & 8) != 0, Clock = r.U16() / 100f, Round = r.U8(), West = r.U8(), East = r.U8(), LastWinner = r.I8(), LastEnd = (RoundEnd)Mathf.Min(r.U8(), 4), Winner = r.I8(), Carrier = r.I8(), Worker = r.I8(), WorkDone = r.U8() / 25f }; bool loose = (flags & 16) != 0; int site = (flags & 32) != 0 ? 1 : 0; Vector3 charge = Match.Charge; if (m.Planted || loose) { charge = r.Place(); m.ChargeLeft = r.U8() / 5f; if (m.Planted && site < Match.Sites.Count) m.Site = Match.Sites[site].Label; }
+            bool areas = Match.Config.Mode == GameMode.Holdpoints; if (areas) for (int z = 0; z < 3; z++) { owners[z] = Mathf.Clamp(r.I8(), -1, 1); turned[z] = Mathf.Clamp(r.I8() / 100f, -1f, 1f); }
             var me = Match.Me; var card = rules.Cards[me.Id]; int own = r.U8(); bool alive = (own & 1) != 0; card.Money = r.U16(); string primary = Wire.Weapon(r.U8())?.Id, sidearm = Wire.Weapon(r.U8())?.Id, held0 = Wire.Weapon(r.U8())?.Id, held1 = Wire.Weapon(r.U8())?.Id; card.Armor = r.U8(); int t = r.U8(); PlayerState body = default; WeaponState gun = default; int spareAmmo = 0, spareReserve = 0; float health = 0f, armor = 0f, respawn = 0f;
             if (alive) { health = r.U16() / 100f; armor = r.U8(); body = Wire.Player(ref r); gun = Wire.Gun(ref r); spareAmmo = r.U16(); spareReserve = r.U16(); } else respawn = r.U8() / 10f;
             var s = spare.Count > 0 ? spare.Pop() : new Shot(); s.Tick = tick;
@@ -106,7 +108,7 @@ namespace Brassfall.Net
             if (r.Bad) { spare.Push(s); return; }   // nothing below runs on half a packet
             Snapshots++; shots.AddLast(s); while (shots.Count > 40) { spare.Push(shots.First.Value); shots.RemoveFirst(); } double gap = now - newestAt; if (newestAt > 0) jitter += (Math.Abs(gap - Wire.SnapshotEvery / 60.0) - jitter) * 0.05; newestAt = now;
 
-            card.Primary = primary; card.Sidearm = sidearm; card.Kit = (own & 4) != 0; card.Helmet = (own & 16) != 0; card.RespawnIn = respawn; for (int i = 0; i < 3; i++) card.Throwables[i] = t >> (2 * i) & 3; Match.MirrorCharge(charge, loose); foreach (var f in Match.All) if (f != me) rules.Cards[f.Id].Alive = s.Of[f.Id].Alive; card.Alive = alive; rules.Apply(m); if (!alive || !me.Alive) return;
+            card.Primary = primary; card.Sidearm = sidearm; card.Kit = (own & 4) != 0; card.Helmet = (own & 16) != 0; card.RespawnIn = respawn; for (int i = 0; i < 3; i++) card.Throwables[i] = t >> (2 * i) & 3; Match.MirrorCharge(charge, loose); foreach (var f in Match.All) if (f != me) rules.Cards[f.Id].Alive = s.Of[f.Id].Alive; card.Alive = alive; rules.Apply(m); if (areas) for (int z = 0; z < 3; z++) rules.MirrorArea(z, owners[z], turned[z]); if (!alive || !me.Alive) return;
             me.Health = health; me.Armor = armor; me.Helmet = (own & 2) != 0; var g = me.Shooter; if (g.Slot(0)?.Id != held0 || g.Slot(1)?.Id != held1) g.Equip(held0, held1); Reconcile(ack, body, gun, own >> 3 & 1, spareAmmo, spareReserve);
         }
 

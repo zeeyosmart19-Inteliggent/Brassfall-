@@ -114,6 +114,16 @@ namespace Brassfall.AI
                 if (rules.Carrier == Me.Id) { if (Flat(here, site.transform.position) < 1.6f) { Goal = BotGoal.Plant; moving = false; arrived = true; } else { Goal = BotGoal.Plant; GoTo(site.transform.position, true); } return; }
                 HoldNear(site.transform.position, attack ? 5.5f : 6.5f); return;
             }
+            if (rules.Config.Mode == GameMode.Holdpoints && world.Zones.Count > 2)
+            {   // Go where an area is not ours yet, the nearer the better, but spread out. Guard a taken one only for a while.
+                int team = Me.Team; bool mine = zoneIndex >= 0 && rules.Owner[zoneIndex] == team && Mathf.Abs(rules.Turned[zoneIndex]) > 0.95f;
+                if (zoneIndex < 0 || now > zoneSince || mine && Goal == BotGoal.Hold && now > holdUntil)
+                {
+                    float best = float.MaxValue; int pick = 0; for (int z = 0; z < 3; z++) { int there = 0; foreach (var f in world.Fighters) if (f.Alive && f != Me && f.Team == team && Flat(f.State.Position, world.Zones[z].transform.position) < 9f) there++; float cost = Flat(here, world.Zones[z].transform.position) + there * 13f + (rules.Owner[z] == team ? 30f : 0f) + R(0f, 24f); if (cost < best) { best = cost; pick = z; } }
+                    if (pick != zoneIndex) { zoneIndex = pick; holdUntil = 0f; Goal = BotGoal.Idle; } zoneSince = now + R(8f, 14f);
+                }
+                HoldNear(world.Zones[zoneIndex].transform.position, 3f); return;
+            }
             // Patrol: hold a zone for a while, then take another. Late in a round everyone closes on the middle.
             if (world.Zones.Count == 0) { HoldNear(world.SpawnCentre(1 - Me.Team), 8f); return; }
             bool late = rules.Config.Rounds && rules.Phase == MatchPhase.Live && rules.Clock < 40f;

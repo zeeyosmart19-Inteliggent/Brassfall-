@@ -27,7 +27,7 @@ namespace Brassfall.Modes
         {
             if (match != null) { foreach (var b in match.Bots) if (b.WorstStuck > 5f) { stuck++; Debug.Log($"TRIAL stuck {b.Me.name} {b.WorstStuck:F1}s at {b.StuckAt:F1}"); } foreach (var b in match.Bots) if (b.WorstStuck > worst) { worst = b.WorstStuck; worstAt = b.StuckAt; } DestroyImmediate(match.gameObject); }
             if (done == left) { Report(); return; }
-            match = new GameObject("Trial").AddComponent<Match>(); match.enabled = false; match.Seed = seed * 7919 + done; match.Level = level; match.Config = new MatchConfig { Mode = mode, RoundsToWin = toWin, SwapAfter = Mathf.Max(1, toWin - 1), BuyTime = 1f, OverTime = 1f, KillsToWin = toWin * 6 };
+            match = new GameObject("Trial").AddComponent<Match>(); match.enabled = false; match.Seed = seed * 7919 + done; match.Level = level; match.Config = new MatchConfig { Mode = mode, RoundsToWin = toWin, SwapAfter = Mathf.Max(1, toWin - 1), BuyTime = 1f, OverTime = 1f, KillsToWin = mode is GameMode.Crossfire or GameMode.Longshot ? toWin * 6 : MatchConfig.Target(mode, 8) };
             match.Flip = Array.IndexOf(Environment.GetCommandLineArgs(), "-bfFlip") >= 0; match.Begin(); match.Killed += (k, v, _, _) => { if (k != null && k.Team != v.Team) { kills[k.Team]++; Duel(k, v); } }; match.Rules.ChargePlanted += () => Note("planted"); match.Rules.RoundEnded += (w, how) => { rounds++; if (how is RoundEnd.ChargeBlown or RoundEnd.ChargeDefused) Note(how.ToString()); if (match.Rules.Round == 1 && w >= 0) first[w]++; ends[(int)how]++; if (w >= 0) won[w]++; if (w < 0) draws++; else if (match.End(w) == 0) west++; else east++; if (w >= 0) { if (w == match.Rules.Attackers) attackWins++; else defendWins++; } };
         }
 

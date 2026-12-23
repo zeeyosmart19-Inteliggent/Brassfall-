@@ -39,7 +39,25 @@ namespace Brassfall.UI
             note = Kit.Label(root, "Note", Mid, new Vector2(0f, 190f), new Vector2(1200f, 60f), "", 42f, Kit.Paper, TextAlignmentOptions.Center, true); Shade(note); hint = Kit.Label(root, "Hint", new Vector2(0.5f, 0f), new Vector2(0f, 190f), new Vector2(1200f, 40f), "", 25f, Kit.Paper, TextAlignmentOptions.Center, true); Shade(hint); watching = Kit.Label(root, "Watching", new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(900f, 44f), "", 30f, Kit.Paper, TextAlignmentOptions.Center, true); Shade(watching);
             progressBox = Kit.Box(root, "Progress", Mid, new Vector2(0f, -120f), new Vector2(360f, 14f)); progress = Meter(progressBox, "Bar", Vector2.zero, new Vector2(360f, 14f), Kit.Brass); progressBox.gameObject.SetActive(false);
             for (int i = 0; i < 6; i++) { var b = Kit.Box(root, "Feed", Vector2.one, new Vector2(-42f, -24f - i * 42f), new Vector2(560f, 36f)); var plate = Kit.Paint(b, Color.clear); var t = Kit.Text(b, "Text", "", 22f, Kit.Paper, TextAlignmentOptions.Right, true); t.margin = new Vector4(14f, 0f, 14f, 0f); feed.Add(new Line { Box = b, Text = t, Plate = plate }); }
+            for (int z = 0; z < 3; z++)
+            {   // Holdpoints: one plate per area under the clock, and a marker floating over each area.
+                areas[z] = Kit.Box(root, "Area", new Vector2(0.5f, 1f), new Vector2((z - 1) * 64f, -104f), new Vector2(54f, 40f)); Kit.Paint(areas[z], Kit.Ink); areaFill[z] = Kit.Paint(Kit.Box(areas[z], "Fill", Vector2.zero, Vector2.one, new Vector2(0f, 0f), Vector2.zero, Vector2.zero), Color.clear); areaName[z] = Kit.Label(areas[z], "Name", Mid, Vector2.zero, new Vector2(54f, 40f), "ABC"[z].ToString(), 27f, Kit.Paper, TextAlignmentOptions.Center, true);
+                spots[z] = Kit.Box(root, "Spot", Vector2.zero, Vector2.zero, new Vector2(46f, 46f)); spots[z].pivot = Mid; spotBack[z] = Kit.Paint(spots[z], Kit.Ink); spotBack[z].sprite = Kit.Disc; spotName[z] = Kit.Label(spots[z], "Name", Mid, Vector2.zero, new Vector2(120f, 60f), "", 24f, Kit.Paper, TextAlignmentOptions.Center, true); areas[z].gameObject.SetActive(false); spots[z].gameObject.SetActive(false);
+            }
             white = Kit.Paint(Kit.Fill(root, "Flash"), new Color(1f, 1f, 1f, 0f));
+        }
+
+        readonly RectTransform[] areas = new RectTransform[3], spots = new RectTransform[3]; readonly Image[] areaFill = new Image[3], spotBack = new Image[3]; readonly TextMeshProUGUI[] areaName = new TextMeshProUGUI[3], spotName = new TextMeshProUGUI[3];
+        void ShowAreas(MatchRules r, Fighter shown)
+        {
+            bool on = Match.Config.Mode == GameMode.Holdpoints && Match.Zones.Count > 2; var cam = on ? Camera.main != null ? Camera.main : Camera.allCamerasCount > 0 ? Camera.allCameras[0] : null : null; var size = ((RectTransform)transform).rect.size;
+            for (int z = 0; z < 3; z++)
+            {
+                if (areas[z].gameObject.activeSelf != on) areas[z].gameObject.SetActive(on); if (!on) { if (spots[z].gameObject.activeSelf) spots[z].gameObject.SetActive(false); continue; }
+                float turned = r.Turned[z]; int owner = r.Owner[z]; var side = Kit.Team(turned < 0f ? 0 : 1); areaFill[z].color = new Color(side.r, side.g, side.b, owner >= 0 ? 0.85f : 0.5f); areaFill[z].rectTransform.anchorMax = new Vector2(1f, Mathf.Abs(turned));
+                var at = Match.Zones[z].transform.position + Vector3.up * 2.6f; var v = cam != null ? cam.WorldToViewportPoint(at) : -Vector3.one; float far = shown != null ? Vector3.Distance(shown.State.Position, Match.Zones[z].transform.position) : 99f; bool see = v.z > 1f && v.x is > 0.02f and < 0.98f && v.y is > 0.05f and < 0.95f && far > Match.Zones[z].Radius; if (spots[z].gameObject.activeSelf != see) spots[z].gameObject.SetActive(see); if (!see) continue;
+                spots[z].anchoredPosition = new Vector2(v.x * size.x, v.y * size.y); var back = owner >= 0 ? Kit.Team(owner) : Kit.Ink; float clear = Mathf.Lerp(0.18f, 1f, Mathf.InverseLerp(30f, 110f, Vector2.Distance(spots[z].anchoredPosition, size * 0.5f))); spotBack[z].color = new Color(back.r, back.g, back.b, 0.7f * clear); spotName[z].alpha = clear; spotName[z].text = $"{(char)('A' + z)}\n<size=60%>{far:F0} m</size>";
+            }
         }
 
         static void Shade(TextMeshProUGUI t) { var m = t.fontMaterial; m.EnableKeyword("UNDERLAY_ON"); m.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.75f)); m.SetFloat("_UnderlayOffsetX", 0.4f); m.SetFloat("_UnderlayOffsetY", -0.4f); m.SetFloat("_UnderlaySoftness", 0.25f); }
@@ -54,6 +72,8 @@ namespace Brassfall.UI
                 if (f != me) return; hurt = Mathf.Min(1f, hurt + d / 55f); if (h.Attacker < 0 || h.Attacker == me.Id) return; arrowFrom[nextArrow] = Match.All[h.Attacker].State.Position; arrowAge[nextArrow] = 0f; nextArrow = (nextArrow + 1) % 4;
             };
             Match.Killed += (k, v, w, head) => Feed(k, v, w, head); Match.Rules.RoundBegan += Began; Match.Rules.RoundLive += () => Say(Match.Config.Mode == GameMode.BreachCharge && Match.Me != null ? L.T(Match.Me.Team == Match.Rules.Attackers ? "Plant the charge at a marked site" : "Stop them from planting the charge") : L.T("Go!"), 2.6f);
+            Match.Rules.Climbed += id => { if (Match.Me != null && id == Match.Me.Id) Say(L.T("Next gun") + "   " + WeaponCatalog.Get(MatchRules.Ladder[MatchRules.Rung(Match.Rules.Cards[id])]).Name, 1.8f); };
+            Match.Rules.AreaTaken += (z, team) => { if (team >= 0) Say((char)('A' + z) + "   " + L.T(team == 0 ? "Stillwater hold the area" : "Ferrymen hold the area"), 2.2f); };
             Match.Rules.ChargePlanted += () => Say(L.T("The charge is planted") + "  " + Match.Rules.Site, 3f); Match.Rules.RoundEnded += (w, how) => Say(w < 0 ? L.T("Round drawn") : L.T(w == 0 ? "Stillwater win the round" : "Ferrymen win the round"), 4.5f);
         }
         void Began()
@@ -86,8 +106,9 @@ namespace Brassfall.UI
             if (Match == null || !Match.Running) { white.color = Color.clear; return; }
 
             var r = Match.Rules; west.text = r.Score[0].ToString(); east.text = r.Score[1].ToString(); float time = r.Planted ? r.ChargeLeft : r.Clock; int whole = Mathf.Max(0, Mathf.CeilToInt(time)); if (whole != shownClock) { shownClock = whole; clock.text = $"{whole / 60}:{whole % 60:00}"; } clock.color = r.Planted || (r.Phase == MatchPhase.Live && whole <= 10) ? Kit.Warn : Kit.Paper;
-            phase.text = r.Phase == MatchPhase.Buying ? L.T("BUY TIME") : r.Planted ? L.T("CHARGE") + " " + r.Site : r.Phase == MatchPhase.RoundOver ? L.T("ROUND OVER") : Match.Config.Rounds ? L.T("Round") + " " + r.Round : L.T("FIRST TO") + " " + Match.Config.KillsToWin; alive.text = Match.Config.Rounds ? $"<color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(0))}>{r.Living(0)}</color>  {L.T("ALIVE")}  <color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(1))}>{r.Living(1)}</color>" : "";
-            if (me != null) { var c = r.Cards[me.Id]; Number(money, ref shownMoney, c.Money); if (Match.Config.Rounds) { if (!money.text.StartsWith("$")) money.text = "$" + c.Money; } else money.text = ""; extras.text = $"{Have(c, 0, "G", "Frag")}{Have(c, 1, "T", "Flash")}{Have(c, 2, "V", "Smoke")}{(r.Carrier == me.Id ? "   <color=#E3A84A>" + L.T("CHARGE") + "</color>" : c.Kit ? "   " + L.T("KIT") : "")}"; } else { money.text = extras.text = ""; }
+            phase.text = r.Phase == MatchPhase.Buying ? (Match.Config.FixedGuns ? L.T("GET READY") : L.T("BUY TIME")) : r.Planted ? L.T("CHARGE") + " " + r.Site : r.Phase == MatchPhase.RoundOver ? L.T("ROUND OVER") : Match.Config.Rounds ? L.T("Round") + " " + r.Round : L.T("FIRST TO") + " " + Match.Config.KillsToWin; alive.text = Match.Config.Rounds ? $"<color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(0))}>{r.Living(0)}</color>  {L.T("ALIVE")}  <color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(1))}>{r.Living(1)}</color>" : "";
+            if (me != null) { var c = r.Cards[me.Id]; Number(money, ref shownMoney, c.Money); if (Match.Config.Rounds) { if (!money.text.StartsWith("$")) money.text = "$" + c.Money; } else money.text = ""; extras.text = $"{Have(c, 0, KeysPage.Name(Act.Frag), "Frag")}{Have(c, 1, KeysPage.Name(Act.Flash), "Flash")}{Have(c, 2, KeysPage.Name(Act.Smoke), "Smoke")}{(r.Carrier == me.Id ? "   <color=#E3A84A>" + L.T("CHARGE") + "</color>" : c.Kit ? "   " + L.T("KIT") : "")}"; } else { money.text = extras.text = ""; }
+            ShowAreas(r, shown);
             float blind = shown != null ? Mathf.Clamp01((shown.BlindUntil - Match.Now) / Mathf.Max(0.3f, shown.BlindFull * 0.6f)) : 0f; white.color = GameOptions.ReducedFlash ? new Color(0.08f, 0.08f, 0.09f, blind) : new Color(1f, 1f, 0.98f, blind);
             watching.text = me != null && !me.Alive && View.Watching != null ? L.T("Watching") + " " + View.Watching.DisplayName + (Match.Config.Rounds ? "" : "   " + Mathf.CeilToInt(Mathf.Max(0f, r.Cards[me.Id].RespawnIn))) : "";
             bool working = r.Worker >= 0 && shown != null && r.Worker == shown.Id; if (progressBox.gameObject.activeSelf != working) progressBox.gameObject.SetActive(working); if (working) Level(progress, r.WorkDone / r.WorkNeeded); hint.text = BuyMenu.Showing ? "" : Hint(me, r, working);
@@ -95,8 +116,8 @@ namespace Brassfall.UI
 
         string Hint(Fighter me, MatchRules r, bool working)
         {
-            if (me == null || !me.Alive) return ""; if (working) return L.T(r.Planted ? "Defusing" : "Planting"); if (r.CanBuy(me.Id) && r.Phase == MatchPhase.Buying) return "B   " + L.T("Buy weapons"); if (Match.Config.Mode != GameMode.BreachCharge || r.Phase != MatchPhase.Live) return "";
-            if (r.Planted) return me.Team != r.Attackers && (me.State.Position - Match.Charge).sqrMagnitude < 3f ? L.T("Hold F to defuse") : ""; if (r.Carrier != me.Id) return ""; foreach (var z in Match.Sites) if (z.Contains(me.State.Position)) return L.T("Hold F to plant the charge"); return "";
+            if (me == null || !me.Alive) return ""; if (working) return L.T(r.Planted ? "Defusing" : "Planting"); if (r.CanBuy(me.Id) && r.Phase == MatchPhase.Buying) return KeysPage.Name(Act.Shop) + "   " + L.T("Buy weapons"); if (Match.Config.Mode != GameMode.BreachCharge || r.Phase != MatchPhase.Live) return "";
+            if (r.Planted) return me.Team != r.Attackers && (me.State.Position - Match.Charge).sqrMagnitude < 3f ? string.Format(L.T("Hold {0} to defuse"), KeysPage.Name(Act.Use)) : ""; if (r.Carrier != me.Id) return ""; foreach (var z in Match.Sites) if (z.Contains(me.State.Position)) return string.Format(L.T("Hold {0} to plant the charge"), KeysPage.Name(Act.Use)); return "";
         }
         static string Have(PlayerCard c, int i, string key, string name) => c.Throwables[i] > 0 ? $"   <size=80%><color=#E3A84A>{key}</color></size> {L.T(name)}{(c.Throwables[i] > 1 ? " x" + c.Throwables[i] : "")}" : "";
         static void Number(TextMeshProUGUI t, ref int was, int now) { if (was == now) return; was = now; t.text = now.ToString(); }

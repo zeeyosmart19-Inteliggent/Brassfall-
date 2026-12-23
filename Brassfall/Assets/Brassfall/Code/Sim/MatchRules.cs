@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Brassfall.Sim
 {
-    public enum GameMode : byte { LastUnit, Crossfire, BreachCharge }
+    public enum GameMode : byte { LastUnit, Crossfire, BreachCharge, Longshot, ArmoryClimb, Holdpoints }
     public enum MatchPhase : byte { Buying, Live, RoundOver, Finished }
     public enum RoundEnd : byte { None, Eliminated, TimeUp, ChargeBlown, ChargeDefused }
     public enum Throwable : byte { Frag, Flash, Smoke }
@@ -15,7 +15,11 @@ namespace Brassfall.Sim
         public int RoundsToWin = 9, SwapAfter = 8, KillsToWin = 60;
         public float BuyTime = 12f, RoundTime = 105f, OverTime = 5f, MatchTime = 480f, Respawn = 4f;
         public float ChargeTime = 38f, PlantTime = 3.2f, DefuseTime = 7f, KitDefuseTime = 4f;
-        public bool Rounds => Mode != GameMode.Crossfire;
+        public bool Rounds => Mode is GameMode.LastUnit or GameMode.BreachCharge;
+        /// <summary>Modes that hand out the guns themselves. Nothing can be bought there.</summary>
+        public bool FixedGuns => Mode is GameMode.Longshot or GameMode.ArmoryClimb;
+        /// <summary>A sensible target for each mode without rounds.</summary>
+        public static int Target(GameMode m, int perTeam) => m switch { GameMode.ArmoryClimb => MatchRules.Ladder.Length * MatchRules.KillsPerGun, GameMode.Holdpoints => 150, _ => 10 * perTeam };
     }
 
     /// <summary>All money rules in one place.</summary>
@@ -63,6 +67,17 @@ namespace Brassfall.Sim
         public float WorkDone { get; private set; }
         public float WorkNeeded => Planted ? (Worker >= 0 && Cards[Worker].Kit ? Config.KitDefuseTime : Config.DefuseTime) : Config.PlantTime;
         float idle;
+        // Armory Climb: two kills with each gun, the pistol last
+        public const int KillsPerGun = 2;
+        public static readonly string[] Ladder = { "tallis_hornet", "varrow_p12", "corvane_ar1", "varrow_anvil", "ostrand_horizon", "tallis_t4" };
+        public static int Rung(PlayerCard c) => Mathf.Min(c.Kills / KillsPerGun, Ladder.Length - 1);
+        // Holdpoints: who owns each area, and how far it has been turned (-1 west, 1 east)
+        public readonly int[] Owner = { -1, -1, -1 }; public readonly float[] Turned = new float[3]; float pointIn = PointEvery;
+        public const float PointEvery = 2f, TurnTime = 4f;
+        /// <summary>A team that holds nothing while the other holds two or more comes back faster and turns areas faster, so a lost start is not a lost match.</summary>
+        public bool Cornered(int team) { if (Config.Mode != GameMode.Holdpoints) return false; int mine = 0, theirs = 0; foreach (int o in Owner) if (o == team) mine++; else if (o >= 0) theirs++; return mine == 0 && theirs >= 2; }
+        /// <summary>A player reached the next gun. An area changed hands (area, team, or -1 when it was only taken away).</summary>
+        public event Action<int> Climbed; public event Action<int, int> AreaTaken;
 
         public event Action RoundBegan, RoundLive, ChargePlanted; public event Action<int, RoundEnd> RoundEnded; public event Action<int> Finished, Respawn;
 
@@ -81,19 +96,40 @@ namespace Brassfall.Sim
             if (Phase is MatchPhase.Finished or MatchPhase.Buying) return;
             var v = Cards[victim]; if (!v.Alive) return;
             v.Alive = false; v.Deaths++;
-            if (!Config.Rounds) v.RespawnIn = Config.Respawn;
+            if (!Config.Rounds) v.RespawnIn = Config.Respawn * (Cornered(v.Team) ? 0.4f : 1f);
             if (attacker >= 0 && attacker != victim && Cards[attacker].Team != v.Team)
             {
                 var a = Cards[attacker]; a.Kills++; if (head) a.Heads++;
-                if (!Config.Rounds && Phase == MatchPhase.Live) Score[a.Team]++;
+                if (Phase == MatchPhase.Live)
+                {
+                    if (Config.Mode is GameMode.Crossfire or GameMode.Longshot) Score[a.Team]++;
+                    else if (Config.Mode == GameMode.ArmoryClimb) { Score[a.Team] = Mathf.Max(Score[a.Team], a.Kills); if (a.Kills % KillsPerGun == 0 && a.Kills < Ladder.Length * KillsPerGun) { Issue(attacker); Climbed?.Invoke(attacker); } }
+                }
             }
             if (assist >= 0 && assist != attacker && assist != victim) { Cards[assist].Assists++; Cards[assist].Earn(100); }
         }
+        /// <summary>Gives a player the guns this mode wants them to have.</summary>
+        public void Issue(int player)
+        {
+            var c = Cards[player]; if (!Config.FixedGuns) return; string gun = Config.Mode == GameMode.Longshot ? "ostrand_horizon" : Ladder[Rung(c)]; bool pistol = WeaponCatalog.Get(gun).Sidearm; c.Primary = pistol ? null : gun; c.Sidearm = pistol ? gun : null; c.Armor = 100;
+        }
+
+        /// <summary>How many of each team stand in an area this tick. Two turn it twice as fast as one. With both teams inside it waits.</summary>
+        public void Stand(int area, int west, int east, float dt)
+        {
+            if (Config.Mode != GameMode.Holdpoints || Phase != MatchPhase.Live) return; float was = Turned[area], push = Mathf.Clamp(east - west, -2, 2); if (push != 0f && Cornered(push < 0f ? 0 : 1)) push *= 1.75f;
+            if (west > 0 && east > 0) return; if (push == 0f) { float rest = Owner[area] < 0 ? 0f : Owner[area] == 0 ? -1f : 1f; Turned[area] = Mathf.MoveTowards(was, rest, dt / TurnTime * 0.5f); return; }
+            float now = Turned[area] = Mathf.Clamp(was + push * dt / TurnTime, -1f, 1f); int owner = Owner[area];
+            if (owner == 0 && now >= 0f || owner == 1 && now <= 0f) { Owner[area] = -1; AreaTaken?.Invoke(area, -1); } if (now <= -1f && owner != 0) { Owner[area] = 0; AreaTaken?.Invoke(area, 0); } else if (now >= 1f && owner != 1) { Owner[area] = 1; AreaTaken?.Invoke(area, 1); }
+        }
+        /// <summary>A guest takes over what the host says about the areas.</summary>
+        public void MirrorArea(int area, int owner, float turned) { Turned[area] = turned; if (Owner[area] == owner) return; Owner[area] = owner; AreaTaken?.Invoke(area, owner); }
+
         public void Reward(int player, int amount) => Cards[player].Earn(amount);
 
         /// <summary>In Crossfire everything is free, so guns can only be changed right after coming in. Otherwise a swap would be an instant reload.</summary>
         public const float FreshTime = 12f;
-        public bool CanBuy(int player) => Cards[player].Alive && (Phase == MatchPhase.Buying || !Config.Rounds && Cards[player].Fresh < FreshTime);
+        public bool CanBuy(int player) => !Config.FixedGuns && Cards[player].Alive && (Phase == MatchPhase.Buying || !Config.Rounds && Cards[player].Fresh < FreshTime);
 
         public bool Buy(int player, string weapon)
         {
@@ -139,6 +175,7 @@ namespace Brassfall.Sim
             if (Worker >= 0) { idle += dt; if (idle > dt * 2.5f || !Cards[Worker].Alive) { Worker = -1; WorkDone = 0f; } else if (idle < 0f) idle = 0f; }
             if (Phase == MatchPhase.Buying && Clock <= 0f) { Phase = MatchPhase.Live; Clock = Config.Rounds ? Config.RoundTime : Config.MatchTime; RoundLive?.Invoke(); return; }
             if (Phase == MatchPhase.RoundOver) { if (Clock <= 0f) NextRound(); return; }
+            if (Config.Mode == GameMode.Holdpoints && Phase == MatchPhase.Live && (pointIn -= dt) <= 0f) { pointIn += PointEvery; foreach (int o in Owner) if (o >= 0 && Score[o] < Config.KillsToWin) Score[o]++; }
             if (!Config.Rounds) { StepRespawns(dt); if (Phase == MatchPhase.Live && (Clock <= 0f || Score[0] >= Config.KillsToWin || Score[1] >= Config.KillsToWin)) Finish(Score[0] == Score[1] ? -1 : Score[0] > Score[1] ? 0 : 1); return; }
             if (Phase != MatchPhase.Live) return;
             int a = Living(0), b = Living(1);

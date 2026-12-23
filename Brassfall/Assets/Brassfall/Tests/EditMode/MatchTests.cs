@@ -55,6 +55,29 @@ namespace Brassfall.Tests.EditMode
             var r = Rules(GameMode.Crossfire); r.Config.KillsToWin = 3; Live(r); int back = 0; r.Respawn += _ => back++; for (int i = 0; i < 3; i++) { r.Kill(0, 2, -1, false); for (int k = 0; k < 60 * 5; k++) r.Step(Dt); } Assert.AreEqual(2, back, "the match ends on the third kill"); Assert.AreEqual(0, r.Winner);
         }
 
+        [Test] public void LongshotHandsOutOnlySnipersAndSellsNothing()
+        {
+            var r = Rules(GameMode.Longshot); r.Config.KillsToWin = 2; foreach (var c in r.Cards) r.Issue(c.Id); Assert.AreEqual("ostrand_horizon", r.Cards[0].Primary); Assert.IsNull(r.Cards[0].Sidearm); Assert.IsFalse(r.Buy(0, "corvane_ar1")); Assert.IsFalse(r.Buy(0, Throwable.Frag)); Live(r); r.Kill(0, 2, -1, false); r.Kill(1, 3, -1, false); r.Step(Dt); Assert.AreEqual(0, r.Winner);
+        }
+        [Test] public void ArmoryClimbGivesEveryGunInOrderAndEndsAfterTheLast()
+        {
+            var r = Rules(GameMode.ArmoryClimb); r.Config.KillsToWin = MatchConfig.Target(GameMode.ArmoryClimb, 2); r.Issue(0); Live(r); int climbs = 0; r.Climbed += id => { Assert.AreEqual(0, id); climbs++; }; int need = MatchRules.Ladder.Length * MatchRules.KillsPerGun;
+            for (int k = 0; k < need; k++) { string want = MatchRules.Ladder[k / MatchRules.KillsPerGun]; Assert.AreEqual(want, r.Cards[0].Primary ?? r.Cards[0].Sidearm, "kill " + k); while (!r.Cards[2].Alive) r.Step(Dt); r.Kill(0, 2, -1, false); }
+            r.Step(Dt); Assert.AreEqual(MatchPhase.Finished, r.Phase); Assert.AreEqual(0, r.Winner); Assert.AreEqual(MatchRules.Ladder.Length - 1, climbs); foreach (var g in MatchRules.Ladder) Assert.NotNull(WeaponCatalog.Get(g), g);
+        }
+        [Test] public void HoldpointsAreTakenContestedLostAndScored()
+        {
+            var r = Rules(GameMode.Holdpoints); r.Config.KillsToWin = 5; Live(r); void For(float s, int w, int e) { for (float t = 0; t < s && r.Phase == MatchPhase.Live; t += Dt) { r.Stand(0, w, e, Dt); r.Step(Dt); } }
+            For(MatchRules.TurnTime * 0.6f, 1, 0); Assert.AreEqual(-1, r.Owner[0]); float held = r.Turned[0]; For(1f, 1, 1); Assert.AreEqual(held, r.Turned[0], 1e-4f, "a contested area waits"); For(MatchRules.TurnTime * 0.5f, 1, 0); Assert.AreEqual(0, r.Owner[0]);
+            For(MatchRules.TurnTime * 1.05f, 0, 2); Assert.AreEqual(1, r.Owner[0], "two players turn it twice as fast, through neutral to theirs"); int was = r.Score[0]; For(60f, 0, 0); Assert.AreEqual(1, r.Winner); Assert.AreEqual(was, r.Score[0]); Assert.AreEqual(5, r.Score[1]);
+        }
+
+        [Test] public void ATeamHoldingNothingGetsAComebackChance()
+        {
+            var r = Rules(GameMode.Holdpoints); r.Config.KillsToWin = 200; Live(r); for (float t = 0; t < MatchRules.TurnTime + 0.1f; t += Dt) { r.Stand(0, 1, 0, Dt); r.Stand(1, 1, 0, Dt); r.Step(Dt); } Assert.IsTrue(r.Cornered(1)); Assert.IsFalse(r.Cornered(0));
+            r.Kill(0, 2, -1, false); r.Kill(2, 0, -1, false); Assert.Less(r.Cards[2].RespawnIn, r.Cards[0].RespawnIn); r.MirrorArea(2, 1, 1f); Assert.IsFalse(r.Cornered(1));
+        }
+
         // ---------------------------------------------------------------- bots
         sealed class Stage : IBotWorld
         {

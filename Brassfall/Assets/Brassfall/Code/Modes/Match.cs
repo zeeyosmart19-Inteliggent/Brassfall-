@@ -56,7 +56,7 @@ namespace Brassfall.Modes
                 f.Shooter.Fired += () => MakeNoise(f.Eye, 65f, f.Id, "shot"); f.Died += OnDied; f.Hurt += (a, b, c) => Hurt?.Invoke(a, b, c); All.Add(f);
                 if (local) { Me = f; Player.Ticked += (input, dt) => { if (Running) AfterStep(f, input, dt); }; } else if (!Replica) Bots.Add(new BotBrain(f, this, Level, Seed * 1000 + i));
             }
-            Rules.RoundBegan += StartRound; Rules.RoundLive += GoLive; Rules.Respawn += id => { Shop(id); SpawnOne(All[id]); }; Rules.ChargePlanted += () => { ChargeLoose = false; }; Rules.RoundEnded += (_, how) => { if (how == RoundEnd.ChargeBlown) { if (!Replica) Explode(Charge + Vector3.up * 0.3f, -1, 16f, 260f); Burst?.Invoke(new ThrowableSystem.Flying { Kind = Throwable.Frag, Position = Charge, Owner = -1 }); } };
+            Rules.Climbed += id => { if (All[id].Alive) Arm(All[id]); }; Rules.RoundBegan += StartRound; Rules.RoundLive += GoLive; Rules.Respawn += id => { Shop(id); SpawnOne(All[id]); }; Rules.ChargePlanted += () => { ChargeLoose = false; }; Rules.RoundEnded += (_, how) => { if (how == RoundEnd.ChargeBlown) { if (!Replica) Explode(Charge + Vector3.up * 0.3f, -1, 16f, 260f); Burst?.Invoke(new ThrowableSystem.Flying { Kind = Throwable.Frag, Position = Charge, Owner = -1 }); } };
             Running = true; Rules.Begin();
         }
 
@@ -85,7 +85,7 @@ namespace Brassfall.Modes
             {   // Respawn on whichever of your points no enemy is near.
                 at = own.OrderByDescending(s => Mathf.Min(35f, All.Where(e => e.Alive && e.Team != f.Team).Select(e => Vector3.Distance(e.State.Position, s.transform.position)).DefaultIfEmpty(99f).Min()) + rng.Next(6)).First().transform;
             }
-            f.Spawn(at.position, at.eulerAngles.y, move); Arm(f); Bots.Find(b => b.Me == f)?.Reset(); Spawned?.Invoke(f);
+            Rules.Issue(f.Id); f.Spawn(at.position, at.eulerAngles.y, move); Arm(f); Bots.Find(b => b.Me == f)?.Reset(); Spawned?.Invoke(f);
         }
 
         void Update()
@@ -108,7 +108,12 @@ namespace Brassfall.Modes
                 for (int k = 0; k < n && f.Alive; k++) { var i = drive[k]; if (Rules.Phase == MatchPhase.Finished || Config.Rounds && Rules.Phase == MatchPhase.Buying) { i.Move = Vector2.zero; i.Buttons = 0; } f.Step(i, dt, move, collision); AfterStep(f, i, dt); } Bullets.Lag = 0;
             }
             foreach (var f in All) past[f.Id, TickNow % Kept] = (f.State, f.Input.Pitch);
-            Physics.SyncTransforms(); Bullets.Step(dt); Grenades.Step(dt); Rules.Step(dt); Ticked?.Invoke();
+            Physics.SyncTransforms(); Bullets.Step(dt); Grenades.Step(dt); if (Config.Mode == GameMode.Holdpoints) Areas(dt); Rules.Step(dt); Ticked?.Invoke();
+        }
+
+        void Areas(float dt)
+        {
+            for (int z = 0; z < zones.Length && z < 3; z++) { int w = 0, e = 0; foreach (var f in All) if (f.Alive && zones[z].Contains(f.State.Position)) { if (f.Team == 0) w++; else e++; } Rules.Stand(z, w, e, dt); }
         }
 
         void Rewind(int lag)

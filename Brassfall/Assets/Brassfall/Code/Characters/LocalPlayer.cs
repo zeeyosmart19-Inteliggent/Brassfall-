@@ -74,17 +74,15 @@ namespace Brassfall.Characters
         {
             var i = new PlayerInput();
             if (Script != null) { i = Script(); yaw = i.Yaw; pitch = i.Pitch; return i; }
-            var k = Keyboard.current; var m = Mouse.current; var g = Gamepad.current;
+            var m = Mouse.current; var g = Gamepad.current;
             Vector2 look = Vector2.zero; if (Menu) { i.Yaw = yaw; i.Pitch = pitch; return i; }
             void Set(bool on, Buttons b) { if (on) i.Buttons |= b; }
-            if (k != null)
-            {
-                i.Move = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
-                Set(k.spaceKey.isPressed, Buttons.Jump); Set(k.leftCtrlKey.isPressed, Buttons.Crouch); Set(k.zKey.isPressed, Buttons.Prone); Set(k.leftShiftKey.isPressed, Buttons.Sprint);
-                Set(k.leftAltKey.isPressed, Buttons.Walk); Set(k.qKey.isPressed, Buttons.LeanLeft); Set(k.eKey.isPressed, Buttons.LeanRight); Set(k.rKey.isPressed, Buttons.Reload); Set(k.fKey.isPressed, Buttons.Use);
-                Set(k.xKey.isPressed || k.digit1Key.isPressed && guns != null && guns.Active != 0 || k.digit2Key.isPressed && guns != null && guns.Active != 1, Buttons.Swap); Set(k.gKey.isPressed, Buttons.Frag); Set(k.tKey.isPressed, Buttons.Flash); Set(k.vKey.isPressed, Buttons.Smoke);
-            }
-            if (m != null) { look += m.delta.ReadValue() * (Look.MouseDegreesPerCount * GameOptions.Sensitivity); Set(m.leftButton.isPressed, Buttons.Fire); if (GameOptions.ToggleAim) { if (m.rightButton.wasPressedThisFrame) aimOn = !aimOn; Set(aimOn, Buttons.Aim); } else Set(m.rightButton.isPressed, Buttons.Aim); }
+            int On(Act a) => Bindings.Held(a) ? 1 : 0; void Map(Act a, Buttons b) => Set(Bindings.Held(a), b);
+            i.Move = new Vector2(On(Act.Right) - On(Act.Left), On(Act.Forward) - On(Act.Backward));
+            Map(Act.Jump, Buttons.Jump); Map(Act.Crouch, Buttons.Crouch); Map(Act.Prone, Buttons.Prone); Map(Act.Sprint, Buttons.Sprint); Map(Act.Walk, Buttons.Walk); Map(Act.LeanLeft, Buttons.LeanLeft); Map(Act.LeanRight, Buttons.LeanRight); Map(Act.Reload, Buttons.Reload); Map(Act.Use, Buttons.Use); Map(Act.Frag, Buttons.Frag); Map(Act.Flash, Buttons.Flash); Map(Act.Smoke, Buttons.Smoke); Map(Act.Fire, Buttons.Fire);
+            Set(Bindings.Held(Act.Swap) || guns != null && (guns.Active != 0 && Bindings.Held(Act.First) || guns.Active != 1 && Bindings.Held(Act.Second)), Buttons.Swap);
+            if (GameOptions.ToggleAim) { if (Bindings.Pressed(Act.Aim)) aimOn = !aimOn; Set(aimOn, Buttons.Aim); } else Map(Act.Aim, Buttons.Aim);
+            if (m != null) look += m.delta.ReadValue() * (Look.MouseDegreesPerCount * GameOptions.Sensitivity);
             if (g != null)
             {
                 var stick = g.rightStick.ReadValue();

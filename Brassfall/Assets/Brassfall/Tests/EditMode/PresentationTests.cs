@@ -30,6 +30,18 @@ namespace Brassfall.Tests
             var code = File.ReadAllText("Assets/Brassfall/Code/Audio/GameAudio.cs"); foreach (Match m in Regex.Matches(code, "(?:Play|Flat|Bed|Later|Handling)\\((?:\\w+, )?\"([a-z_]+)\"")) if (!m.Groups[1].Value.EndsWith("_")) Assert.IsTrue(have.Contains(m.Groups[1].Value), m.Groups[1].Value);
         }
 
+        [Test] public void KeysCanBeMovedSwappedSavedAndReset()
+        {
+            var kept = new int[Bindings.Count]; for (int i = 0; i < kept.Length; i++) kept[i] = Bindings.Get((Act)i);
+            try
+            {
+                Bindings.Reset(); int jump = Bindings.Get(Act.Jump), use = Bindings.Get(Act.Use); Assert.AreEqual(Bindings.Count, System.Enum.GetValues(typeof(Act)).Length); Assert.AreEqual(Bindings.Count, Enumerable.Range(0, Bindings.Count).Select(i => Bindings.Get((Act)i)).Distinct().Count(), "a default key is used twice");
+                Assert.IsTrue(Bindings.Set(Act.Jump, use)); Assert.AreEqual(jump, Bindings.Get(Act.Use), "the two swap"); Assert.IsTrue(Bindings.Set(Act.Reload, Bindings.Mouse0 + 3)); Assert.AreEqual(4, Bindings.MouseNumber(Act.Reload)); Assert.IsFalse(Bindings.Set(Act.Fire, 0)); Assert.IsFalse(Bindings.Set(Act.Fire, 60), "Escape stays the way out");
+                Bindings.Load(); Assert.AreEqual(use, Bindings.Get(Act.Jump)); Assert.AreEqual(Bindings.Mouse0 + 3, Bindings.Get(Act.Reload)); PlayerPrefs.SetInt("bf.key.Fire", use); Bindings.Load(); Assert.AreEqual(jump, Bindings.Get(Act.Jump), "a broken save falls back to the defaults"); Bindings.Reset(); Assert.AreEqual(use, Bindings.Get(Act.Use));
+            }
+            finally { Bindings.Reset(); for (int i = 0; i < kept.Length; i++) Bindings.Set((Act)i, kept[i]); }
+        }
+
         [Test] public void EveryTextIsTranslatedAndDrawable()
         {
             var keys = new HashSet<string>(L.Keys); Assert.AreEqual(12, L.Codes.Count);

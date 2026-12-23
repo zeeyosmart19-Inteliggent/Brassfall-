@@ -57,6 +57,12 @@ namespace Brassfall.UI
             var r = Box(parent, name, anchor, at, new Vector2(width, 0f)); var g = r.gameObject.AddComponent<VerticalLayoutGroup>(); g.spacing = gap; g.childControlWidth = g.childControlHeight = true; g.childForceExpandWidth = true; g.childForceExpandHeight = false; r.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize; return r;
         }
 
+        /// <summary>Two columns inside a list.</summary>
+        public static RectTransform Grid(Transform list, Vector2 cell)
+        {
+            var r = Box(list, "Grid", new Vector2(0f, 1f), Vector2.zero, Vector2.zero); var g = r.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = cell; g.spacing = new Vector2(8f, 6f); g.constraint = GridLayoutGroup.Constraint.FixedColumnCount; g.constraintCount = 2; return r;
+        }
+
         static Sprite ring, soft, disc;
         public static Sprite Disc => disc != null ? disc : disc = Make(64, d => Mathf.Clamp01((0.92f - d) * 14f));
         /// <summary>Clear in the middle, dark towards the edges: hurt vignette.</summary>

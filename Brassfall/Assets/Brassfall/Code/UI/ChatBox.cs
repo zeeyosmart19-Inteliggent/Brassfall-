@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Brassfall.Characters;
 using Brassfall.Core;
 using Brassfall.Net;
 using TMPro;
@@ -7,7 +8,7 @@ using UnityEngine.InputSystem;
 
 namespace Brassfall.UI
 {
-    /// <summary>Text chat. Y talks to everyone, U to your team. Lines fade after a while.</summary>
+    /// <summary>Text chat to everyone or to your team. Lines fade after a while.</summary>
     public sealed class ChatBox : MonoBehaviour
     {
         readonly List<TextMeshProUGUI> lines = new(); TMP_InputField field; RectTransform entry; bool team; public bool Typing { get; private set; } int closed;
@@ -22,7 +23,7 @@ namespace Brassfall.UI
         public void Open(bool toTeam) { team = toTeam; Typing = true; entry.gameObject.SetActive(true); field.text = ""; field.ActivateInputField(); }
         public void Tick(bool may)
         {
-            var k = Keyboard.current; if (k == null) return; if (Typing) { if (k.escapeKey.wasPressedThisFrame) Close(); return; } if (may && k.yKey.wasPressedThisFrame) Open(false); else if (may && k.uKey.wasPressedThisFrame) Open(true);
+            var k = Keyboard.current; if (k == null) return; if (Typing) { if (k.escapeKey.wasPressedThisFrame) Close(); return; } if (may && Bindings.Pressed(Act.Chat)) Open(false); else if (may && Bindings.Pressed(Act.TeamChat)) Open(true);
         }
         void Update()
         {
