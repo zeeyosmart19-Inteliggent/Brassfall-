@@ -32,6 +32,7 @@ namespace Brassfall.Net
             Match = match; this.hub = hub; seats = kept; using (var r = RandomNumberGenerator.Create()) r.GetBytes(secret); match.Drive = Drive; match.LagOf = id => Find(id)?.Lag ?? 0; match.Ticked += AfterTick;
             match.Spawned += f => ToAll(w => PutSpawn(w, f)); match.Killed += (k, v, info, head) => ToAll(w => { w.U8(Wire.Kill); w.U8(k != null ? k.Id : 255); w.U8(v.Id); w.U8(Wire.IndexOf(info?.Id)); w.U8(head ? 1 : 0); var d = v.LastHit.Direction; w.I8(Mathf.RoundToInt(d.x * 127f)); w.I8(Mathf.RoundToInt(d.y * 127f)); w.I8(Mathf.RoundToInt(d.z * 127f)); });
             match.Hurt += (f, h, d) => { SendHurt(Find(f.Id), f, h, d); if (h.Attacker != f.Id) SendHurt(Find(h.Attacker), f, h, d); };
+            match.Winding += f => ToAll(w => { w.U8(Wire.Wind); w.U8(f.Id); w.U8((int)f.Shooter.ThrowKind); });
             match.Thrown += g => ToAll(w => { w.U8(Wire.Thrown); w.U8((int)g.Kind); w.U8(g.Owner); w.Place(g.Position); w.V3(g.Velocity); });
             foreach (var f in match.All) { int id = f.Id; f.Shooter.Fired += () => shots[id]++; }
         }

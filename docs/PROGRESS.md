@@ -8,8 +8,9 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - [x] Walk, run, strafe, sprint, turn, crouch, crawl, jump from recordings (`MotionLibrary`, `SoldierRig`). Filmed in the studio only, not yet in a match
 - [x] Human speeds: slower sideways and backwards, real time to start, crouch, lie down and get up
 - [x] Reload seen from outside: head, hand, magazine, pouch, action (`HandWork`). Key poses, because no free recording of a reload exists. Filmed with the rifle
-- [x] Old gun lowered before the new one comes up. Pump and bolt are written but not looked at yet
-- [ ] Throw: recording `111_33`, mirrored so the left hand throws. Release about 0.4 s after the key, no shooting meanwhile, bots keep aiming until release, guests on the network need a "throw began" message. First person has no throw at all yet
+- [x] Old gun lowered before the new one comes up. Pump filmed, bolt not looked at yet
+- [x] Throw seen from outside: recording `111_33` mirrored, release 0.42 s after the key, bots keep aiming, guests get a "throw began" message (`Wire.Wind`, version 4). Filmed in the studio, network not checked yet
+- [ ] Throw in first person: nothing is shown yet
 - [ ] Hits push the part that was hit. Deaths: ragdoll whose joints first follow recording `90_18` (hit from the front) or fold forwards, then go limp. Joints must be built in the rest pose
 - [ ] Hit zones of kneeling and lying bodies must match the visible body (`Fighter.PlaceZones`)
 - [ ] Slide pose

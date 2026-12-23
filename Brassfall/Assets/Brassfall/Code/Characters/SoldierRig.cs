@@ -50,7 +50,7 @@ namespace Brassfall.Characters
 
         public void Init()
         {
-            if (ready) return; ready = true; lib = MotionLibrary.Get(); taste = Random.Range(-1f, 1f); idleStand = lib.Find("Swat_ID", true); idleKneel = lib.Find("Male2_B24_WalkToCrouch", true); idleLie = lib.Find("Male1_A9_LieDown", true);
+            if (ready) return; ready = true; lib = MotionLibrary.Get(); taste = Random.Range(-1f, 1f); idleStand = lib.Find("Swat_ID", true); idleKneel = lib.Find("Male2_B24_WalkToCrouch", true); idleLie = lib.Find("Male1_A9_LieDown", true); throwClip = lib.Find("111_33");
             foreach (var t in GetComponentsInChildren<Transform>(true)) if (!bones.ContainsKey(t.name)) bones[t.name] = new Bone { T = t, Rest = Quaternion.Inverse(transform.rotation) * t.rotation, At = transform.InverseTransformPoint(t.position) };
             Bone B(string n) => bones.TryGetValue(n, out var b) ? b : throw new MissingReferenceException("Soldier bone " + n);
             for (int i = 0; i < N; i++) { body[i] = B(MotionLibrary.Names[i]); shown[i] = shownWas[i] = q[i] = Quaternion.identity; }
@@ -71,7 +71,10 @@ namespace Brassfall.Characters
             string s = left ? "_l" : "_r"; Bone h = left ? body[HandL] : body[HandR]; var along = bones["middle_01" + s].At - h.At; var across = bones["index_01" + s].At - bones["pinky_01" + s].At;
             var n = Vector3.Cross(along, across).normalized; return left ? -n : n;
         }
-        void Curl() { foreach (var f in fingers) f.T.localRotation = Quaternion.AngleAxis(f.Thumb ? 12f + f.Joint * 10f : (f.Joint == 0 ? 42f : 52f) * (f.Left ? 0.72f : 1f), f.Hinge) * f.Rest; }
+        void Curl() { foreach (var f in fingers) f.T.localRotation = Quaternion.AngleAxis((f.Thumb ? 12f + f.Joint * 10f : (f.Joint == 0 ? 42f : 52f) * (f.Left ? 0.72f : 1f)) * (f.Left ? closed : 1f), f.Hinge) * f.Rest; }
+        float closed = 1f;
+        /// <summary>Opens and closes the left hand. 1 is its grip on the gun.</summary>
+        void Fingers(float close) { if (Mathf.Abs(close - closed) < 0.02f) return; closed = close; Curl(); }
 
         public void Bind(Fighter f)
         {
@@ -278,6 +281,13 @@ namespace Brassfall.Characters
             }
             // Kneeling, the trunk is held up straight. The recorded person leans on the knee.
             if (kneel > 0f) for (int i = Spine1; i <= Spine3; i++) { var u = q[i] * Vector3.up; q[i] = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(u, Vector3.Slerp(Vector3.up, ahead, 0.10f + 0.03f * i)), kneel * (0.35f + 0.17f * i)) * q[i]; }
+            // A throw is recorded from the hips up. The legs go on with whatever they do.
+            float t = Fighter != null ? Fighter.Shooter.ThrowTime : -1f; swing = t < 0f ? 0f : Mathf.SmoothStep(0f, 1f, t / 0.15f) * (1f - Mathf.SmoothStep(0f, 1f, (t - 0.60f) / 0.33f));
+            if (swing > 0f)
+            {
+                var m = new MotionMoment { Clip = throwClip, Flip = true, Frame = (lib.Clips[throwClip].MarkA + (t - Shooter.ThrowRelease) * (t < Shooter.ThrowRelease ? 1.25f : 1f)) * MotionLibrary.Hz }; lib.Sample(m, thrown, out _); throwTurn = Quaternion.AngleAxis(pitch * 0.45f, right) * Quaternion.Euler(0f, yaw + lib.Face(m), 0f);
+                for (int i = Spine1; i <= Spine3; i++) q[i] = Quaternion.Slerp(q[i], throwTurn * thrown[i], swing * up * 0.9f);
+            }
             // The head looks where the player looks, cheek towards the stock.
             var gaze = Quaternion.Euler(pitch, yaw, 0f); q[Neck] = Quaternion.Slerp(q[Spine3], gaze, Mathf.Lerp(0.5f, 0.62f, prone)); float peek = reload * HandWork.Look(work, Fighter != null && Fighter.Shooter.Weapon.ShellByShell); q[Head] = gaze * Quaternion.Euler(flinch.x * 0.4f + 3f + 4f * aim + 24f * peek, 5f * peek, -side * 6f - Mathf.Lerp(2f, 9f, aim));
         }
@@ -293,7 +303,9 @@ namespace Brassfall.Characters
             // The head belongs above the simulated position, not beside it: that is where bullets are checked.
             var head = Quaternion.Euler(0f, rootYaw, 0f) * new Vector3(hip.x, 0f, hip.z) + Flat(p[Head]); var place = Quaternion.Euler(0f, yaw, 0f) * new Vector3(side * 0.30f, 0f, 0.03f) - head; place = Vector3.ClampMagnitude(Flat(place), Mathf.Lerp(0.17f, 0.85f, prone)); shift = Vector3.Lerp(shift, place, Near(Mathf.Lerp(0.22f, 0.12f, prone), dt));
         }
-        MotionKind kindSeen;
+        MotionKind kindSeen; int throwClip; float swing; Quaternion throwTurn; readonly Quaternion[] thrown = new Quaternion[N];
+        /// <summary>Supplies the grenade that is seen in the hand before it is thrown.</summary>
+        public System.Func<Throwable, Transform> Grenades; Transform grenade; Throwable grenadeKind;
 
         void Legs(Vector3 at, float speed, float dt)
         {
@@ -361,17 +373,17 @@ namespace Brassfall.Characters
             if (shells) Bump(0.86f, new Vector3(-35f, 0f, 15f), new Vector3(0f, 0.25f, 0.2f)); else { Bump(HandWork.Out + 0.03f, new Vector3(45f, 0f, 20f), new Vector3(0f, -0.35f, 0f)); Bump(HandWork.In - 0.01f, new Vector3(-85f, 0f, -30f), new Vector3(0f, 0.65f, 0f)); if (dry) Bump(HandWork.RackEnd, new Vector3(-30f, 20f, 25f), new Vector3(0f, 0f, -0.35f)); }
             Spring(ref jolt, ref joltSpeed, dt); Spring(ref push, ref pushSpeed, dt); float gone = shooter == null ? 0f : next != null ? Mathf.SmoothStep(0f, 1f, (1f - shooter.Swap01) / 0.38f) : Mathf.SmoothStep(0f, 1f, shooter.Swap01 / 0.62f);
             // At the ready the stock sits in the shoulder and points where the player aims. On the run it is lowered, in a sprint it is held across the chest.
-            var turn = gaze * Quaternion.Euler(-kick * 4f, 0f, 0f); turn = Quaternion.Slerp(turn, Quaternion.Euler(36f, facing - Mathf.Lerp(26f, 12f, c) - 20f, 8f), l); turn = Quaternion.Slerp(turn, Quaternion.Euler(0f, facing, 0f) * Quaternion.Euler(20f, -62f, 14f), c); turn = Quaternion.Slerp(turn, Quaternion.Euler(pitch * 0.4f - 17f, yaw - 13f, -30f), r); turn = Quaternion.Slerp(turn, Quaternion.Euler(64f, facing - 30f, 6f), gone) * Quaternion.Euler(jolt);
-            var cheek = p[Head] + gaze * new Vector3(0.072f, -0.088f, 0.055f); var pocket = shoulder + chest * new Vector3(-0.055f, -0.035f, 0.10f); var butt = Vector3.Lerp(pocket, cheek, Mathf.Lerp(0.45f, 0.8f, aim)); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.05f, -0.10f, 0.11f), l); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.05f, -0.21f, 0.15f), c); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.03f, -0.13f, 0.09f), r); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(0.02f, -0.30f, 0.08f), gone) - turn * Vector3.forward * (kick * 0.03f) + turn * push;
-            var origin = butt - turn * Hold.Butt; q[ClavR] = chest * Quaternion.Euler(0f, -9f, 5f); q[ClavL] = chest * Quaternion.Euler(0f, 15f, -4f); p[UpperR] = p[ClavR] + q[ClavR] * (body[UpperR].At - body[ClavR].At); p[UpperL] = p[ClavL] + q[ClavL] * (body[UpperL].At - body[ClavL].At);
+            var turn = gaze * Quaternion.Euler(-kick * 4f, 0f, 0f); turn = Quaternion.Slerp(turn, Quaternion.Euler(36f, facing - Mathf.Lerp(26f, 12f, c) - 20f, 8f), l); turn = Quaternion.Slerp(turn, Quaternion.Euler(0f, facing, 0f) * Quaternion.Euler(20f, -62f, 14f), c); turn = Quaternion.Slerp(turn, Quaternion.Euler(pitch * 0.4f - 17f, yaw - 13f, -30f), r); turn = Quaternion.Slerp(turn, Quaternion.Euler(64f, facing - 30f, 6f), gone); turn = Quaternion.Slerp(turn, Quaternion.Euler(40f, yaw - 28f, 14f), swing) * Quaternion.Euler(jolt);
+            var cheek = p[Head] + gaze * new Vector3(0.072f, -0.088f, 0.055f); var pocket = shoulder + chest * new Vector3(-0.055f, -0.035f, 0.10f); var butt = Vector3.Lerp(pocket, cheek, Mathf.Lerp(0.45f, 0.8f, aim)); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.05f, -0.10f, 0.11f), l); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.05f, -0.21f, 0.15f), c); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.03f, -0.13f, 0.09f), r); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(0.02f, -0.30f, 0.08f), gone); butt = Vector3.Lerp(butt, shoulder + chest * new Vector3(-0.02f, -0.20f, 0.10f), swing) - turn * Vector3.forward * (kick * 0.03f) + turn * push;
+            var origin = butt - turn * Hold.Butt; q[ClavR] = chest * Quaternion.Euler(0f, -9f, 5f); q[ClavL] = Quaternion.Slerp(chest * Quaternion.Euler(0f, 15f, -4f), throwTurn * thrown[ClavL], swing); p[UpperR] = p[ClavR] + q[ClavR] * (body[UpperR].At - body[ClavR].At); p[UpperL] = p[ClavL] + q[ClavL] * (body[UpperL].At - body[ClavL].At);
             // The gun comes closer until the hands can hold it.
-            for (int i = 0; i < 2; i++) { origin += Short(UpperR, LowerR, HandR, origin + turn * Hold.Right); if (r < 0.5f) origin += Short(UpperL, LowerL, HandL, origin + turn * Hold.Left); }
+            for (int i = 0; i < 2; i++) { origin += Short(UpperR, LowerR, HandR, origin + turn * Hold.Right); if (r < 0.5f && swing < 0.3f) origin += Short(UpperL, LowerL, HandL, origin + turn * Hold.Left); }
             if (Gun != null) Gun.SetPositionAndRotation(origin, turn);
 
             // The left hand goes from place to place. Its way is smoothed in the space of the gun, so it never lags behind the gun itself.
-            Vector3 at = Hold.Left; var look = Quaternion.LookRotation(Hold.LeftFingers, palmHold);
-            if (loading) { HandWork.At(work, shells, dry, out var from, out var to, out float k); Place(from, origin, turn, out var a, out var qa); Place(to, origin, turn, out var b, out var qb); at = Vector3.Lerp(a, b, k) + new Vector3(-0.05f, -0.02f, 0f) * (Mathf.Sin(k * Mathf.PI) * Mathf.Min(1f, (b - a).magnitude * 4f)); look = Quaternion.Slerp(qa, qb, k); }
-            float near = handKnown ? Near(0.018f, dt) : 1f; handKnown = true; midAt = Vector3.Lerp(midAt, at, near); midTurn = Quaternion.Slerp(midTurn, look, near); handAt = Vector3.Lerp(handAt, midAt, near); handTurn = Quaternion.Slerp(handTurn, midTurn, near);
+            Vector3 at = Hold.Left; var aimed = Quaternion.LookRotation(Hold.LeftFingers, palmHold);
+            if (loading) { HandWork.At(work, shells, dry, out var from, out var to, out float k); Place(from, origin, turn, out var a, out var qa); Place(to, origin, turn, out var b, out var qb); at = Vector3.Lerp(a, b, k) + new Vector3(-0.05f, -0.02f, 0f) * (Mathf.Sin(k * Mathf.PI) * Mathf.Min(1f, (b - a).magnitude * 4f)); aimed = Quaternion.Slerp(qa, qb, k); }
+            float near = handKnown ? Near(0.018f, dt) : 1f; handKnown = true; midAt = Vector3.Lerp(midAt, at, near); midTurn = Quaternion.Slerp(midTurn, aimed, near); handAt = Vector3.Lerp(handAt, midAt, near); handTurn = Quaternion.Slerp(handTurn, midTurn, near);
             float pump = 0f, reach = 0f, back = 0f; var right = Hold.Right; var rig = parts?.Rig;
             if (rig != null)
             {
@@ -388,7 +400,14 @@ namespace Brassfall.Characters
                 }
             }
             Hand(UpperR, LowerR, HandR, origin + turn * right, turn * Quaternion.LookRotation(new Vector3(-0.10f, -0.42f, 0.90f), new Vector3(-0.96f, 0f, -0.1f)), gaze * new Vector3(0.8f, -1f, -0.4f), false);
-            Hand(UpperL, LowerL, HandL, origin + turn * (handAt + Vector3.back * pump), turn * handTurn, gaze * new Vector3(-0.4f - 0.3f * r, -1f, -0.1f - 0.3f * r), true);
+            var wrist = origin + turn * (handAt + Vector3.back * pump); var bend = gaze * new Vector3(-0.4f - 0.3f * r, -1f, -0.1f - 0.3f * r); var hold = turn * handTurn; float close = loading ? Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(Mathf.Min(work, 1f - work) * 12f)) : 1f;
+            if (swing > 0f)
+            {
+                Vector3 elbow = p[UpperL] + throwTurn * thrown[UpperL] * (body[LowerL].At - body[UpperL].At), end = elbow + throwTurn * thrown[LowerL] * (body[HandL].At - body[LowerL].At); wrist = Vector3.Lerp(wrist, end, swing); bend = Vector3.Slerp(bend.normalized, Vector3.ProjectOnPlane(elbow - p[UpperL], end - p[UpperL]).normalized, swing); hold = Quaternion.Slerp(hold, throwTurn * thrown[HandL] * Quaternion.LookRotation(bones["middle_01_l"].At - body[HandL].At, PalmOf(true)), swing); float t = shooter.ThrowTime; close = t < Shooter.ThrowRelease - 0.03f ? 1.05f : Mathf.Lerp(0.25f, 1f, Mathf.InverseLerp(0.6f, 0.9f, t));
+            }
+            Hand(UpperL, LowerL, HandL, wrist, hold, bend, true); Fingers(Mathf.Lerp(closed, close, Near(0.025f, dt)));
+            bool holds = swing > 0.3f && shooter.ThrowTime < Shooter.ThrowRelease; if (holds && Grenades != null && (grenade == null || grenadeKind != shooter.ThrowKind)) { if (grenade != null) grenade.gameObject.SetActive(false); grenadeKind = shooter.ThrowKind; grenade = Grenades(grenadeKind); }
+            if (grenade != null) { if (grenade.gameObject.activeSelf != holds) grenade.gameObject.SetActive(holds); if (holds) { var look = Quaternion.LookRotation(q[HandL] * (bones["middle_01_l"].At - body[HandL].At), q[HandL] * PalmOf(true)); grenade.SetPositionAndRotation(p[HandL] + look * new Vector3(0f, 0.042f, 0.085f), look * Quaternion.Euler(0f, 0f, 90f)); } }
         }
         static readonly Vector3 palmHold = new(0.35f, 0.9f, -0.35f); float work; Vector3 jolt, joltSpeed, push, pushSpeed, midAt, handAt; Quaternion midTurn, handTurn; bool handKnown; GunParts parts; readonly Dictionary<Transform, GunParts> known = new(); Transform next; Grip nextHold;
         static void Spring(ref Vector3 x, ref Vector3 v, float dt) { v += (-210f * x - 21f * v) * dt; x += v * dt; }
@@ -447,7 +466,7 @@ namespace Brassfall.Characters
             foreach (var r in ragdoll) { r.isKinematic = false; r.linearVelocity = v * 0.8f + lastHit.normalized * 0.7f; r.angularVelocity = Random.insideUnitSphere; r.GetComponent<Collider>().enabled = true; }
             Rigidbody near = null; float best = 9f; foreach (var r in ragdoll) { float d = Vector3.Distance(r.worldCenterOfMass, lastHitPoint); if (d < best) { best = d; near = r; } }
             if (near != null) near.AddForceAtPosition(lastHit * Mathf.Min(near.mass, 9f) * 0.055f, lastHitPoint, ForceMode.Impulse);
-            if (Gun != null) { gunHome = Gun.parent; var g = Gun.gameObject.GetComponent<Rigidbody>(); if (g == null) { g = Gun.gameObject.AddComponent<Rigidbody>(); var c = Gun.gameObject.AddComponent<BoxCollider>(); c.center = new Vector3(0f, 0f, 0.1f); c.size = new Vector3(0.05f, 0.12f, 0.85f); Gun.gameObject.layer = RagdollLayer; g.mass = 3.4f; } g.isKinematic = false; g.linearVelocity = v + Vector3.up * 0.8f; g.angularVelocity = Random.insideUnitSphere * 3f; }
+            if (grenade != null) grenade.gameObject.SetActive(false); if (Gun != null) { gunHome = Gun.parent; var g = Gun.gameObject.GetComponent<Rigidbody>(); if (g == null) { g = Gun.gameObject.AddComponent<Rigidbody>(); var c = Gun.gameObject.AddComponent<BoxCollider>(); c.center = new Vector3(0f, 0f, 0.1f); c.size = new Vector3(0.05f, 0.12f, 0.85f); Gun.gameObject.layer = RagdollLayer; g.mass = 3.4f; } g.isKinematic = false; g.linearVelocity = v + Vector3.up * 0.8f; g.angularVelocity = Random.insideUnitSphere * 3f; }
         }
 
         void StandUp() { limp = false; foreach (var r in ragdoll) { r.isKinematic = true; r.GetComponent<Collider>().enabled = false; } if (Gun != null && Gun.TryGetComponent(out Rigidbody g)) g.isKinematic = true; }

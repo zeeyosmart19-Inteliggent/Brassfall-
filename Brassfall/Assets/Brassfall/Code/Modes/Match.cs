@@ -26,7 +26,7 @@ namespace Brassfall.Modes
         public Vector3 Charge { get; private set; } public bool ChargeLoose { get; private set; }
         /// <summary>Milliseconds the bots needed in the last tick.</summary>
         public double BotMs { get; private set; }
-        public event Action<Fighter, Fighter, WeaponInfo, bool> Killed; public event Action<Fighter> Spawned; public event Action<ThrowableSystem.Flying> Thrown, Burst; public event Action<Fighter, Vector3, float> FriendCalled;
+        public event Action<Fighter, Fighter, WeaponInfo, bool> Killed; public event Action<Fighter> Spawned; public event Action<ThrowableSystem.Flying> Thrown, Burst; public event Action<Fighter> Winding; public event Action<Fighter, Vector3, float> FriendCalled;
         /// <summary>Anything audible: place, how far it carries, who made it, what it is.</summary>
         public event Action<Vector3, float, int, string> Noise; public event Action<Fighter, HitInfo, float> Hurt;
         // Playing with others
@@ -191,6 +191,8 @@ namespace Brassfall.Modes
         public void MirrorSpawn(Fighter f, Vector3 at, float yaw) { Rules.Cards[f.Id].Fresh = 0f; f.Spawn(at, yaw, move); Arm(f); Spawned?.Invoke(f); }
         public void MirrorHurt(Fighter f, HitInfo h, float d) => Hurt?.Invoke(f, h, d);
         public void MirrorCharge(Vector3 at, bool loose) { Charge = at; ChargeLoose = loose; }
+        /// <summary>The host says that somebody has begun to throw.</summary>
+        public void MirrorWind(Fighter f, Throwable kind) { if (f.Alive) f.Shooter.BeginThrow(kind); }
         public void MirrorThrow(int owner, Throwable kind, Vector3 at, Vector3 velocity, float late) { Grenades.Throw(owner, kind, at, velocity); Thrown?.Invoke(Grenades.Live[Grenades.Count - 1]); if (owner >= 0 && owner < All.Count) MakeNoise(at, 7f, owner, "throw"); Grenades.Hurry(late); }
         readonly List<PlayerInput> think = new();
 
@@ -205,9 +207,10 @@ namespace Brassfall.Modes
 
         void AfterStep(Fighter f, in PlayerInput input, float dt)
         {
-            if (!f.Alive) return; float speed = Sounds(f, dt); if (Replica) return;
+            if (!f.Alive) return; float speed = Sounds(f, dt);
             bool press = input.Has(Buttons.Frag) || input.Has(Buttons.Flash) || input.Has(Buttons.Smoke);
-            if (press && !throwHeld[f.Id] && Rules.Phase == MatchPhase.Live) Toss(f, input.Has(Buttons.Frag) ? Throwable.Frag : input.Has(Buttons.Flash) ? Throwable.Flash : Throwable.Smoke); throwHeld[f.Id] = press;
+            if (press && !throwHeld[f.Id] && Rules.Phase == MatchPhase.Live) { var kind = input.Has(Buttons.Frag) ? Throwable.Frag : input.Has(Buttons.Flash) ? Throwable.Flash : Throwable.Smoke; if (Rules.Cards[f.Id].Throwables[(int)kind] > 0 && f.Shooter.BeginThrow(kind)) Winding?.Invoke(f); }
+            throwHeld[f.Id] = press; if (Replica) return; if (f.Shooter.ThrowDue && Rules.Phase == MatchPhase.Live) Toss(f, f.Shooter.ThrowKind);
             if (Config.Mode == GameMode.Colours) { TouchFlags(f); return; }
             if (Config.Mode != GameMode.BreachCharge || Rules.Phase != MatchPhase.Live) return;
             if (ChargeLoose && f.Team == Rules.Attackers && (f.State.Position - Charge).sqrMagnitude < 1.7f) { Rules.Carrier = f.Id; ChargeLoose = false; }

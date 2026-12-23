@@ -9,7 +9,7 @@ namespace Brassfall.Modes
     public sealed class MatchView : MonoBehaviour
     {
         public Match Match; public FirstPerson First; public GameObject[] Soldiers = new GameObject[2], Guns, Throwables; public GameObject Charge;
-        sealed class Body { public SoldierRig Rig; public readonly Dictionary<string, Transform> Guns = new(); }
+        sealed class Body { public SoldierRig Rig; public readonly Dictionary<string, Transform> Guns = new(); public readonly Dictionary<Throwable, Transform> Held = new(); }
         readonly Dictionary<Fighter, Body> bodies = new(); readonly List<Transform>[] flying = { new(), new(), new() }; readonly List<SoldierRig> posed = new(); Transform charge; Light chargeLight; int watching = -1; float deadFor; Fighter killer; bool begun;
         /// <summary>Whose eyes you borrow while you are dead, or null.</summary>
         public Fighter Watching { get; private set; }
@@ -28,6 +28,7 @@ namespace Brassfall.Modes
             if (!bodies.TryGetValue(f, out var b))
             {
                 b = bodies[f] = new Body { Rig = Instantiate(Soldiers[f.Team & 1], transform).GetComponent<SoldierRig>() }; b.Rig.name = "Soldier " + f.DisplayName; b.Rig.Effects = Match.Effects; b.Rig.Blend = () => Match.Blend; if (b.Rig.Gun != null) { b.Rig.Gun.gameObject.SetActive(false); b.Rig.Gun = null; }
+                b.Rig.Grenades = kind => { var prefab = Throwables != null ? Throwables[(int)kind] : null; if (prefab == null) return null; if (!b.Held.TryGetValue(kind, out var g)) { g = b.Held[kind] = Instantiate(prefab, b.Rig.transform).transform; if (f == Match.Eyes) b.Rig.ShadowOnly(true); } return g; };
                 b.Rig.Bind(f); f.Shooter.Changed += () => Give(f, b); f.Shooter.Bullets = Match.Bullets;
             }
             Give(f, b); b.Rig.Place(f.State); if (f != Match.Me) return;

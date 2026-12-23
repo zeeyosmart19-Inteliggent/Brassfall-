@@ -270,7 +270,9 @@ namespace Brassfall.AI
             if (throwing is Throwable t)
             {
                 want = eye + throwAim * 10f; Turn(want, dt, 1.4f);
-                if (Vector3.Angle(Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward, throwAim) < 2.5f) { i.Buttons |= t == Throwable.Frag ? Buttons.Frag : t == Throwable.Flash ? Buttons.Flash : Buttons.Smoke; throwing = null; } else if (now > throwUntil || fight) throwing = null;
+                // The aim stays until the grenade has left the hand.
+                if (gun.ThrowTime >= 0f) { if (gun.ThrowTime > Shooter.ThrowRelease) throwing = null; return; }
+                if (Vector3.Angle(Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward, throwAim) < 2.5f) { i.Buttons |= t == Throwable.Frag ? Buttons.Frag : t == Throwable.Flash ? Buttons.Flash : Buttons.Smoke; if (now > throwUntil) throwing = null; } else if (now > throwUntil || fight) throwing = null;
                 return;
             }
             var goal = Goal; bool working = false;

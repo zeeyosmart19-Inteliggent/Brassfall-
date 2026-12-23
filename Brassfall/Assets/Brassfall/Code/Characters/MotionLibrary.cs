@@ -95,6 +95,8 @@ namespace Brassfall.Characters
 
         /// <summary>Speed over the ground (right, forward) and turning speed at a moment.</summary>
         public Vector2 Speed(in MotionMoment m, out float turning) { ref var c = ref Clips[m.Clip]; int i = Index(c, Mathf.RoundToInt(m.Frame)); turning = m.Flip ? -spin[i] : spin[i]; return new Vector2(m.Flip ? -speed[i].x : speed[i].x, speed[i].y); }
+        /// <summary>Where the hips face at a moment, in degrees from the direction in which the recording was made.</summary>
+        public float Face(in MotionMoment m) { ref var c = ref Clips[m.Clip]; int f = (int)math.floor(m.Frame); float y = Mathf.LerpAngle(yaw[Index(c, f)], yaw[Index(c, f + 1)], m.Frame - f); return m.Flip ? -y : y; }
         public bool Down(in MotionMoment m, bool left) { ref var c = ref Clips[m.Clip]; int i = Index(c, Mathf.RoundToInt(m.Frame)); return (down[i] & (left != m.Flip ? 1 : 2)) != 0; }
         /// <summary>Seconds of recording left, or plenty for one that repeats.</summary>
         public float Left(in MotionMoment m) => Clips[m.Clip].Loop ? 99f : (Clips[m.Clip].Count - 1 - m.Frame) / Hz;

@@ -30,6 +30,17 @@ namespace Brassfall.Characters
         public int Active => slot;
         LocalPlayer player;
 
+        /// <summary>Seconds from the start of a throw until the grenade leaves the hand, and until the gun is up again.</summary>
+        public const float ThrowRelease = 0.42f, ThrowLength = 0.95f;
+        /// <summary>Seconds since the arm went back for a throw, or below zero.</summary>
+        public float ThrowTime { get; private set; } = -1f;
+        public Throwable ThrowKind { get; private set; }
+        /// <summary>True during the one tick in which the grenade leaves the hand.</summary>
+        public bool ThrowDue { get; private set; }
+        /// <summary>Starts a throw with the left hand. A reload is broken off.</summary>
+        public bool BeginThrow(Throwable kind) { if (ThrowTime >= 0f) return false; ThrowTime = 0f; ThrowKind = kind; State.Phase = WeaponPhase.Ready; State.BurstLeft = 0; return true; }
+        void Swing(float dt) { ThrowDue = false; if (ThrowTime < 0f) return; float was = ThrowTime; ThrowTime += dt; ThrowDue = was < ThrowRelease && ThrowTime >= ThrowRelease; if (ThrowTime > ThrowLength) ThrowTime = -1f; }
+
         void Awake()
         {
             player = GetComponent<LocalPlayer>();
@@ -43,7 +54,7 @@ namespace Brassfall.Characters
         {
             slots[0] = WeaponCatalog.Get(primary); slots[1] = WeaponCatalog.Get(sidearm);
             for (int i = 0; i < 2; i++) if (slots[i] != null) states[i] = new WeaponState { Ammo = slots[i].Stats.Magazine, Reserve = slots[i].Reserve };
-            Select(slots[0] != null ? 0 : 1, true);
+            ThrowTime = -1f; ThrowDue = false; Select(slots[0] != null ? 0 : 1, true);
         }
 
         public void Select(int i, bool now = false)
@@ -55,9 +66,9 @@ namespace Brassfall.Characters
 
         public void Tick(in PlayerInput input, Vector3 eye, float dt)
         {
-            bool swap = input.Has(Buttons.Swap); if (swap && !swapHeld) Select(1 - slot); swapHeld = swap;
+            bool swap = input.Has(Buttons.Swap); if (swap && !swapHeld && ThrowTime < 0f) Select(1 - slot); swapHeld = swap;
             Swap01 = Mathf.MoveTowards(Swap01, 0f, dt / Info.SwapTime);
-            bool ready = Swap01 <= 0.15f;
+            Swing(dt); bool ready = Swap01 <= 0.15f && ThrowTime < 0f;
             Aim01 = Mathf.MoveTowards(Aim01, ready && input.Has(Buttons.Aim) && State.Phase == WeaponPhase.Ready ? 1f : 0f, dt / Info.AimTime);
             int shots = WeaponSim.Step(ref State, Weapon, ready && input.Has(Buttons.Fire), ready && input.Has(Buttons.Reload), dt);
             var aim = Quaternion.Euler(input.Pitch, input.Yaw, 0f);
@@ -77,7 +88,7 @@ namespace Brassfall.Characters
         /// <summary>Another player's gun as the host describes it.</summary>
         public void Show(WeaponInfo gun, bool reloading, bool aiming, float dt)
         {
-            if (gun != null && gun != Info) { Info = gun; State = new WeaponState { Ammo = gun.Stats.Magazine, Reserve = gun.Reserve }; Swap01 = 1f; Changed?.Invoke(); }
+            Swing(dt); if (gun != null && gun != Info) { Info = gun; State = new WeaponState { Ammo = gun.Stats.Magazine, Reserve = gun.Reserve }; Swap01 = 1f; Changed?.Invoke(); }
             Swap01 = Mathf.MoveTowards(Swap01, 0f, dt / Info.SwapTime); Aim01 = Mathf.MoveTowards(Aim01, aiming ? 1f : 0f, dt / Info.AimTime);
             if (!reloading) State.Phase = WeaponPhase.Ready; else if (State.Phase != WeaponPhase.Reloading) { State.Phase = WeaponPhase.Reloading; State.PhaseTime = Weapon.ShellByShell ? Weapon.ShellTime : Weapon.ReloadPartial; } else { State.PhaseTime -= dt; if (State.PhaseTime <= 0f) State.PhaseTime = Weapon.ShellByShell ? Weapon.ShellTime : 0.01f; }
         }
