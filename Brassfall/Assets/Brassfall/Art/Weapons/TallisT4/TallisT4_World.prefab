@@ -41,8 +41,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8437238341154362529}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: -0.04134907, z: -0.002322182}
-  m_Size: 0.23164573
+  m_LocalReferencePoint: {x: 0, y: -0.041339867, z: -0.0022839233}
+  m_Size: 0.23156886
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -50,13 +50,15 @@ LODGroup:
   - screenRelativeHeight: 0.1
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 1987877995230048119}
+    - renderer: {fileID: 3367689460480834723}
     - renderer: {fileID: 6302408179791542202}
+    - renderer: {fileID: 242771466702073803}
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 7829398815741702030}
     - renderer: {fileID: 7303052342314120287}
+    - renderer: {fileID: 4010739584030322018}
   - screenRelativeHeight: 0.004
     fadeTransitionWidth: 0
     renderers:
@@ -116,6 +118,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8404964994404244905, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: cf4e3bfb2cdd94ec59a49c59be01270c, type: 2}
     - target: {fileID: -3434823725501030213, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -128,10 +134,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: TallisT4_World
       objectReference: {fileID: 0}
-    - target: {fileID: 2838620412391727170, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
+    - target: {fileID: 1319269917903680406, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: e537cf96b8d354358b9dd2cd8d60ce40, type: 2}
+    - target: {fileID: 4588303685169717502, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: cf4e3bfb2cdd94ec59a49c59be01270c, type: 2}
     - target: {fileID: 6461317266083363690, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -146,9 +156,19 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
---- !u!23 &1987877995230048119 stripped
+--- !u!23 &242771466702073803 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 2838620412391727170, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
+  m_CorrespondingSourceObject: {fileID: 4588303685169717502, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
+  m_PrefabInstance: {fileID: 4391733908132630325}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &3367689460480834723 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 1319269917903680406, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
+  m_PrefabInstance: {fileID: 4391733908132630325}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &4010739584030322018 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -8404964994404244905, guid: 3181e7197369a4782b4d702150ab0346, type: 3}
   m_PrefabInstance: {fileID: 4391733908132630325}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &4285223174460008670 stripped

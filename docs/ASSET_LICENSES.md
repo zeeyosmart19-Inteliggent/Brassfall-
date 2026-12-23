@@ -33,5 +33,11 @@
 | cardboard_box_01 (4k prop) | Poly Haven | Rahul Chaudhary | CC0 | https://polyhaven.com/a/cardboard_box_01 | 2026-12-23 |
 | propane_tank (4k prop) | Poly Haven | Slinc | CC0 | https://polyhaven.com/a/propane_tank | 2026-12-23 |
 | Human body base mesh and skin (MPFB 2.0.18 add-on, installed in Blender) | MakeHuman Community | MakeHuman team | CC0 (assets) | https://static.makehumancommunity.org/mpfb.html | 2026-12-23 |
+| 100STYLE motion capture (Swat, Rushed and other styles) | Zenodo | Ian Mason, Sebastian Starke, Taku Komura | CC BY 4.0 | https://zenodo.org/records/8127870 | 2026-12-23 |
+| Motion capture, Male 1 and Male 2 | ACCAD Motion Lab | The Ohio State University | CC BY 3.0 | https://accad.osu.edu/research/motion-lab/mocap-system-and-data | 2026-12-23 |
+| CMU Graphics Lab Motion Capture Database, BVH conversion by Bruce Hahne | GitHub copy of the conversion | Carnegie Mellon University | Free for research and commercial projects, not to be resold directly | https://github.com/una-dinosauria/cmu-mocap | 2026-12-23 |
+
+All motion was fitted to our own skeleton, cut and compressed into `Resources/Motion.bytes` by `ArtSource/Motion/build_motion.py`.
+CMU asks for this text: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 Made for this project, no outside source: all guns, arms, uniforms and gear (Blender scripts in `ArtSource/`), decals and effect sprites, and all sounds and music (synthesized by the scripts in `ArtSource/Audio`).

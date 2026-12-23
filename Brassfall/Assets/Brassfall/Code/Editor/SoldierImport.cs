@@ -45,6 +45,9 @@ namespace Brassfall.Editor
             Levels(g, all, 0.10f, 0.03f, 0.004f); var p = PrefabUtility.SaveAsPrefabAsset(g, d + weapon + "_World.prefab"); UnityEngine.Object.DestroyImmediate(g); return p;
         }
 
+        /// <summary>Batch step: builds the light version of every gun again.</summary>
+        public static void WorldGuns() { AssetDatabase.Refresh(); foreach (var r in Brassfall.Characters.GunRig.All) WorldGun(r.Model); AssetDatabase.SaveAssets(); Debug.Log("WORLD_GUNS_OK " + Brassfall.Characters.GunRig.All.Length); }
+
         static void Levels(GameObject g, Renderer[] all, float a, float b, float c)
         {
             foreach (var own in g.GetComponentsInChildren<LODGroup>(true)) UnityEngine.Object.DestroyImmediate(own); // the importer adds its own group because of the _LOD names
