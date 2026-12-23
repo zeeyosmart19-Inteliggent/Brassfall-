@@ -102,7 +102,7 @@ namespace Brassfall.Editor
             T Add<T>() where T : VolumeComponent { var c = p.Add<T>(false); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, p); return c; }
             var env = Add<VisualEnvironment>(); env.skyType.Override((int)SkyType.PhysicallyBased); env.skyAmbientMode.Override(SkyAmbientMode.Dynamic); env.cloudType.Override((int)CloudType.CloudLayer);
             var cl = Add<CloudLayer>(); cl.opacity.Override(0.75f); cl.resolution.Override(CloudResolution.CloudResolution2048); cl.layerA.opacityR.Override(0.55f); cl.layerA.opacityG.Override(0.35f); cl.layerA.opacityB.Override(0.75f); cl.layerA.altitude.Override(2600f); cl.layerA.rotation.Override(140f); cl.layerA.lighting.Override(true); cl.layerA.steps.Override(10);
-            Add<PhysicallyBasedSky>();
+            Add<PhysicallyBasedSky>().groundTint.Override(new Color(0.27f, 0.27f, 0.26f));   // the default is brown and tints every ceiling orange
             var fog = Add<Fog>(); fog.enabled.Override(true); fog.meanFreePath.Override(fogDistance); fog.enableVolumetricFog.Override(true); fog.quality.Override(0); fog.baseHeight.Override(0f); fog.maximumHeight.Override(40f); fog.albedo.Override(new Color(0.93f, 0.95f, 1f));
             var ex = Add<Exposure>(); ex.mode.Override(ExposureMode.Fixed); ex.fixedExposure.Override(exposure);
             // adapt = how many stops the eye may open up in dark rooms

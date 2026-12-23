@@ -19,7 +19,8 @@ namespace Brassfall.Editor
     {
         sealed class Heap { public readonly List<Vector3> V = new(), N = new(); public readonly List<int> T = new(); }
         readonly Dictionary<(string, int, int), Heap> heaps = new(); readonly Transform root, solids; readonly string map; readonly Dictionary<string, Material> own = new(); public readonly System.Random Rng; /// <summary>Share of house windows with a light on.</summary>
-        public float LitWindows;
+        public float LitWindows; /// <summary>How much stronger than written every lamp burns, to match the brightness of the map.</summary>
+        public float Power = 1f;
         static readonly int[] cube = Cube();
         public Mason(string map, int seed) { this.map = map; Rng = new System.Random(seed); root = new GameObject("Architecture").transform; solids = new GameObject("Solids").transform; }
         public float R(float a, float b) => a + (float)Rng.NextDouble() * (b - a);
@@ -160,7 +161,7 @@ namespace Brassfall.Editor
         /// <summary>A lamp that also lights by bounce. Shadows are drawn once and kept, so many lamps stay cheap.</summary>
         public Light Lamp(Vector3 at, float lumen, float range, float kelvin, Vector3? aim = null, float angle = 120f, bool shadows = false, Color? tint = null, bool fog = false)
         {
-            var l = new GameObject("Lamp").AddComponent<Light>(); l.type = aim == null ? LightType.Point : LightType.Spot; var h = l.gameObject.AddComponent<HDAdditionalLightData>(); if (aim != null) { l.spotAngle = angle; l.innerSpotAngle = angle * 0.55f; l.transform.rotation = Quaternion.LookRotation(aim.Value + V(0.001f, 0, 0.002f)); } l.lightUnit = LightUnit.Lumen; l.intensity = lumen; l.range = range; l.lightmapBakeType = LightmapBakeType.Mixed;
+            var l = new GameObject("Lamp").AddComponent<Light>(); l.type = aim == null ? LightType.Point : LightType.Spot; var h = l.gameObject.AddComponent<HDAdditionalLightData>(); if (aim != null) { l.spotAngle = angle; l.innerSpotAngle = angle * 0.55f; l.transform.rotation = Quaternion.LookRotation(aim.Value + V(0.001f, 0, 0.002f)); } l.lightUnit = LightUnit.Lumen; l.intensity = lumen * Power; l.range = range; l.lightmapBakeType = LightmapBakeType.Mixed;
             if (tint != null) l.color = tint.Value; else { l.useColorTemperature = true; l.colorTemperature = kelvin; } l.shadows = shadows ? LightShadows.Soft : LightShadows.None; if (shadows) h.shadowUpdateMode = ShadowUpdateMode.OnEnable; h.fadeDistance = 60f; h.affectsVolumetric = fog; l.transform.position = at; l.transform.SetParent(root, true); return l;
         }
         /// <summary>One thin leaf or blade, seen from both sides when its material is.</summary>
@@ -171,14 +172,43 @@ namespace Brassfall.Editor
 
         // ---------------------------------------------------------------- finish
         /// <summary>Writes the merged meshes beside the scene.</summary>
+        /// <summary>Grass, leaves and litter are too small to matter for bounced light.</summary>
+        /// <summary>One plain mesh per material for the light baker. The real ones, with 4K scans and thousands of parts, need over 16 GB there.</summary>
+        public static GameObject Stand()
+        {
+            var all = GameObject.Find("Architecture"); if (all == null) return null;
+            var top = new GameObject("BakeStandIn"); var parts = all.GetComponentsInChildren<MeshFilter>().Select(f => (f, r: f.GetComponent<MeshRenderer>())).Where(x => x.f.sharedMesh != null && !Tiny(x.f.sharedMesh.name) && !x.f.sharedMesh.name.StartsWith("Far") && !x.f.sharedMesh.name.StartsWith("Glow"));
+            foreach (var g in parts.GroupBy(x => x.r.sharedMaterial))
+            {
+                var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>(); foreach (var (f, _) in g) { int s = v.Count; v.AddRange(f.sharedMesh.vertices); n.AddRange(f.sharedMesh.normals); foreach (int i in f.sharedMesh.triangles) t.Add(i + s); }
+                var m = new Mesh { indexFormat = IndexFormat.UInt32 }; m.SetVertices(v); m.SetNormals(n); var uv = v.Select((_, i) => new Vector2(i % 4 is 1 or 2 ? 1 : 0, i % 4 >= 2 ? 1 : 0)).ToArray(); m.SetUVs(0, uv); m.SetUVs(1, uv); m.SetTriangles(t, 0); m.RecalculateBounds();
+                var plain = new Material(Shader.Find("HDRP/Lit")); plain.SetColor("_BaseColor", Average(g.Key)); HDMaterial.ValidateMaterial(plain);   // one-sided on purpose: that is how the baker notices light points inside solid things and ignores them
+                var o = new GameObject("StandIn_" + g.Key.name); o.transform.SetParent(top.transform); o.AddComponent<MeshFilter>().sharedMesh = m; var r = o.AddComponent<MeshRenderer>(); r.sharedMaterial = plain; r.receiveGI = ReceiveGI.LightProbes; r.scaleInLightmap = 0.1f; GameObjectUtility.SetStaticEditorFlags(o, StaticEditorFlags.ContributeGI);
+            }
+            if (GameObject.Find("Underground") != null)
+            {   // Earth all round. Its faces look outward, so light points between the rooms and the soil see only back faces and are thrown away.
+                var earth = GameObject.CreatePrimitive(PrimitiveType.Cube); earth.transform.SetParent(top.transform); earth.transform.position = V(0, 5f, 0); earth.transform.localScale = V(130f, 24f, 90f); var r = earth.GetComponent<MeshRenderer>(); r.sharedMaterial = RenderSetup.Lit("Dark", new Color(0.02f, 0.02f, 0.02f), 0f, 0.1f); r.receiveGI = ReceiveGI.LightProbes; GameObjectUtility.SetStaticEditorFlags(earth, StaticEditorFlags.ContributeGI);
+            }
+            Debug.Log($"STAND_OK {top.transform.childCount} materials"); return top;
+        }
+        /// <summary>The colour a scan has from far away.</summary>
+        static Color Average(Material m)
+        {
+            var c = m.GetColor("_BaseColor"); var t = m.GetTexture("_BaseColorMap"); if (t == null) return c;
+            var small = RenderTexture.GetTemporary(16, 16, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear); var mid = RenderTexture.GetTemporary(256, 256, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear); Graphics.Blit(t, mid); Graphics.Blit(mid, small); RenderTexture.active = small;
+            var p = new Texture2D(16, 16, TextureFormat.RGBAFloat, false, true); p.ReadPixels(new Rect(0, 0, 16, 16), 0, 0); RenderTexture.active = null; var sum = Vector4.zero; foreach (var q in p.GetPixels()) sum += (Vector4)q; sum /= 256f; UnityEngine.Object.DestroyImmediate(p); RenderTexture.ReleaseTemporary(small); RenderTexture.ReleaseTemporary(mid);
+            var l = c.linear; return new Color(l.r * sum.x, l.g * sum.y, l.b * sum.z).gamma;
+        }
+        static bool Tiny(string mat) => mat.StartsWith("Leaf") || mat.StartsWith("Blade") || mat.StartsWith("Fall") || mat.StartsWith("Paper") || mat.StartsWith("Can") || mat.StartsWith("Fruit") || mat is "Dry" or "Bottle";
         public void Finish()
         {
             string path = $"Assets/Brassfall/Maps/{map}_Meshes.asset"; AssetDatabase.DeleteAsset(path); bool first = true; long tris = 0;
             foreach (var (k, h) in heaps.OrderBy(x => x.Key))
             {
-                var m = new Mesh { name = $"{k.Item1}_{k.Item2}_{k.Item3}", indexFormat = h.V.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; m.SetVertices(h.V); m.SetNormals(h.N); m.SetTangents(h.N.Select(n => { var t = Vector3.Cross(n, Mathf.Abs(n.y) > 0.9f ? Vector3.right : Vector3.up).normalized; return new Vector4(t.x, t.y, t.z, 1f); }).ToArray()); m.SetTriangles(h.T, 0); m.RecalculateBounds(); MeshUtility.SetMeshCompression(m, ModelImporterMeshCompression.Off); tris += h.T.Count / 3;
+                var m = new Mesh { name = $"{k.Item1}_{k.Item2}_{k.Item3}", indexFormat = h.V.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; m.SetVertices(h.V); m.SetNormals(h.N); m.SetTangents(h.N.Select(n => { var t = Vector3.Cross(n, Mathf.Abs(n.y) > 0.9f ? Vector3.right : Vector3.up).normalized; return new Vector4(t.x, t.y, t.z, 1f); }).ToArray());  m.SetTriangles(h.T, 0); m.RecalculateBounds(); MeshUtility.SetMeshCompression(m, ModelImporterMeshCompression.Off); tris += h.T.Count / 3;
                 if (first) AssetDatabase.CreateAsset(m, path); else AssetDatabase.AddObjectToAsset(m, path); first = false;
                 var g = new GameObject(m.name); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = Mat(k.Item1); if (k.Item1.StartsWith("Glow")) r.shadowCastingMode = ShadowCastingMode.Off; g.transform.SetParent(root, true); g.isStatic = true;
+                GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic);   // bounced light uses the simple copies from Stand()
             }
             Debug.Log($"MAP {map} meshes {heaps.Count} triangles {tris} solids {solids.childCount}");
         }

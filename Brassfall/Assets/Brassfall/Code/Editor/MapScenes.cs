@@ -16,7 +16,7 @@ namespace Brassfall.Editor
     /// <summary>Builds the maps after Drydock Nine. Every map is about 96 by 54 metres, west team -X, east team +X, lanes A north, B middle, C south. What matters for the fight is mirrored, so neither end is better.</summary>
     public static partial class MapScenes
     {
-        sealed class Plan { public string Name; public Action Make; public Vector3 Sun; public float Lux, Kelvin, Exposure, Fog, Adapt, Ambient = 1.4f; public Vector3 Menu; public float MenuYaw; public Vector3 A, B, C; public float Clouds = 0.55f, Probe = 1.25f; public (string label, Vector3 at, Vector3 to, float fov)[] Views; }
+        sealed class Plan { public string Name; public Action Make; public Vector3 Sun; public float Lux, Kelvin, Exposure, Fog, Adapt, Ambient = 1.4f; public Vector3 Menu; public float MenuYaw; public Vector3 A, B, C; public float Clouds = 0.55f, Probe = 1.25f, Lamps = 1f; public (string label, Vector3 at, Vector3 to, float fov)[] Views; }
         static Mason m; static Transform props, paint; static Plan now;
         public static string PathOf(string name) => "Assets/Brassfall/Maps/" + name + ".unity";
         static Vector3 V(float x, float y, float z) => new(x, y, z);
@@ -39,11 +39,23 @@ namespace Brassfall.Editor
         static void Make(Plan p)
         {
             now = p; EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var look = RenderSetup.CreateLook(p.Name, p.Sun, p.Lux, p.Kelvin, p.Exposure, p.Fog, p.Adapt, p.Ambient); if (look.TryGet(out CloudLayer cl)) { cl.opacity.Override(Mathf.Clamp01(p.Clouds + 0.2f)); cl.layerA.opacityR.Override(p.Clouds); cl.layerA.opacityG.Override(p.Clouds * 0.8f); }
-            m = new Mason(p.Name, p.Name.Length * 131 + p.Name[0]); props = new GameObject("Props").transform; paint = new GameObject("Paint").transform; p.Make(); m.Finish(); Limits(); Markers(p);
+            m = new Mason(p.Name, p.Name.Length * 131 + p.Name[0]) { Power = p.Lamps }; props = new GameObject("Props").transform; paint = new GameObject("Paint").transform; p.Make(); Details(p.Name); m.Finish(); Limits(); Markers(p);
             foreach (var d in paint.GetComponentsInChildren<DecalProjector>()) d.drawDistance = 38f;
-            var area = new Bounds(V(0, 3.4f, 0), V(97, 14, 55)); LightBake.Prepare(area, p.Probe); LightBake.Walkable(area, $"Assets/Brassfall/Maps/{p.Name}_Nav.asset");
+            var area = new Bounds(V(0, 3.4f, 0), V(97, 14, 55)); LightBake.Prepare(area, p.Probe); foreach (var (c, size) in Halls(p.Name)) LightBake.Mirror(p.Name, c, size + Vector3.one * 0.6f, 0f, 0.2f); if (p.Name == "Line6Terminus") new GameObject("Underground"); LightBake.Walkable(area, $"Assets/Brassfall/Maps/{p.Name}_Nav.asset");
             RangeScene.AddPlayer(V(-41f, 0.1f, 2f), 90f); RangeScene.AddMatch(); var ui = UnityEngine.Object.FindAnyObjectByType<GameUi>(); ui.MenuSpot = p.Menu; ui.MenuYaw = p.MenuYaw; EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), PathOf(p.Name));
         }
+
+        /// <summary>Rooms that need reflections of their own, or shiny floors inside would mirror the open sky.</summary>
+        static (Vector3, Vector3)[] Halls(string map) => map switch
+        {
+            "KilnStreet" => new[] { (V(-9.4f, 3.6f, 0), V(7.2f, 7.2f, 16)), (V(9.4f, 3.6f, 0), V(7.2f, 7.2f, 16)) },
+            "Line6Terminus" => new[] { (V(0, 3.4f, 0), V(68, 9f, 25)), (V(0, 2.1f, 19.8f), V(96, 4.6f, 13.6f)), (V(0, 2.1f, -19.8f), V(96, 4.6f, 13.6f)), (V(-41, 2.4f, 0), V(14, 5.2f, 25)), (V(41, 2.4f, 0), V(14, 5.2f, 25)) },
+            "ColdLedger" => new[] { (V(0, 3.4f, 0), V(29.6f, 7.4f, 17.6f)) },
+            "TurbineHall" => new[] { (V(0, 5.6f, 0), V(68, 12f, 28)), (V(0, 2.6f, 20.6f), V(96, 5.6f, 13)), (V(0, 2.6f, -20.6f), V(96, 5.6f, 13)), (V(-41, 2.8f, 0), V(13.6f, 6f, 28)), (V(41, 2.8f, 0), V(13.6f, 6f, 28)) },
+            "RedQuarry" => new[] { (V(0, 2.2f, -18f), V(37, 4.8f, 10)) },
+            "MonsoonMarket" => new[] { (V(0, 2.4f, 0), V(29, 5.2f, 19.4f)) },
+            _ => new[] { (V(0, 1.9f, 1.4f), V(12, 4f, 5.4f)), (V(-11.4f, 1.9f, 1.4f), V(11, 4f, 5.4f)), (V(11.4f, 1.9f, 1.4f), V(11, 4f, 5.4f)), (V(0, 1.9f, 7.5f), V(33.6f, 4f, 6.6f)), (V(0, 1.9f, -4.7f), V(33.6f, 4f, 6.4f)) }
+        };
 
         static void Limits()
         {
@@ -90,7 +102,7 @@ namespace Brassfall.Editor
         static void Cloth(string mat, Vector3 top, float w, float h) { const int n = 16; float o = m.R(0, 9); Vector3 At(int i, float v) => top + V((i / (float)n - 0.5f) * w * (1f - 0.04f * v), -h * v, (Mathf.Sin(i * 1.35f + o) * 0.028f + Mathf.Sin(i * 0.5f + o) * 0.05f) * (0.35f + v)); for (int i = 0; i < n; i++) for (int k = 0; k < 4; k++) { Vector3 a = At(i, k / 4f), b = At(i + 1, k / 4f), c = At(i + 1, (k + 1) / 4f), d = At(i, (k + 1) / 4f); foreach (int s in new[] { -1, 1 }) m.Face(mat, V(0, 0, s), a, b, c, d); } }
         /// <summary>A framed notice or poster. Every text is made up for this game.</summary>
         static void Poster(Vector3 at, float yaw, float w, float h, string back, Color ink, params string[] lines) { var q = Quaternion.Euler(0, yaw, 0); m.Turned("Frame", at, V(w + 0.1f, h + 0.1f, 0.035f), q, SurfaceKind.Metal, false); m.Turned(back, at + q * V(0, 0, -0.014f), V(w, h, 0.016f), q, SurfaceKind.Plaster, false, 0.002f); for (int i = 0; i < lines.Length; i++) if (lines[i].Length > 0) Words(lines[i], at + q * V(0, h * (0.5f - (i + 0.7f) / (lines.Length + 0.4f)), -0.026f), yaw, Mathf.Min(w / Mathf.Max(3f, lines[i].Length) * 1.35f, h / lines.Length * 0.7f), ink); }
-        static void Glows() { m.Use("Yellow", Surfaces.Painted("painted_plaster_wall", 1.8f, new Color(0.95f, 0.58f, 0.06f), "_Yellow")); m.Use("Ink1", RenderSetup.Lit("Ink1", new Color(0.05f, 0.12f, 0.20f), 0, 0.5f)); m.Use("Ink2", RenderSetup.Lit("Ink2", new Color(0.36f, 0.07f, 0.04f), 0, 0.5f)); m.Use("Ink3", RenderSetup.Lit("Ink3", new Color(0.62f, 0.55f, 0.38f), 0, 0.4f)); m.Use("Ink4", RenderSetup.Lit("Ink4", new Color(0.05f, 0.16f, 0.11f), 0, 0.5f)); m.Use("GlowWarm", Mason.Glow("Warm", new Color(1f, 0.62f, 0.28f), 9000f)); m.Use("GlowCold", Mason.Glow("Cold", new Color(0.82f, 0.94f, 1f), 9000f)); }
+        static void Glows() { m.Use("Yellow", Surfaces.Painted("painted_plaster_wall", 1.8f, new Color(0.70f, 0.46f, 0.09f), "_Yellow")); m.Use("Ink1", RenderSetup.Lit("Ink1", new Color(0.05f, 0.12f, 0.20f), 0, 0.5f)); m.Use("Ink2", RenderSetup.Lit("Ink2", new Color(0.36f, 0.07f, 0.04f), 0, 0.5f)); m.Use("Ink3", RenderSetup.Lit("Ink3", new Color(0.62f, 0.55f, 0.38f), 0, 0.4f)); m.Use("Ink4", RenderSetup.Lit("Ink4", new Color(0.05f, 0.16f, 0.11f), 0, 0.5f)); m.Use("GlowWarm", Mason.Glow("Warm", new Color(1f, 0.62f, 0.28f), 9000f)); m.Use("GlowCold", Mason.Glow("Cold", new Color(0.82f, 0.94f, 1f), 9000f)); }
         static void Weather(bool snow, float amount, Vector3 wind) { var w = new GameObject("Weather").AddComponent<Brassfall.World.Weather>(); w.Snow = snow; w.Amount = amount; w.Wind = wind; w.Drop = Fx.WeatherDrop(snow); }
         static GameObject Bare(GameObject g) { foreach (var c in g.GetComponentsInChildren<Collider>()) UnityEngine.Object.DestroyImmediate(c); return g; }
         /// <summary>A rolling shelf unit full of file boxes. Solid.</summary>

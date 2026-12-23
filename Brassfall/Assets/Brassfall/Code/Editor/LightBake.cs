@@ -43,12 +43,23 @@ namespace Brassfall.Editor
             set.TryAddScene(AssetDatabase.AssetPathToGUID(scene)); EditorUtility.SetDirty(set); AssetDatabase.SaveAssets();
             ProbeReferenceVolume.instance.SetActiveBakingSet(set);
             // One rendered frame starts the render pipeline and with it the probe system.
-            var cam = new GameObject("tmp").AddComponent<Camera>(); cam.targetTexture = new RenderTexture(64, 64, 24); cam.Render(); UnityEngine.Object.DestroyImmediate(cam.gameObject);
-            if (!AdaptiveProbeVolumes.BakeAsync()) { Debug.LogError("LIGHT_BAKE did not start"); Batch.Exit(6); return; }
+            var cam = new GameObject("tmp").AddComponent<Camera>(); cam.targetTexture = new RenderTexture(64, 64, 24); cam.Render();
+            // The baker takes its sky from the pipeline, which needs a while to draw it. Starting at once bakes a black sky.
+            int frames = 0; bool begun = false; var stand = Mason.Stand(); var set2 = Lightmapping.lightingSettings; set2.lightmapResolution = 1f; set2.indirectResolution = 0.5f; EditorUtility.SetDirty(set2);
             Batch.Waiting = () =>
             {
+                if (!begun)
+                {
+                    cam.Render(); if (++frames < 60) return false;
+                    UnityEngine.Object.DestroyImmediate(cam.gameObject); begun = true; Debug.Log($"LIGHT_SKY {RenderSettings.ambientProbe[0, 0]:F3} {RenderSettings.ambientProbe[1, 0]:F3} {RenderSettings.ambientProbe[2, 0]:F3} box {RenderSettings.skybox}");
+                    if (!AdaptiveProbeVolumes.BakeAsync()) { Debug.LogError("LIGHT_BAKE did not start"); Batch.Exit(6); return true; }
+                    return false;
+                }
                 if (AdaptiveProbeVolumes.isRunning) return false;
+                if (stand != null) UnityEngine.Object.DestroyImmediate(stand);
                 EditorSceneManager.SaveOpenScenes(); AssetDatabase.SaveAssets();
+                // Unity gives every scene in a folder the same file name, so the next bake would overwrite this one.
+                var data = Lightmapping.lightingDataAsset; string own = scene.Replace(".unity", "_LightingData.asset"), was = data == null ? own : AssetDatabase.GetAssetPath(data); if (was != own) { AssetDatabase.DeleteAsset(own); string e = AssetDatabase.MoveAsset(was, own); if (e != "") { Debug.LogError("LIGHT_BAD " + e); Batch.Exit(6); } }
                 // 16 bytes per brick. A handful of bricks means the baker did not see the geometry (a crashed shader compiler does this).
                 long bricks = new System.IO.FileInfo(setPath.Replace(".asset", ".CellBricksData.bytes")).Length / 16;
                 if (bricks < 100) { Debug.LogError($"LIGHT_BAD only {bricks} probe bricks"); Batch.Exit(6); } else Debug.Log($"LIGHT_OK {scene} bricks={bricks}");
@@ -67,10 +78,10 @@ namespace Brassfall.Editor
             var n = new GameObject("NavArea"); n.SetActive(false); n.AddComponent<NavArea>().Data = data; n.SetActive(true); Debug.Log($"NAV_OK sources={sources.Count}");
         }
 
-        public static void Mirror(string name, Vector3 centre, Vector3 size, float yaw = 0f)
+        public static void Mirror(string name, Vector3 centre, Vector3 size, float yaw = 0f, float blend = 0.8f)
         {
             var g = new GameObject("Reflection_" + name); g.transform.SetPositionAndRotation(centre, Quaternion.Euler(0, yaw, 0)); var p = g.AddComponent<ReflectionProbe>(); p.size = size; var h = g.AddComponent<HDAdditionalReflectionData>();
-            h.mode = ProbeSettings.Mode.Realtime; h.realtimeMode = ProbeSettings.RealtimeMode.OnEnable; h.influenceVolume.shape = InfluenceShape.Box; h.influenceVolume.boxSize = size; h.influenceVolume.boxBlendDistancePositive = h.influenceVolume.boxBlendDistanceNegative = Vector3.one * 0.8f;
+            h.mode = ProbeSettings.Mode.Realtime; h.realtimeMode = ProbeSettings.RealtimeMode.OnEnable; h.influenceVolume.shape = InfluenceShape.Box; h.influenceVolume.boxSize = size; h.influenceVolume.boxBlendDistancePositive = h.influenceVolume.boxBlendDistanceNegative = Vector3.one * blend;
         }
     }
 }
