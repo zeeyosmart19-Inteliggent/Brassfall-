@@ -43,10 +43,13 @@ namespace Brassfall.Modes
         }
 
         /// <summary>Soldiers standing in front of the menu camera.</summary>
+        /// <summary>Where one of the two menu soldiers stands and which way it looks.</summary>
+        public static PlayerState MenuPlace(int i, Vector3 spot, float yaw) { var turn = Quaternion.Euler(0f, yaw, 0f); return new PlayerState { Position = spot + turn * Vector3.right * (i == 0 ? -0.62f : 0.62f) + turn * Vector3.back * (i * 0.35f), Yaw = yaw + (i == 0 ? 24f : -20f) }; }
+
         public void PoseForMenu(Vector3 spot, float yaw)
         {
-            if (posed.Count == 0) { posed.Add(Instantiate(Soldiers[0], transform).GetComponent<SoldierRig>()); posed.Add(Instantiate(Soldiers[1], transform).GetComponent<SoldierRig>()); foreach (var p in posed) p.Place(new PlayerState { Position = spot, Yaw = yaw }); }
-            var side = Quaternion.Euler(0f, yaw, 0f) * Vector3.right; for (int i = 0; i < posed.Count; i++) posed[i].Pose(spot + side * (i == 0 ? -0.62f : 0.62f) + Quaternion.Euler(0f, yaw, 0f) * Vector3.back * (i * 0.35f), default, yaw + (i == 0 ? 24f : -20f), 16f + Mathf.Sin(Time.time * 0.6f + i) * 1.2f, 1.8f, 0f, true, Mathf.Min(Time.deltaTime, 0.05f));
+            if (posed.Count == 0) { posed.Add(Instantiate(Soldiers[0], transform).GetComponent<SoldierRig>()); posed.Add(Instantiate(Soldiers[1], transform).GetComponent<SoldierRig>()); for (int i = 0; i < posed.Count; i++) posed[i].Place(MenuPlace(i, spot, yaw)); }
+            for (int i = 0; i < posed.Count; i++) { var at = MenuPlace(i, spot, yaw); posed[i].Pose(at.Position, default, at.Yaw, 16f + Mathf.Sin(Time.time * 0.6f + i) * 1.2f, 1.8f, 0f, true, Mathf.Min(Time.deltaTime, 0.05f)); }
         }
 
         void LateUpdate()

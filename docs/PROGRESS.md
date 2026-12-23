@@ -13,7 +13,10 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - [x] Throw seen from outside: recording `111_33` mirrored, release 0.42 s after the key, bots keep aiming, guests get a "throw began" message (`Wire.Wind`, version 4). Filmed in the studio, network not checked yet
 - [ ] Throw in first person: nothing is shown yet
 - [x] Hits push the part that was hit (`Struck`). Deaths (`Dead`, `Ragdoll`): recorded fall on the back, recorded knees giving way, or loose at once, then physics whose muscles follow the recording and fade. Joints are built in the rest pose. Filmed: front, back, side, head, running, crouching, lying, grenade
-- [ ] NEXT: hit zones. Measured with `MotionReel.Zones`, numbers in `docs/data/zones_before.txt`. Standing and kneeling heads and chests match. LYING IS WRONG: the zones stand upright at the head, while the visible chest is 0.37 m, the hips 0.59 m and the feet 1.4 m behind it, so bullets pass through the back and legs. Head while crouch walking is 0.10 m too far forward, standing knees 0.13 m outside. Fix in `Fighter.PlaceZones`, then measure again and run the tests
+- [x] Hit zones follow the body standing, running, kneeling, crouch-walking and lying (`Fighter.PlaceZones`, numbers in `docs/data/zones_after.txt`). Hands are left out on purpose; running feet are still off by 0.19 m on average
+- [x] First-person hands play the recorded reload on all six guns, with a forearm that bends at the wrist (`ArmImport`, `WeaponArms`)
+- [x] Credits page in Settings. Menu soldiers start where they stand, so their legs no longer spread
+- [ ] Small flaw: from the hip the sniper's bolt can hardly be seen moving
 - [x] Slide pose from recording `131_05`
 - [ ] First person: bob from the recorded chest instead of sine waves, sprint pose must blend instead of jump
 - [ ] Then: look at a real match, EditMode, PlayMode, network check, bot trials (speeds changed), frame time
@@ -31,6 +34,8 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 ## Balance (docs/balance.sh, Regular bots, equal money)
 - Breach Charge: attackers win about 54% over the last three runs (879 rounds). Single runs swing from 47 to 61%. Map ends 45 to 55%
 - Last Unit: the east end still wins about 60% of rounds. Trading ends at half-time evens it out between the teams (46 to 54% per run). The map itself is not yet inside the guide's 45 to 55%
+
+- 2026-12-23, after the new hit zones: attackers win 218 of 347 rounds (63%). The version from before that wins 112 of 169 (66%) with the same bots and seeds, so the cause is older than the hit zones. Needs work
 
 ## Open
 - [ ] Look scores below 4, see LOOK_SCORES.md

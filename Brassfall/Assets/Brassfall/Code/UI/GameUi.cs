@@ -19,14 +19,14 @@ namespace Brassfall.UI
     /// <summary>The whole interface and its flow: menu, match, pause, settings, results and back to the menu.</summary>
     public sealed class GameUi : MonoBehaviour
     {
-        public enum Page { None, Menu, Settings, Pause, Buy, Results, Online, People, Controls }
+        public enum Page { None, Menu, Settings, Pause, Buy, Results, Online, People, Controls, Credits }
         public LocalPlayer Player; public FirstPerson First; public Match Match; public MatchView View;
         public Page Now { get; private set; }
         /// <summary>Where the menu camera stands and what it looks at.</summary>
         public Vector3 MenuSpot = new(-34f, 0.02f, -15f); public float MenuYaw = 180f;
         // Choices survive the scene reload between matches.
         static GameMode mode = GameMode.BreachCharge; static BotLevel level = BotLevel.Regular; static int size = 5, side; static bool again, hosting; static string news; OnlinePage online; RectTransform onlinePage, people; ChatBox chat; bool joining;
-        Canvas canvas; Hud hud; BuyMenu buy; Scoreboard board; RectTransform menu, settings, controls, pause, results; KeysPage keys; Page before; TextMeshProUGUI verdict, summary; bool fast;
+        Canvas canvas; Hud hud; BuyMenu buy; Scoreboard board; RectTransform menu, settings, controls, credits, pause, results; KeysPage keys; Page before; TextMeshProUGUI verdict, summary; bool fast;
         static string[] Args => Environment.GetCommandLineArgs(); static bool Has(string a) => Array.IndexOf(Args, a) >= 0; static string Arg(string key, string fallback) { int i = Array.IndexOf(Args, key); return i >= 0 && i + 1 < Args.Length ? Args[i + 1] : fallback; }
 
         void Start()
@@ -49,7 +49,7 @@ namespace Brassfall.UI
             hud = Kit.Fill(root, "Hud").gameObject.AddComponent<Hud>(); hud.Match = Match; hud.View = View; hud.First = First; hud.Build(); if (Match != null && Match.Running) hud.Hook();
             board = Kit.Fill(root, "Scoreboard").gameObject.AddComponent<Scoreboard>(); board.Match = Match; board.Build(); board.gameObject.SetActive(false);
             if (Match != null) { buy = Kit.Fill(root, "Buy").gameObject.AddComponent<BuyMenu>(); buy.Match = Match; buy.gameObject.SetActive(false); if (Match.Running && Match.Me != null) buy.Build(); }
-            menu = MainMenu(root); settings = SettingsPage(root); controls = ControlsPage(root); pause = PausePage(root); results = ResultsPage(root); onlinePage = OnlineSheet(root); people = null; chat = Kit.Fill(root, "Chat").gameObject.AddComponent<ChatBox>(); chat.Build();
+            menu = MainMenu(root); settings = SettingsPage(root); controls = ControlsPage(root); credits = CreditsPage(root); pause = PausePage(root); results = ResultsPage(root); onlinePage = OnlineSheet(root); people = null; chat = Kit.Fill(root, "Chat").gameObject.AddComponent<ChatBox>(); chat.Build();
         }
 
         RectTransform Sheet(Transform root, string name, string title, float width)
@@ -78,11 +78,22 @@ namespace Brassfall.UI
             Kit.Step(list, L.T("Field of view"), () => Mathf.RoundToInt(GameOptions.FieldOfView).ToString(), d => GameOptions.FieldOfView += d); Kit.Step(list, L.T("Mouse sensitivity"), () => GameOptions.Sensitivity.ToString("0.00"), d => GameOptions.Sensitivity += d * 0.05f); Kit.Step(list, L.T("Invert look"), () => Yes(GameOptions.InvertY), _ => GameOptions.InvertY = !GameOptions.InvertY); Kit.Step(list, L.T("Aim"), () => L.T(GameOptions.ToggleAim ? "Toggle" : "Hold"), _ => GameOptions.ToggleAim = !GameOptions.ToggleAim);
             Kit.Step(list, L.T("Sound volume"), () => Percent(GameOptions.Volume), d => GameOptions.Volume += d * 0.05f); Kit.Step(list, L.T("Music volume"), () => Percent(GameOptions.Music), d => GameOptions.Music += d * 0.05f); Kit.Step(list, L.T("Subtitles"), () => Yes(GameOptions.Subtitles), _ => GameOptions.Subtitles = !GameOptions.Subtitles);
             Kit.Step(list, L.T("Language"), () => L.Labels[Mathf.Max(0, L.Codes.ToList().IndexOf(GameOptions.Language))], d => { GameOptions.Language = L.Codes[Wrap(L.Codes.ToList().IndexOf(GameOptions.Language) + d, L.Codes.Count)]; Rebuild(); }); Kit.Step(list, L.T("Text size"), () => Percent(GameOptions.TextScale), d => { GameOptions.TextScale += d * 0.1f; Rebuild(); }); Kit.Step(list, L.T("Team colors"), () => L.T(GameOptions.Colors == 0 ? "Standard" : GameOptions.Colors == 1 ? "Red-green safe" : "Blue-yellow safe"), d => { GameOptions.Colors += d; Rebuild(); });
-            Kit.Step(list, L.T("Reduced flashing"), () => Yes(GameOptions.ReducedFlash), _ => GameOptions.ReducedFlash = !GameOptions.ReducedFlash); Kit.Step(list, L.T("Reduced shake"), () => Yes(GameOptions.ReducedShake), _ => GameOptions.ReducedShake = !GameOptions.ReducedShake); Kit.Step(list, L.T("Blood"), () => Yes(GameOptions.Blood), _ => GameOptions.Blood = !GameOptions.Blood); Gap(list, 6f); var row = Kit.Grid(list, new Vector2(332f, 52f)); Kit.Button(row, L.T("Controls"), 52f, () => Show(Page.Controls)); Kit.Button(row, L.T("Back"), 52f, () => { PlayerPrefs.Save(); Show(before); }); return PageOf(list);
+            Kit.Step(list, L.T("Reduced flashing"), () => Yes(GameOptions.ReducedFlash), _ => GameOptions.ReducedFlash = !GameOptions.ReducedFlash); Kit.Step(list, L.T("Reduced shake"), () => Yes(GameOptions.ReducedShake), _ => GameOptions.ReducedShake = !GameOptions.ReducedShake); Kit.Step(list, L.T("Blood"), () => Yes(GameOptions.Blood), _ => GameOptions.Blood = !GameOptions.Blood); Gap(list, 6f); var row = Kit.Grid(list, new Vector2(218f, 52f)); row.GetComponent<GridLayoutGroup>().constraintCount = 3; Kit.Button(row, L.T("Controls"), 52f, () => Show(Page.Controls)); Kit.Button(row, L.T("Credits"), 52f, () => Show(Page.Credits)); Kit.Button(row, L.T("Back"), 52f, () => { PlayerPrefs.Save(); Show(before); }); return PageOf(list);
         }
         RectTransform ControlsPage(Transform root)
         {
             var list = Sheet(root, "Controls", L.T("Controls"), 1040f); var page = PageOf(list); keys = page.gameObject.AddComponent<KeysPage>(); keys.Build(list, () => { PlayerPrefs.Save(); Show(Page.Settings); }); return page;
+        }
+        /// <summary>Names everyone whose work is in the game. Several licences ask for this.</summary>
+        RectTransform CreditsPage(Transform root)
+        {
+            var list = Sheet(root, "Credits", L.T("Credits"), 1040f);
+            void Part(string title, string body) { Line(L.T(title), 25f, Kit.Brass, true); Line(body, 21f, Kit.Paper, false); Gap(list, 8f); }
+            void Line(string s, float size, Color c, bool bold) { var x = Kit.Text(list, "Line", s, size, c, TextAlignmentOptions.TopLeft, bold); x.textWrappingMode = TextWrappingModes.Normal; x.overflowMode = TextOverflowModes.Overflow; }
+            Part("Recorded movement", "100STYLE by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0, creativecommons.org/licenses/by/4.0, zenodo.org/records/8127870\nACCAD Motion Lab, The Ohio State University, CC BY 3.0, creativecommons.org/licenses/by/3.0, accad.osu.edu\nThe data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne.\nMixamo by Adobe: Running, Reloading, Strafe, Dying\nAll recordings were cut and fitted to the soldiers of this game.");
+            Part("Surfaces, props and sky", "Poly Haven, CC0: Greg Zaal, Dimitrios Savva, Rob Tuytel, Charlotte Baglioni, Amal Kumar, Rico Cilliers, Dario Barresi, Jorge Camacho, Serhii Khromov, James Ray Cock, Jack Mavar, Timothy3D, Yann Kervran, John Hutcheson, MP, Luca B, Rahul Chaudhary, Slinc");
+            Part("Bodies", "MakeHuman Community, MPFB, CC0");
+            Kit.Button(list, L.T("Back"), 52f, () => Show(Page.Settings)); return PageOf(list);
         }
         void Rebuild() { var on = before; Build(); before = on; Show(Page.Settings); }
 
@@ -132,15 +143,16 @@ namespace Brassfall.UI
 
         public void Show(Page p)
         {
-            Now = p; menu.gameObject.SetActive(p == Page.Menu); settings.gameObject.SetActive(p == Page.Settings); controls.gameObject.SetActive(p == Page.Controls); pause.gameObject.SetActive(p == Page.Pause); results.gameObject.SetActive(p == Page.Results); onlinePage.gameObject.SetActive(p == Page.Online); if (people != null) Destroy(people.gameObject); people = null; if (p == Page.People) { var rows = Sheet(canvas.transform, "People", L.T("Players"), 640f); PeopleList.Fill(rows, Match, t => hud.Say(t, 2f)); Kit.Button(rows, L.T("Back"), 52f, () => Show(Page.Pause)); people = PageOf(rows); } board.gameObject.SetActive(p == Page.Results); if (buy != null) buy.Open(p == Page.Buy && Match.Me != null); hud.gameObject.SetActive(p is Page.None or Page.Buy);
-            bool stop = !NetSession.Online && (p == Page.Pause || p is Page.Settings or Page.Controls && before == Page.Pause); Time.timeScale = stop ? 0f : 1f; AudioListener.pause = stop; if (Player != null) { Player.Menu = p != Page.None; if (p == Page.Results) Player.Locked = true; } if (!Application.isBatchMode) { Cursor.lockState = p == Page.None ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = p != Page.None; }
-            var list = p switch { Page.Menu => menu, Page.Settings => settings, Page.Controls => controls, Page.Pause => pause, Page.Results => results, Page.Online => onlinePage, Page.People => people, _ => null }; if (list != null && EventSystem.current != null) { var first = list.GetComponentsInChildren<Selectable>().FirstOrDefault(s => s is Button && p == Page.Menu) ?? list.GetComponentInChildren<Selectable>(); EventSystem.current.SetSelectedGameObject(Gamepad.current != null && first != null ? first.gameObject : null); }
+            Now = p; menu.gameObject.SetActive(p == Page.Menu); settings.gameObject.SetActive(p == Page.Settings); controls.gameObject.SetActive(p == Page.Controls); credits.gameObject.SetActive(p == Page.Credits); pause.gameObject.SetActive(p == Page.Pause); results.gameObject.SetActive(p == Page.Results); onlinePage.gameObject.SetActive(p == Page.Online); if (people != null) Destroy(people.gameObject); people = null; if (p == Page.People) { var rows = Sheet(canvas.transform, "People", L.T("Players"), 640f); PeopleList.Fill(rows, Match, t => hud.Say(t, 2f)); Kit.Button(rows, L.T("Back"), 52f, () => Show(Page.Pause)); people = PageOf(rows); } board.gameObject.SetActive(p == Page.Results); if (buy != null) buy.Open(p == Page.Buy && Match.Me != null); hud.gameObject.SetActive(p is Page.None or Page.Buy);
+            bool stop = !NetSession.Online && (p == Page.Pause || p is Page.Settings or Page.Controls or Page.Credits && before == Page.Pause); Time.timeScale = stop ? 0f : 1f; AudioListener.pause = stop; if (Player != null) { Player.Menu = p != Page.None; if (p == Page.Results) Player.Locked = true; } if (!Application.isBatchMode) { Cursor.lockState = p == Page.None ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = p != Page.None; }
+            var list = p switch { Page.Menu => menu, Page.Settings => settings, Page.Controls => controls, Page.Credits => credits, Page.Pause => pause, Page.Results => results, Page.Online => onlinePage, Page.People => people, _ => null }; if (list != null && EventSystem.current != null) { var first = list.GetComponentsInChildren<Selectable>().FirstOrDefault(s => s is Button && p == Page.Menu) ?? list.GetComponentInChildren<Selectable>(); EventSystem.current.SetSelectedGameObject(Gamepad.current != null && first != null ? first.gameObject : null); }
         }
 
         void Update()
         {
             if (joining) Answer(); var net = NetSession.Get.Client; if (net != null && !joining && Match.Running && net.State is NetClient.Stage.Lost or NetClient.Stage.Refused) { if (net.State == NetClient.Stage.Lost && !NetSession.Get.Rejoin) NetSession.Get.Rejoin = true; else if (net.State == NetClient.Stage.Refused) { news = Failure(net); NetSession.Get.Close(); } Reload(); return; }
             if (Match != null && Match.Running && NetSession.Online) { bool was = chat.Typing; chat.Tick(Now is Page.None or Page.Results); if (was != chat.Typing && Now == Page.None) Player.Menu = chat.Typing; if (chat.Busy) return; }
+            if (Now == Page.Credits) { if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame) Show(Page.Settings); return; }
             if (Now == Page.Controls) { if (!keys.Listening && (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)) { PlayerPrefs.Save(); Show(Page.Settings); } return; }
             var k = Keyboard.current; var g = Gamepad.current; bool Key(Func<Keyboard, bool> f) => k != null && f(k); bool Pad(Func<Gamepad, bool> f) => g != null && f(g); if (Match == null || !Match.Running) { if (Match != null && (Now == Page.Settings && Key(x => x.escapeKey.wasPressedThisFrame))) Show(before); return; }
             if (Key(x => x.escapeKey.wasPressedThisFrame) || Pad(x => x.startButton.wasPressedThisFrame)) { if (Now is Page.None) Show(Page.Pause); else if (Now is Page.Pause or Page.Buy) Show(Page.None); else if (Now == Page.Settings) Show(before); else if (Now == Page.People) Show(Page.Pause); }

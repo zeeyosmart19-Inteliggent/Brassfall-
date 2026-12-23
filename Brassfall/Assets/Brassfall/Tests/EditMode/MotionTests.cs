@@ -74,6 +74,20 @@ namespace Brassfall.Tests
             finally { Object.DestroyImmediate(f.gameObject); }
         }
 
+        [TestCase(0, "stillwater")] [TestCase(1, "ferrymen")] public void MenuSoldiersKeepTheirFeetTogether(int i, string team)
+        {
+            for (int seed = 0; seed < 6; seed++)
+            {
+                Random.InitState(seed + 1); var r = Soldier(team); try
+                {
+                    var at = Brassfall.Modes.MatchView.MenuPlace(i, new Vector3(300f, 0f, 300f), 180f); r.Place(at);
+                    for (int n = 0; n < 600; n++) { r.Pose(at.Position, default, at.Yaw, 16f, 1.8f, 0f, true, 1f / 60f); var d = r.FootAt(0) - r.FootAt(1); d.y = 0f; Assert.Less(d.magnitude, 0.75f, $"feet apart after {n / 60f:F2} s, seed {seed}, {r.Playing}"); }
+                }
+                finally { Object.DestroyImmediate(r.gameObject); }
+            }
+        }
+        static SoldierRig Soldier(string team) { var r = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{Art}Characters/Fighters/{team}.prefab")).GetComponent<SoldierRig>(); r.Init(); return r; }
+
         [Test] public void AGrenadeLeavesTheHandWhenTheArmIsForward()
         {
             var f = new GameObject("Thrower").AddComponent<Fighter>(); f.Setup(1, 0, "Thrower", false); try
