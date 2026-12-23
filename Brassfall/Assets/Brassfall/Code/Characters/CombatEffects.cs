@@ -11,6 +11,16 @@ namespace Brassfall.Characters
     /// <summary>Everything a shot leaves behind: flash, smoke, tracer, casing, impact dust, sparks, splinters and holes. All pooled.</summary>
     public sealed class CombatEffects : MonoBehaviour
     {
+        static float glare; static int glareScene;
+        /// <summary>How strong a flash may be on the open map. The eye is wide open at night, so daylight strength would white out the screen.</summary>
+        public static float Glare
+        {
+            get
+            {
+                int scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex; if (glare > 0f && scene == glareScene) return glare; glareScene = scene; glare = 1f;
+                foreach (var v in FindObjectsByType<UnityEngine.Rendering.Volume>()) if (v.isGlobal && v.sharedProfile != null && v.sharedProfile.TryGet(out Exposure e)) glare = Mathf.Min(1f, 1.5f * Mathf.Pow(2f, e.fixedExposure.value - 11.7f)); return glare;
+            }
+        }
         const int MaxDecals = 160, MaxCasings = 40;
         public Material Smoke, Flash, Streak, Chip, WoodChip;
         public Material[] ConcreteHoles, MetalHoles, WoodHoles, BloodMarks;
@@ -112,7 +122,7 @@ namespace Brassfall.Characters
         {
             float light = Openness(at + Vector3.up * 0.4f); bool calm = GameOptions.ReducedFlash;
             if (blast == null) { blast = new GameObject("BlastLight").AddComponent<Light>(); blast.transform.SetParent(transform, false); blast.type = LightType.Point; blast.gameObject.AddComponent<HDAdditionalLightData>(); blast.lightUnit = LightUnit.Lumen; blast.color = new Color(1f, 0.66f, 0.34f); }
-            blast.transform.position = at + Vector3.up * 0.6f; blast.range = 26f * power; blastPower = 1600000f * power; blastAge = 0f;
+            blast.transform.position = at + Vector3.up * 0.6f; blast.range = 26f * power; blastPower = 1600000f * power * Glare; blastAge = 0f;
             for (int i = 0; i < (calm ? 2 : 14); i++) glow.Emit(new ParticleSystem.EmitParams { position = at + Vector3.up * 0.3f + Random.insideUnitSphere * 0.5f * power, velocity = Random.insideUnitSphere * 5f + Vector3.up * 3f, startSize = Random.Range(1.4f, 3.4f) * power, startLifetime = Random.Range(0.08f, 0.30f), startColor = Color.white * (calm ? 0.2f : 1f), rotation = Random.Range(0f, 360f) }, 1);
             Sparks(at + Vector3.up * 0.1f, Vector3.up * 0.6f, 60, 6f, 26f, 0.5f);
             for (int i = 0; i < 26; i++) { float turn = Random.Range(0f, 6.283f); var d = new Vector3(Mathf.Cos(turn), Random.Range(0.02f, 0.14f), Mathf.Sin(turn)); Puff(at + d * 0.5f, d * Random.Range(7f, 17f) * power, Random.Range(0.45f, 0.9f) * power, Random.Range(1.8f, 4.2f), new Color(0.44f, 0.40f, 0.35f, 0.5f), light); } // dust racing along the ground

@@ -11,7 +11,7 @@ namespace Brassfall.Characters
     {
         public Shooter Shooter; public LocalPlayer Player; public string WeaponId = "varrow_p12";
         public Transform[] Pump = Array.Empty<Transform>(), Bolt = Array.Empty<Transform>(), Magazine = Array.Empty<Transform>(), Charging = Array.Empty<Transform>();
-        public Transform Muzzle; public CombatEffects Effects; public Light Flash; public WeaponArms Arms;
+        public Transform Muzzle; public CombatEffects Effects; public Light Flash; public WeaponArms Arms; float flashPower;
         /// <summary>Weapon-space bottom centre of the magazine, where the left hand takes hold.</summary>
         public Vector3 MagazineBase, BoltKnob;
         /// <summary>The body this gun belongs to. Its recorded chest makes the gun move while walking, and its recorded arm throws.</summary>
@@ -106,7 +106,7 @@ namespace Brassfall.Characters
             for (int i = 0; i < Magazine.Length; i++, k++) Move(k, loose.Pivot + loose.Move + loose.Turn * (rest[k] - loose.Pivot) - rest[k], loose.Turn); for (int i = 0; i < Charging.Length; i++, k++) Move(k, Vector3.back * (0.05f * loose.Bolt), Quaternion.identity);
 
             if (!ejected && sinceShot > eject) { ejected = true; if (Effects != null) Effects.Eject(transform.TransformPoint(Rig.Port), transform.rotation, transform.TransformDirection(new Vector3(1.9f + side * 0.7f, 1.2f + side * 0.6f, -0.7f + side * 0.5f)) + body.Velocity, Rig.Brass); }
-            if (Flash != null) Flash.enabled = sinceShot < 0.035f && !Core.GameOptions.ReducedFlash;
+            if (Flash != null) { if (flashPower == 0f) flashPower = Flash.intensity; Flash.intensity = flashPower * CombatEffects.Glare; Flash.enabled = sinceShot < 0.035f && !Core.GameOptions.ReducedFlash; }
             bool scope = Shooter.Info.Zoom >= 3f && Shooter.Aim01 > 0.9f; if (scope != Scoped) { Scoped = scope; foreach (var part in looks) if (part != null) part.enabled = !scope; }
         }
 

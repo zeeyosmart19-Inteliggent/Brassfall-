@@ -1,0 +1,2 @@
+lan_m_guest1: NET_OK role=Client score=1:0 flags=-1/-1 winner=0 clock=451 kills=5 mine=1 card=1/1 hits=2 in=46kbps peak=63 out=51 chat=0 rtt=115ms fixes=20 worst=0.09m gunfixes=2 snapshots=753
+lan_m_host: NET_OK role=Host score=1:0 flags=-1/-1 winner=0 clock=451 kills=5 mine=2 card=2/0 hits=6 in=31kbps peak=52 out=61 chat=3 guests=1 faults=0
