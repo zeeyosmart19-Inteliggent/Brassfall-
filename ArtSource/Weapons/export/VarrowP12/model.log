@@ -1,0 +1,11 @@
+/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/varrow_p12.py:12: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(name); m.use_nodes = True
+/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/varrow_p12.py:187: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w = bpy.data.worlds.new("W"); scene.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); env = w.node_tree.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(sys.argv[sys.argv.index("--") + 3]); tc = w.node_tree.nodes.new("ShaderNodeTexCoord"); mp = w.node_tree.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (0, 0, math.radians(float(sys.argv[sys.argv.index("--") + 4]))); w.node_tree.links.new(tc.outputs["Generated"], mp.inputs["Vector"]); w.node_tree.links.new(mp.outputs[0], env.inputs["Vector"]); w.node_tree.links.new(env.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 1.0; scene.view_settings.view_transform = "AgX"; scene.view_settings.look = "AgX - Medium High Contrast"
+00:11.025  render           | Saved: '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/captures/models/varrow_p12_side.png'
+00:19.703  render           | Saved: '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/captures/models/varrow_p12_fp.png'
+Info: Saved as "varrow_p12.blend"
+TRIS 43910
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

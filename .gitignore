@@ -11,3 +11,14 @@ docs/*.log
 docs/*.xml
 .DS_Store
 *.blend1
+# Raw downloads. ArtSource/fetch_surfaces.py and fetch_models.py get them again; the packed versions live in the Unity project.
+ArtSource/Surfaces/
+ArtSource/Models/
+ArtSource/Packed/
+ArtSource/**/export/*/*.png
+*.blend1
+__pycache__/
+captures/
+# Scanned textures: 2+ GB, rebuilt by ArtSource/fetch_*.py then pack_*.sh. Their .meta files are kept.
+Brassfall/Assets/Brassfall/Art/Environment/Surfaces/**/*.png
+Brassfall/Assets/Brassfall/Art/Environment/Props/**/*.png

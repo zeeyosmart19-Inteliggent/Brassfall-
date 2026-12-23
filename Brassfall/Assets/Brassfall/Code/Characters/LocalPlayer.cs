@@ -17,12 +17,14 @@ namespace Brassfall.Characters
         public LookSettings Look = new();
         public Transform View;
         public LayerMask World = 1;
-        public PlayerState State;
+        [System.NonSerialized] public PlayerState State;
         PlayerState previous;
         ICollisionWorld world;
         float yaw, pitch, accumulator;
         uint tick;
         public event System.Action<PlayerInput, float> Ticked;
+        /// <summary>Scripted input for automatic test runs. Replaces mouse and keyboard while set.</summary>
+        public System.Func<PlayerInput> Script;
 
         void Awake()
         {
@@ -54,6 +56,7 @@ namespace Brassfall.Characters
         PlayerInput Read(float dt)
         {
             var i = new PlayerInput();
+            if (Script != null) { i = Script(); yaw = i.Yaw; pitch = i.Pitch; return i; }
             var k = Keyboard.current; var m = Mouse.current; var g = Gamepad.current;
             Vector2 look = Vector2.zero;
             void Set(bool on, Buttons b) { if (on) i.Buttons |= b; }

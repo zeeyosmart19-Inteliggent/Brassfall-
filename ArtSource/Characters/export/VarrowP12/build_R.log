@@ -1,0 +1,36 @@
+00:00.479  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/varrow_p12.blend"
+SKIN Glove_R verts=121862 grid=(np.int64(198), np.int64(349), np.int64(170)) 17s
+DRESS Glove_R pressed=2749/121862 18s
+<string>:24: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+SLEEVE Sleeve_R 97s
+JOINTS R {'index': [(0.033, -0.092, -0.012), (0.03, -0.058, -0.022), (0.018, -0.032, -0.031), (-0.002, -0.004, -0.035)], 'middle': [(0.035, -0.106, -0.028), (-0.015, -0.102, -0.035), (-0.023, -0.121, -0.012), (-0.026, -0.134, 0.004)], 'ring': [(0.034, -0.125, -0.038), (-0.011, -0.133, -0.031), (-0.032, -0.145, -0.015), (-0.024, -0.156, 0.0)], 'little': [(0.032, -0.147, -0.043), (-0.003, -0.152, -0.038), (-0.024, -0.157, -0.033), (-0.023, -0.167, -0.017)], 'thumb': [(0.032, -0.146, 0.036), (0.02, -0.128, 0.04), (-0.012, -0.112, 0.046), (-0.03, -0.092, 0.03)]}
+Info: Saved as "VarrowP12_ArmR.blend"
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove base 117s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove metal 130s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove rough 166s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove normal 233s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove ao 264s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve base 295s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve metal 307s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve rough 331s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve normal 377s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve ao 394s
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/export/VarrowP12/VarrowP12_ArmR.fbx'
+(bpy.data.armatures['ArmRig'], 'POSE')
+(bpy.data.armatures['ArmRig'], 'POSE')
+export finished in 0.3091 sec.
+ARMS_OK R TRIS [42002, 81664] 403s
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

@@ -1,0 +1,44 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace Brassfall.Editor
+{
+    public sealed class SurfaceTextureRules : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.Contains("/Art/Environment/")) return;
+            var t = (TextureImporter)assetImporter;
+            t.maxTextureSize = 4096; t.streamingMipmaps = true; t.anisoLevel = 12; t.textureCompression = TextureImporterCompression.CompressedHQ; t.wrapMode = TextureWrapMode.Repeat;
+            if (assetPath.Contains("_Normal.")) t.textureType = TextureImporterType.NormalMap;
+            else { t.sRGBTexture = assetPath.Contains("_BaseColor."); t.alphaSource = TextureImporterAlphaSource.FromInput; }
+        }
+    }
+
+    public static class Surfaces
+    {
+        const string Dir = "Assets/Brassfall/Art/Environment/Surfaces/";
+
+        /// <summary>Scanned 4K material mapped in world space, so any block gets the right real-world scale without unwrapping.</summary>
+        /// <param name="metres">Real width covered by one repeat of the scan.</param>
+        public static Material Get(string id, float metres, Color? tint = null, float smoothMax = 1f, string variant = "")
+        {
+            string path = Dir + id + "/M_" + id + variant + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find("HDRP/Lit")); AssetDatabase.CreateAsset(m, path); }
+            Texture2D Load(string kind)
+            {
+                foreach (var ext in new[] { "png", "jpg" }) { var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}{id}/{id}_{kind}.{ext}"); if (t != null) return t; }
+                throw new FileNotFoundException(id + " " + kind);
+            }
+            m.SetTexture("_BaseColorMap", Load("BaseColor")); m.SetTexture("_NormalMap", Load("Normal")); m.SetTexture("_MaskMap", Load("Mask"));
+            m.SetColor("_BaseColor", tint ?? Color.white); m.SetFloat("_MetallicRemapMax", 1f); m.SetFloat("_SmoothnessRemapMin", 0f); m.SetFloat("_SmoothnessRemapMax", smoothMax);
+            m.SetFloat("_UVBase", 5f);                       // 5 = triplanar
+            m.SetFloat("_TexWorldScale", 1f / metres); m.SetFloat("_InvTilingScale", metres); m.enableInstancing = true;
+            HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m);
+            return m;
+        }
+    }
+}

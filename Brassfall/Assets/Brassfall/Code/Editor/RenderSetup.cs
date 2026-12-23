@@ -28,8 +28,8 @@ namespace Brassfall.Editor
         /// <summary>Batch: -executeMethod Brassfall.Editor.RenderSetup.Run</summary>
         public static void Run()
         {
-            try { CreatePresets(); CreateCalibrationScene(); AssetDatabase.SaveAssets(); Debug.Log("RENDER_SETUP_OK"); if (Application.isBatchMode) EditorApplication.Exit(0); }
-            catch (Exception e) { Debug.LogException(e); if (Application.isBatchMode) EditorApplication.Exit(3); }
+            try { CreatePresets(); CreateCalibrationScene(); AssetDatabase.SaveAssets(); Debug.Log("RENDER_SETUP_OK"); Batch.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); Batch.Exit(3); }
         }
 
         static void Set(SerializedObject so, string path, object value)
@@ -92,17 +92,21 @@ namespace Brassfall.Editor
         }
 
         /// <summary>Creates a sky, sun and post-processing volume shared by every scene.</summary>
-        public static VolumeProfile CreateLook(string name, Vector3 sunAngles, float lux, float kelvin, float exposure, float fogDistance)
+        public static VolumeProfile CreateLook(string name, Vector3 sunAngles, float lux, float kelvin, float exposure, float fogDistance, float adapt = 0f, float ambient = 1f)
         {
             string path = Dir + "Look_" + name + ".asset";
             AssetDatabase.DeleteAsset(path);
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(p, path);
             T Add<T>() where T : VolumeComponent { var c = p.Add<T>(false); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, p); return c; }
-            var env = Add<VisualEnvironment>(); env.skyType.Override((int)SkyType.PhysicallyBased); env.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
+            var env = Add<VisualEnvironment>(); env.skyType.Override((int)SkyType.PhysicallyBased); env.skyAmbientMode.Override(SkyAmbientMode.Dynamic); env.cloudType.Override((int)CloudType.CloudLayer);
+            var cl = Add<CloudLayer>(); cl.opacity.Override(0.75f); cl.resolution.Override(CloudResolution.CloudResolution2048); cl.layerA.opacityR.Override(0.55f); cl.layerA.opacityG.Override(0.35f); cl.layerA.opacityB.Override(0.75f); cl.layerA.altitude.Override(2600f); cl.layerA.rotation.Override(140f); cl.layerA.lighting.Override(true); cl.layerA.steps.Override(10);
             Add<PhysicallyBasedSky>();
             var fog = Add<Fog>(); fog.enabled.Override(true); fog.meanFreePath.Override(fogDistance); fog.enableVolumetricFog.Override(true); fog.quality.Override(0); fog.baseHeight.Override(0f); fog.maximumHeight.Override(40f); fog.albedo.Override(new Color(0.93f, 0.95f, 1f));
             var ex = Add<Exposure>(); ex.mode.Override(ExposureMode.Fixed); ex.fixedExposure.Override(exposure);
+            // adapt = how many stops the eye may open up in dark rooms
+            if (adapt > 0f) { ex.mode.Override(ExposureMode.AutomaticHistogram); ex.limitMin.Override(exposure - adapt); ex.limitMax.Override(exposure + 0.4f); ex.compensation.Override(0.1f); ex.meteringMode.Override(MeteringMode.CenterWeighted); ex.adaptationSpeedDarkToLight.Override(4f); ex.adaptationSpeedLightToDark.Override(2f); var po = Add<ProbeVolumesOptions>(); po.leakReductionMode.Override(APVLeakReductionMode.Quality); }
+            Add<IndirectLightingController>().indirectDiffuseLightingMultiplier.Override(ambient);
             Add<ScreenSpaceReflection>().enabled.Override(true);
             var ao = Add<ScreenSpaceAmbientOcclusion>(); ao.intensity.Override(1f); ao.radius.Override(1.2f);
             Add<ContactShadows>().enable.Override(true); Add<MicroShadowing>().enable.Override(true);
@@ -143,7 +147,7 @@ namespace Brassfall.Editor
         static void CreateCalibrationScene()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CreateLook("GoldenHour", new Vector3(14f, -55f, 0f), 32000f, 4000f, 12.4f, 260f);
+            CreateLook("GoldenHour", new Vector3(14f, -55f, 0f), 100000f, 5900f, 11.2f, 320f);
             Shape(PrimitiveType.Plane, "Ground", Vector3.zero, Vector3.one * 10f, Lit("Asphalt", new Color(0.12f, 0.12f, 0.125f), 0f, 0.28f));
             Shape(PrimitiveType.Sphere, "Grey18", new Vector3(-1.5f, 1f, 4f), Vector3.one, Lit("Grey18", new Color(0.46f, 0.46f, 0.46f), 0f, 0.3f));
             Shape(PrimitiveType.Sphere, "Chrome", new Vector3(0f, 1f, 4f), Vector3.one, Lit("Chrome", new Color(0.9f, 0.9f, 0.9f), 1f, 0.96f));

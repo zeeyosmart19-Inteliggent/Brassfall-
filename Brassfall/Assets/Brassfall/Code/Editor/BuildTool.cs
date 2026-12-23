@@ -11,7 +11,7 @@ namespace Brassfall.Editor
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = path, target = target, options = options });
             Debug.Log($"BUILD_{report.summary.result} errors={report.summary.totalErrors} bytes={report.summary.totalSize} time={report.summary.totalTime}");
-            if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 4);
+            Batch.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 4);
         }
     }
 }

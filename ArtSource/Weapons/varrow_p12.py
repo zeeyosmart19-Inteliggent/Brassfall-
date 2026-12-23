@@ -33,7 +33,7 @@ def mix(nt, fac, a, b):
         else: s.default_value = (*v, 1)
     return [o for o in m.outputs if o.type == "RGBA"][0]
 
-def layered(colors, metal_under, rough, bump=0.0006, camo=False, wear=1.0):
+def layered(colors, metal_under, rough, bump=0.0002, camo=False, wear=1.0):
     """Base metal shows through paint where edges are sharp and handling would rub."""
     def build(nt, b):
         L = nt.links; co = nt.nodes.new("ShaderNodeTexCoord").outputs["Object"]
@@ -69,7 +69,7 @@ def steel(c, r0, r1):
         nt.links.new(ramp(nt, noise(nt, 120, 8, co).outputs[0], [(0.3, (r0,) * 3), (0.72, (r1,) * 3)]).outputs[0], b.inputs["Roughness"])
     return build
 
-nodes_mat("P12_Paint", layered([(0.055, 0.062, 0.07), (0.17, 0.185, 0.2), (0.36, 0.365, 0.36), (0.56, 0.54, 0.49)], (0.42, 0.41, 0.4), (0.42, 0.62), camo=True))
+nodes_mat("P12_Paint", layered([(0.055, 0.062, 0.07), (0.17, 0.185, 0.2), (0.36, 0.365, 0.36), (0.56, 0.54, 0.49)], (0.42, 0.41, 0.4), (0.42, 0.62), camo=True, wear=1.7))
 nodes_mat("P12_Polymer", layered([(0.018, 0.019, 0.02), (0.035, 0.036, 0.037)], (0.09, 0.09, 0.09), (0.5, 0.72), bump=0.0012, wear=0.5))
 nodes_mat("P12_Steel", steel((0.36, 0.355, 0.35), 0.18, 0.4)); nodes_mat("P12_Blued", steel((0.05, 0.053, 0.06), 0.24, 0.45))
 nodes_mat("P12_Rubber", layered([(0.012, 0.012, 0.012), (0.02, 0.02, 0.02)], (0.03, 0.03, 0.03), (0.78, 0.92), wear=0.2))
@@ -114,7 +114,7 @@ def loft(name, sections, mat, seg=40, sub=2):
 
 def cut(target, cutter):
     m = target.modifiers.new("Cut", "BOOLEAN"); m.object = cutter; m.operation = "DIFFERENCE"; m.solver = "EXACT"
-    target.modifiers.move(len(target.modifiers) - 1, 0); cutter.hide_render = True; cutter.display_type = "WIRE"
+    cutter.hide_render = True; cutter.display_type = "WIRE"
 
 def screw(name, y, z, side, r=0.0036):
     o = lathe(name, [(0, 0.0001), (0, r * 0.5), (0.0011, r * 0.5), (0.0011, r * 0.8), (0.0006, r), (-0.002, r)], "P12_Steel", seg=24)
@@ -130,6 +130,18 @@ bm.to_mesh(rec.data); bm.free(); rec.modifiers["Bevel"].width = 0.0055; rec.modi
 cut(rec, prism("cut_port", [(-0.012, 0.018), (0.062, 0.018), (0.066, 0.024), (0.066, 0.043), (-0.012, 0.043)], 0.02, "P12_Steel", 0, x=0.0165))
 cut(rec, prism("cut_load", [(-0.045, -0.04), (0.05, -0.04), (0.05, -0.012), (-0.045, -0.012)], 0.022, "P12_Steel", 0))
 for i in range(4): cut(rec, prism(f"cut_line{i}", [(-0.088 + i * 0.011, 0.0), (-0.084 + i * 0.011, 0.0), (-0.074 + i * 0.011, 0.034), (-0.078 + i * 0.011, 0.034)], 0.0024, "P12_Steel", 0, x=0.0185))
+# Rounded edges first, then the cuts, then clean normals: no stretched slivers across the flat sides.
+bpy.ops.object.select_all(action="DESELECT"); rec.select_set(True); bpy.context.view_layer.objects.active = rec; bpy.ops.object.convert(target="MESH")
+rec.data.set_sharp_from_angle(angle=math.radians(38)); tr = rec.modifiers.new("Tri", "TRIANGULATE"); tr.ngon_method = "BEAUTY"; tr.min_vertices = 5; wn = rec.modifiers.new("Normals", "WEIGHTED_NORMAL"); wn.keep_sharp = True; wn.weight = 80
+for c in [o for o in col.objects if o.name.startswith("cut_")]: bpy.data.objects.remove(c, do_unlink=True)
+
+def stamp(name, text, size, y, z, side):
+    """Maker's marks, raised a fraction of a millimetre like a real roll stamp."""
+    cu = bpy.data.curves.new(name, "FONT"); cu.body = text; cu.size = size; cu.extrude = 0.00022; cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.space_character = 1.12; cu.resolution_u = 4
+    o = bpy.data.objects.new(name, cu); scene.collection.objects.link(o); o.rotation_euler = (math.pi / 2, 0, math.pi / 2 * side); o.location = (side * 0.01858, y, z)
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.convert(target="MESH"); finish(o, "P12_Blued", 0)
+    for p in o.data.polygons: p.use_smooth = False
+stamp("StampL1", "VARROW", 0.0125, 0.045, 0.030, -1); stamp("StampL2", "P12  12 GA", 0.0052, 0.045, 0.0195, -1); stamp("StampR", "KORROW ARMS CO  NO 04417", 0.0042, 0.028, 0.0095, 1)
 prism("Bolt", [(-0.03, 0.019), (0.064, 0.019), (0.064, 0.042), (-0.03, 0.042)], 0.026, "P12_Steel", 0.002)
 prism("Lifter", [(-0.042, -0.014), (0.046, -0.02), (0.046, -0.017), (-0.042, -0.009)], 0.019, "P12_Steel", 0.0008)
 lathe("Barrel", [(0.09, 0.0145), (0.13, 0.0145), (0.15, 0.0125), (0.545, 0.0112), (0.553, 0.0112), (0.556, 0.0108), (0.556, 0.0095), (0.553, 0.0092), (0.40, 0.0092)], "P12_Paint", BZ)
@@ -156,6 +168,13 @@ prism("FrontPost", [(0.53, BZ + 0.009), (0.55, BZ + 0.009), (0.5445, BZ + 0.0375
 for s in (-1, 1): prism(f"FrontEar{s}", [(0.529, BZ + 0.008), (0.551, BZ + 0.008), (0.548, BZ + 0.031), (0.536, BZ + 0.031)], 0.0018, "P12_Blued", 0.0006, x=s * 0.0068)
 for s in (-1, 1):
     for i, (y, z) in enumerate([(-0.086, -0.008), (0.03, -0.006), (0.084, 0.0)]): screw(f"Screw{s}_{i}", y, z, s)
+# Small hardware that makes it read as a real tool: sling loops, take-down pins, gas-tight collar, checkered wrist
+for y, z, s in ((-0.335, -0.098, 1), (0.462, -0.017, 1)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.0095, minor_radius=0.0013, major_segments=48, minor_segments=14, location=(0, y, z), rotation=(0, math.pi / 2, 0)); bpy.context.object.name = "SlingLoop"; finish(bpy.context.object, "P12_Blued", 0)
+    prism("SlingBase", [(y - 0.005, z + 0.007), (y + 0.005, z + 0.007), (y + 0.0035, z + 0.016), (y - 0.0035, z + 0.016)], 0.007, "P12_Blued", 0.001)
+for y, z in ((-0.03, -0.0185), (0.062, -0.0165)):
+    o = lathe("Pin", [(-0.0192, 0.0001), (-0.0192, 0.0017), (-0.0188, 0.0021), (0.0188, 0.0021), (0.0192, 0.0017), (0.0192, 0.0001)], "P12_Steel", seg=24); o.rotation_euler = (0, 0, math.pi / 2); o.location = (0, y, z)
+lathe("Collar", [(0.099, 0.0148), (0.099, 0.0172), (0.101, 0.0180), (0.104, 0.0180), (0.1055, 0.0168), (0.107, 0.0168), (0.1085, 0.0180), (0.1115, 0.0180), (0.1135, 0.0172), (0.1135, 0.0148)], "P12_Blued", BZ, seg=96)
 bpy.ops.wm.save_as_mainfile(filepath=out)
 
 # Preview from a first-person position in low, warm light.
