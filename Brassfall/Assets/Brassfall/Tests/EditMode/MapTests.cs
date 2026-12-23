@@ -8,11 +8,14 @@ using UnityEngine.AI;
 
 namespace Brassfall.Tests
 {
-    /// <summary>The guide's layout rules, measured on the real map.</summary>
+    /// <summary>The guide's layout rules, measured on every real map.</summary>
+    [TestFixtureSource(nameof(Maps))]
     public class MapTests
     {
+        static IEnumerable<string> Maps => Brassfall.Core.MapList.All.Select(m => m.Scene);
+        readonly string map; public MapTests(string map) => this.map = map;
         const float Pace = 5.3f;   // average of running and sprinting, metres per second
-        [OneTimeSetUp] public void Open() { EditorSceneManager.OpenScene("Assets/Brassfall/Maps/DrydockNine.unity"); Physics.SyncTransforms(); }
+        [OneTimeSetUp] public void Open() { EditorSceneManager.OpenScene($"Assets/Brassfall/Maps/{map}.unity"); Physics.SyncTransforms(); }
         [OneTimeTearDown] public void Close() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
 
         static float Walk(Vector3 a, Vector3 b)
@@ -65,8 +68,14 @@ namespace Brassfall.Tests
                 float d = Vector3.Distance(eyes[i], eyes[j]); if (d <= 60f || Physics.Linecast(eyes[i], eyes[j], ~0, QueryTriggerInteraction.Ignore)) continue;
                 bad++; if (d > longest) { longest = d; } seen.Add($"{eyes[i]:F1} -> {eyes[j]:F1} {d:F0}m");
             }
-            System.IO.File.WriteAllLines("../captures/sightlines.txt", seen);
+            System.IO.File.WriteAllLines($"../captures/sightlines_{map}.txt", seen);
             Debug.Log($"MAP eyes {eyes.Count} long sight lines {bad} longest {longest:F0}m"); Assert.AreEqual(0, bad, $"{bad} too long, longest {longest:F0} m:\n" + string.Join("\n", seen.Where((_, k) => k % 40 == 0)));
+        }
+
+        [Test] public void IsInTheBuildAndHasItsOwnBakedLight()
+        {
+            Assert.IsTrue(UnityEditor.EditorBuildSettings.scenes.Any(s => s.enabled && s.path.EndsWith($"/{map}.unity")), "not in the build list");
+            var data = UnityEditor.Lightmapping.lightingDataAsset; Assert.IsNotNull(data, "no baked light"); StringAssert.Contains(map, UnityEditor.AssetDatabase.GetAssetPath(data));
         }
 
         [Test] public void NoPropHasAnOversizedInvisibleCollider()

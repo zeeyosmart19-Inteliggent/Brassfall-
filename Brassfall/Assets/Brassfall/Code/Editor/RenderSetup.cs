@@ -160,7 +160,7 @@ namespace Brassfall.Editor
             Viewpoint("front", new Vector3(0f, 1.5f, -0.4f), new Vector3(0f, 0.95f, 4f), 50f);
             Directory.CreateDirectory("Assets/Brassfall/Maps");
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), "Assets/Brassfall/Maps/Calibration.unity");
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Brassfall/Maps/Calibration.unity", true) };
+            MapScenes.List();
         }
     }
 }

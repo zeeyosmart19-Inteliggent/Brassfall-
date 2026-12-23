@@ -41,7 +41,7 @@ namespace Brassfall.Editor
             AddPlayer(new Vector3(0, 0.1f, -2), 0f);
             RenderSetup.Viewpoint("range", new Vector3(0, 1.7f, -2f), new Vector3(0, 1.4f, 12f), 58f);
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), Path);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Path, true) };
+            MapScenes.List();
             PlayerSettings.productName = "Brassfall"; PlayerSettings.companyName = "Brassfall"; PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "game.brassfall.dev");
             Debug.Log("RANGE_OK");
         }

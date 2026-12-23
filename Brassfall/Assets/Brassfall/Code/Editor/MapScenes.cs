@@ -32,8 +32,13 @@ namespace Brassfall.Editor
         /// <summary>The start scene, then every map in menu order.</summary>
         public static void Scenes()
         {
-            const string boot = "Assets/Brassfall/Maps/Boot.unity"; EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); new GameObject("Boot").AddComponent<MapBoot>(); var c = new GameObject("Black").AddComponent<Camera>(); c.gameObject.AddComponent<HDAdditionalCameraData>().clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; c.GetComponent<HDAdditionalCameraData>().backgroundColorHDR = Color.black; EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), boot);
-            EditorBuildSettings.scenes = new[] { boot }.Concat(MapList.All.Select(x => PathOf(x.Scene)).Where(System.IO.File.Exists)).Append("Assets/Brassfall/Maps/ProvingGround.unity").Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
+            const string boot = "Assets/Brassfall/Maps/Boot.unity"; EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); new GameObject("Boot").AddComponent<MapBoot>(); var c = new GameObject("Black").AddComponent<Camera>(); c.gameObject.AddComponent<HDAdditionalCameraData>().clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; c.GetComponent<HDAdditionalCameraData>().backgroundColorHDR = Color.black; EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), boot); List();
+        }
+
+        /// <summary>Puts the start scene and every finished map in the build list.</summary>
+        public static void List()
+        {
+            EditorBuildSettings.scenes = new[] { "Assets/Brassfall/Maps/Boot.unity" }.Concat(MapList.All.Select(x => PathOf(x.Scene)).Where(System.IO.File.Exists)).Append("Assets/Brassfall/Maps/ProvingGround.unity").Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
         }
 
         static void Make(Plan p)

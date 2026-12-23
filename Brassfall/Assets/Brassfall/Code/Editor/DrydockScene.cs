@@ -33,7 +33,7 @@ namespace Brassfall.Editor
             LightBake.Mirror("Shed", V(0, 3.2f, 19f), V(35, 7.6f, 14.2f)); LightBake.Mirror("HullDeck", V(-1f, 2.4f, 0), V(9.6f, 5.6f, 9.8f)); LightBake.Mirror("HullFore", V(6.6f, 2.0f, 0), V(5.4f, 4f, 8.6f)); LightBake.Mirror("OfficeW", V(-38, 1.8f, 13.5f), V(8, 3.4f, 7)); LightBake.Mirror("OfficeE", V(38, 1.8f, 13.5f), V(8, 3.4f, 7));
             RangeScene.AddPlayer(new Vector3(-40f, 0.1f, 2f), 90f); RangeScene.AddMatch();
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), Path);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Path, true), new EditorBuildSettingsScene("Assets/Brassfall/Maps/ProvingGround.unity", true) };
+            MapScenes.List();
             AssetDatabase.SaveAssets();
         }
 
