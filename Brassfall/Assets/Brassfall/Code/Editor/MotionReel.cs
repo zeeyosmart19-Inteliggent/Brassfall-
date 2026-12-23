@@ -62,6 +62,32 @@ namespace Brassfall.Editor
             var r = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Characters/Fighters/{team}.prefab"))).GetComponent<SoldierRig>(); if (r.Gun != null) { r.Gun.gameObject.SetActive(false); r.Gun = null; } r.Init(); var guns = new Dictionary<string, Transform>(); void Give() { var g = GunRig.Of(f.Shooter.Info.Id); if (!guns.TryGetValue(g.Id, out var t)) { t = guns[g.Id] = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{g.Model}/{g.Model}_World.prefab"))).transform; t.SetParent(r.transform); } r.Carry(t, g.Hold); } r.Grenades = k => { var t = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/Throwables/{k}.prefab"))).transform; t.SetParent(r.transform); return t; }; r.Fighter = f; Give(); f.Shooter.Changed += Give; r.Bind(f); foreach (var s in r.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.forceMatrixRecalculationPerRender = true; return r;
         }
 
+        /// <summary>Compares the visible body with the zones that bullets are checked against. Batch: MotionReel.Zones</summary>
+        public static void Zones()
+        {
+            int code = 0;
+            try
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); Studio(); const float dt = 1f / 60f; var world = new FlatWorld(); var move = new MoveConfig();
+                foreach (var (name, x, y, keys) in new[] { ("stand", 0f, 0f, Buttons.None), ("aim", 0f, 0f, A), ("run", 0f, 1f, Buttons.None), ("strafe", 1f, 0f, Buttons.None), ("kneel", 0f, 0f, C), ("crouchwalk", 0f, 1f, C), ("prone", 0f, 0f, P), ("crawl", 0f, 1f, P), ("lean", 0f, 0f, A | Buttons.LeanRight) })
+                {
+                    var rig = Actor("stillwater", "corvane_ar1", new Vector3(0f, 0.015f, 0f), 0f); var f = rig.Fighter; var sums = new Dictionary<string, Vector3>(); var bones = new[] { "head", "neck_01", "spine_03", "spine_01", "pelvis", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r" }; int n = 0; var miss = new Dictionary<string, float>(); var worst = new Dictionary<string, float>();
+                    for (int i = 0; i < 260; i++)
+                    {
+                        f.Step(new PlayerInput { Move = new Vector2(x, y), Buttons = keys }, dt, move, world); rig.Show(dt); if (i < 130) continue; n++; Physics.SyncTransforms();
+                        foreach (var b in bones)
+                        {
+                            var t = rig.BoneOf(b); var at = t.position; if (b == "head") at += t.rotation * (Quaternion.Inverse(rig.RestOf(b)) * new Vector3(0f, 0.09f, 0.02f)); sums[b] = (sums.TryGetValue(b, out var s) ? s : default) + (at - f.State.Position);
+                            float near = 9f; foreach (var z in UnityEngine.Object.FindObjectsByType<Brassfall.World.Hitbox>(FindObjectsInactive.Exclude)) if (z.OwnerId == f.Id && z.TryGetComponent(out Collider c)) { bool head = b == "head"; if (head != (z.Zone == HitZone.Head)) continue; near = Mathf.Min(near, Vector3.Distance(c.ClosestPoint(at), at)); } miss[b] = (miss.TryGetValue(b, out var m) ? m : 0f) + near; worst[b] = Mathf.Max(worst.TryGetValue(b, out var w) ? w : 0f, near);
+                        }
+                    }
+                    Debug.Log($"ZONES {name} height {f.State.Height:F2}\n" + string.Join("\n", bones.Select(b => $"ZONES   {b,-11} at {(sums[b] / n).ToString("F2")} outside {miss[b] / n:F3} worst {worst[b]:F3}"))); UnityEngine.Object.DestroyImmediate(f.gameObject); UnityEngine.Object.DestroyImmediate(rig.gameObject);
+                }
+            }
+            catch (Exception e) { Debug.LogException(e); code = 3; }
+            Batch.Exit(code);
+        }
+
         static void Shoot(Fighter f, SoldierRig rig, string what)
         {
             var w = what.Split(' '); var way = Quaternion.Euler(0f, f.State.Yaw, 0f) * (w[0] == "front" ? Vector3.back : w[0] == "back" ? Vector3.forward : w[0] == "left" ? Vector3.right : Vector3.left); bool blast = w[1] == "Blast"; var zone = blast ? HitZone.Chest : Enum.Parse<HitZone>(w[1]); string bone = zone switch { HitZone.Head => "head", HitZone.Leg => "calf_l", HitZone.Arm => "lowerarm_l", _ => "spine_03" };

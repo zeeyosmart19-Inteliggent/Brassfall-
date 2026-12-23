@@ -32,7 +32,7 @@ namespace Brassfall.Characters
         public static Grip DefaultGrip => new() { Right = new Vector3(0.012f, -0.055f, -0.175f), Left = new Vector3(-0.045f, -0.045f, 0.20f), Butt = new Vector3(0f, -0.03f, -0.36f), Muzzle = new Vector3(0f, 0.034f, 0.62f), LeftFingers = new Vector3(0.62f, 0.25f, 0.74f) };
         /// <summary>For the no-sliding test: does this foot carry the body, and where is the ball of it really?</summary>
         public bool FootDown(int i) => feet[i].Locked; public Vector3 FootAt(int i) => body[feet[i].Thigh + 3].T.position;
-        public Transform BoneOf(string n) => bones[n].T;
+        public Transform BoneOf(string n) => bones[n].T; public Quaternion RestOf(string n) => bones[n].Rest;
         /// <summary>What is playing, for tools: clip name and second.</summary>
         public string Playing => lib == null ? "" : $"{lib.Clips[now.Clip].Name}{(now.Flip ? "*" : "")}@{now.Frame / MotionLibrary.Hz:F1}";
         public int Switches { get; private set; }

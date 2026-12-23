@@ -12,7 +12,7 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - [x] Throw seen from outside: recording `111_33` mirrored, release 0.42 s after the key, bots keep aiming, guests get a "throw began" message (`Wire.Wind`, version 4). Filmed in the studio, network not checked yet
 - [ ] Throw in first person: nothing is shown yet
 - [x] Hits push the part that was hit (`Struck`). Deaths (`Dead`, `Ragdoll`): recorded fall on the back, recorded knees giving way, or loose at once, then physics whose muscles follow the recording and fade. Joints are built in the rest pose. Filmed: front, back, side, head, running, crouching, lying, grenade
-- [ ] Hit zones of kneeling and lying bodies must match the visible body (`Fighter.PlaceZones`)
+- [ ] NEXT: hit zones. Measured with `MotionReel.Zones`, numbers in `docs/data/zones_before.txt`. Standing and kneeling heads and chests match. LYING IS WRONG: the zones stand upright at the head, while the visible chest is 0.37 m, the hips 0.59 m and the feet 1.4 m behind it, so bullets pass through the back and legs. Head while crouch walking is 0.10 m too far forward, standing knees 0.13 m outside. Fix in `Fighter.PlaceZones`, then measure again and run the tests
 - [x] Slide pose from recording `131_05`
 - [ ] First person: bob from the recorded chest instead of sine waves, sprint pose must blend instead of jump
 - [ ] Then: look at a real match, EditMode, PlayMode, network check, bot trials (speeds changed), frame time
