@@ -11,7 +11,10 @@ namespace Brassfall.UI
     {
         public static readonly Color Ink = new(0.045f, 0.052f, 0.058f, 0.88f), Slate = new(0.12f, 0.135f, 0.145f, 0.92f), Brass = new(0.89f, 0.66f, 0.29f), Paper = new(0.94f, 0.93f, 0.89f), Dim = new(0.94f, 0.93f, 0.89f, 0.62f), Warn = new(0.92f, 0.30f, 0.20f);
         /// <summary>Team colours: Stillwater, then Ferrymen. The other sets stay distinct for colour-blind players.</summary>
-        public static Color Team(int t) => (GameOptions.Colors, t) switch { (0, 0) => new Color(0.42f, 0.70f, 0.92f), (0, _) => new Color(0.93f, 0.52f, 0.30f), (1, 0) => new Color(0.35f, 0.66f, 1f), (1, _) => new Color(1f, 0.82f, 0.25f), (2, 0) => new Color(0.35f, 0.85f, 0.80f), _ => new Color(0.96f, 0.36f, 0.42f) };
+        /// <summary>In Lone Wolf: the only side that is not an enemy. Otherwise -1.</summary>
+        public static int Solo = -1;
+        public static Color Team(int t) => Side(Solo < 0 ? t : t == Solo ? 0 : 1);
+        public static Color Side(int t) => (GameOptions.Colors, t) switch { (0, 0) => new Color(0.42f, 0.70f, 0.92f), (0, _) => new Color(0.93f, 0.52f, 0.30f), (1, 0) => new Color(0.35f, 0.66f, 1f), (1, _) => new Color(1f, 0.82f, 0.25f), (2, 0) => new Color(0.35f, 0.85f, 0.80f), _ => new Color(0.96f, 0.36f, 0.42f) };
         public static readonly string[] Teams = { "STILLWATER", "FERRYMEN" };
 
         public static RectTransform Box(Transform parent, string name, Vector2 anchor, Vector2 at, Vector2 size) => Box(parent, name, anchor, anchor, anchor, at, size);

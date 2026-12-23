@@ -6,7 +6,7 @@ using UnityEngine.AI;
 
 namespace Brassfall.AI
 {
-    public enum BotGoal : byte { Idle, Travel, Hold, Fight, Hunt, Cover, Plant, Defuse, FetchCharge }
+    public enum BotGoal : byte { Idle, Travel, Hold, Fight, Hunt, Cover, Plant, Defuse, FetchCharge, Flag }
 
     /// <summary>Turns what a bot knows into the same buttons and mouse movement a person would use.</summary>
     public sealed class BotBrain
@@ -31,7 +31,7 @@ namespace Brassfall.AI
         float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
         public void Reset()
         {
-            Senses.Forget(); target = -1; Goal = BotGoal.Idle; moving = false; hasLook = false; stuck = 0f; tries = 0; kick = error = default; throwing = null; holdUntil = coverUntil = burstUntil = restUntil = 0f; zoneIndex = -1; helping = -1; rotateAt = 0f; yaw = Me.State.Yaw; pitch = 0f; lastSpot = Me.State.Position; grenadeAt = world.Now + R(3f, 9f);
+            Senses.Forget(); target = -1; Goal = BotGoal.Idle; moving = false; hasLook = false; stuck = 0f; tries = 0; kick = error = default; throwing = null; holdUntil = coverUntil = burstUntil = restUntil = 0f; zoneIndex = -1; helping = -1; way = -1; rotateAt = 0f; yaw = Me.State.Yaw; pitch = 0f; lastSpot = Me.State.Position; grenadeAt = world.Now + R(3f, 9f);
         }
 
         public PlayerInput Think(float dt)
@@ -48,11 +48,14 @@ namespace Brassfall.AI
         {
             Senses.Holding = Goal == BotGoal.Hold && !moving;
             var rules = world.Rules; float now = world.Now; var info = Me.Shooter.Info; var gun = Me.Shooter.State; var here = Me.State.Position; crouch = false;
+            // Colours: with the flag in hand or in reach, keep running and shoot on the way. An attacker on the way there does not chase what is not close.
+            bool colours = rules.Config.Mode == GameMode.Colours, carrying = colours && rules.FlagBy[1 - Me.Team] == Me.Id, raider = colours && !Guard, push = carrying || raider && rules.FlagBy[1 - Me.Team] < 0 && Flat(here, world.FlagAt(1 - Me.Team)) < 18f;
             int seen = Senses.Best(here, true, 0.3f);
             if (seen >= 0)
             {
                 target = seen; ref var m = ref Senses.Of[seen]; float d = Vector3.Distance(here, m.Position);
                 if (now - toldAt > Skill.CalloutDelay && now - m.NoticedAt > Skill.CalloutDelay * 0.5f) { toldAt = now; world.Say(Me.Id, seen, m.Position); }
+                if (push) { strafe = 0; Flags(rules); hasLook = false; return; }
                 bool empty = gun.Ammo == 0 || gun.Phase == WeaponPhase.Reloading, hurt = Me.Health < 38f && Skill.Teamwork > 0.3f;
                 if ((empty || hurt) && now > coverUntil && FindCover(m.Position + Vector3.up * 1.6f, out var safe)) { Goal = BotGoal.Cover; coverUntil = now + R(2f, 3.5f); GoTo(safe, true); return; }
                 if (Goal == BotGoal.Cover && now < coverUntil && !arrived) return;
@@ -69,13 +72,13 @@ namespace Brassfall.AI
             int recent = Senses.Best(here, false, busy ? 3f : 7f); target = -1;
             bool wantReload = gun.Ammo < info.Stats.Magazine * 0.45f && gun.Reserve > 0;
             if (Goal == BotGoal.Cover && now < coverUntil) return;
-            if (recent >= 0 && !(rules.Planted && rules.Attackers != Me.Team))
+            if (recent >= 0 && !push && !(rules.Planted && rules.Attackers != Me.Team))
             {
                 ref var m = ref Senses.Of[recent]; float d = Vector3.Distance(here, m.Position); lookAt = m.Position + Vector3.up * 1.3f; hasLook = d < 45f;
                 if (now > grenadeAt && now - m.NotedAt < 4f && TryThrow(m.Position, d)) return;
                 // Someone guarding a site stays there unless the enemy is close. Chasing alone is how sites are lost.
                 bool guard = rules.Config.Mode == GameMode.BreachCharge && rules.Attackers != Me.Team && Skill.Teamwork > 0.3f;
-                if (d < (guard ? 13f : 32f) || Skill.Teamwork < 0.4f)
+                if (d < (raider ? 9f : guard || colours ? 13f : 32f) || Skill.Teamwork < 0.4f && !raider)
                 {
                     if (Goal != BotGoal.Hunt) { Goal = BotGoal.Hunt; holdUntil = now + (rng.NextDouble() < 0.4 ? R(1f, 3f) : 0f); Flank(m.Position, d); }
                     else if (now > holdUntil && (arrived || !moving)) { if (d < 2.5f) { m.Known = false; Goal = BotGoal.Idle; } else GoTo(m.Position, d > 14f); }
@@ -124,6 +127,7 @@ namespace Brassfall.AI
                 }
                 HoldNear(world.Zones[zoneIndex].transform.position, 3f); return;
             }
+            if (rules.Config.Mode == GameMode.Colours) { Flags(rules); return; }
             // Patrol: hold a zone for a while, then take another. Late in a round everyone closes on the middle.
             if (world.Zones.Count == 0) { HoldNear(world.SpawnCentre(1 - Me.Team), 8f); return; }
             bool late = rules.Config.Rounds && rules.Phase == MatchPhase.Live && rules.Clock < 40f;
@@ -131,6 +135,29 @@ namespace Brassfall.AI
             else if (late && now > zoneSince) { zoneSince = now + R(7f, 11f); zoneIndex = zoneIndex == 1 ? rng.Next(world.Zones.Count) : 1 % world.Zones.Count; holdUntil = 0f; Goal = BotGoal.Idle; }
             else if (now > zoneSince && Goal == BotGoal.Hold) { zoneSince = now + R(rules.Config.Rounds ? 9f : 4f, rules.Config.Rounds ? 20f : 10f); zoneIndex = (zoneIndex + 1 + rng.Next(Mathf.Max(1, world.Zones.Count - 1))) % world.Zones.Count; Goal = BotGoal.Idle; }
             HoldNear(world.Zones[zoneIndex].transform.position, 5f);
+        }
+
+        bool rounded; float gathered; int way = -1; bool Guard => Me.Id % 8 is 1 or 4 or 6;
+        /// <summary>Two in five guard, the rest go for the enemy flag by different ways. Whoever has it runs home, and a loose flag comes first.</summary>
+        void Flags(MatchRules rules)
+        {
+            int own = Me.Team, foe = 1 - own; var here = Me.State.Position; var home = world.FlagPost(own); var goal = world.FlagPost(foe);
+            if (rules.FlagBy[foe] == Me.Id) { if (rules.FlagHome[own] || Flat(here, home) > 8f) { Goal = BotGoal.Flag; GoTo(home, true); } else HoldNear(home, 5f); return; }
+            for (int t = 0; t < 2; t++) if (!rules.FlagHome[t] && rules.FlagBy[t] < 0 && Closest(world.FlagAt(t))) { Goal = BotGoal.Flag; GoTo(world.FlagAt(t), true); return; }
+            int by = rules.FlagBy[foe]; bool guard = Guard;
+            if (by >= 0 && !guard) { var mate = world.Fighters[by].State.Position; if (Flat(here, mate) > 7f) { Goal = BotGoal.Flag; GoTo(mate, true); } else { Goal = BotGoal.Flag; GoTo(home, true); } return; }
+            // The own flag is gone: wait where the thief has to bring it.
+            if (!rules.FlagHome[own] && rules.FlagBy[own] >= 0) { HoldNear(goal, 7f); return; }
+            if (guard) { HoldNear(home, 7f); return; }
+            // Attackers who set out at about the same time take the same way and gather at its middle, so they arrive together.
+            if (way < 0) { way = world.Zones.Count > 0 ? ((int)(world.Now / 22f) * 7 + own * 5) % world.Zones.Count : 0; rounded = world.Zones.Count == 0; gathered = 0f; }
+            if (!rounded)
+            {
+                var via = world.Zones[way].transform.position; if (Flat(here, goal) < Flat(via, goal) - 4f) rounded = true;
+                else if (Flat(here, via) > 5f) { Goal = BotGoal.Travel; GoTo(via, true); return; }
+                else { if (gathered == 0f) gathered = world.Now; int with = 0; foreach (var f in world.Fighters) if (f.Alive && f != Me && f.Team == own && f.Id % 8 is not (1 or 4 or 6) && Flat(f.State.Position, via) < 9f) with++; if (with >= 2 || world.Now > gathered + (Skill.Teamwork > 0.3f ? 7f : 2f)) rounded = true; else { HoldNear(via, 4f); return; } }
+            }
+            if (rules.FlagHome[foe]) { Goal = BotGoal.Flag; GoTo(goal, true); } else HoldNear(goal, 7f);
         }
 
         /// <summary>The site where at least two enemies were seen or called out lately, or this bot's own site.</summary>

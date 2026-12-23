@@ -38,10 +38,15 @@ namespace Brassfall.UI
             {
                 yield return new WaitForSeconds(n == 0 ? 6f : 9f); while (!match.Me.Alive) yield return null; yield return new WaitForSeconds(0.3f);
                 if (mode == GameMode.Holdpoints) { var d = match.Zones[n % 3].transform.position - match.Me.State.Position; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; yield return new WaitForSeconds(0.4f); }
+                if (mode == GameMode.Colours)
+                {   // My own flag up close, then the enemy's, then carrying it, then a mate carrying it.
+                    match.Me.Puppet = true; int own = match.Me.Team; var post = match.FlagPost(n == 0 ? own : 1 - own); if (n < 2) { var back = Quaternion.Euler(0f, n * 180f + 200f, 0f) * Vector3.forward * 3.4f; if (UnityEngine.AI.NavMesh.SamplePosition(post + back, out var near, 1.5f, -1)) ui.Player.Place(near.position, 0f); var see = post - match.Me.State.Position; yield return null; see = post - match.Me.State.Position; yaw = Mathf.Atan2(see.x, see.z) * Mathf.Rad2Deg; yield return new WaitForSeconds(1.2f); }
+                    else if (n == 2) { ui.Player.Place(post, yaw); yield return new WaitForSeconds(1f); } else for (int w = 0; w < 1500; w++) { int by = match.Rules.FlagBy[1 - own]; if (by >= 0 && by != match.Me.Id && match.Rules.Cards[by].Alive) { var mate = match.All[by]; var behind = mate.State.Position - Quaternion.Euler(0f, mate.Input.Yaw, 0f) * Vector3.forward * 2.6f; if (!Physics.Linecast(behind + Vector3.up * 1.6f, mate.Eye, 1) && UnityEngine.AI.NavMesh.SamplePosition(behind, out var ok, 0.7f, -1)) { ui.Player.Place(ok.position, 0f); var d = mate.State.Position - ok.position; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; yield return null; yield return null; break; } } yield return null; }
+                }
                 if (mode == GameMode.ArmoryClimb) { for (int k = 0; k < 2; k++) { Fighter foe = null; foreach (var f in match.All) if (f.Alive && f.Team != match.Me.Team) { foe = f; break; } foe?.Damage(500f, new Brassfall.World.HitInfo { Weapon = match.Me.Shooter.Info.Stats, Attacker = match.Me.Id, Direction = Vector3.forward, Point = foe.Chest }); } yield return new WaitForSeconds(0.9f); Debug.Log($"TOUR holds {match.Me.Shooter.Info.Name} after {match.Rules.Cards[match.Me.Id].Kills} kills"); }
                 yield return take(mode + "_" + n);
             }
-            ui.Board.gameObject.SetActive(true); yield return null; yield return take(mode + "_board");
+            ui.Show(GameUi.Page.Results); yield return new WaitForSeconds(0.4f); yield return take(mode + "_board");
         }
 
         /// <summary>Changes keys on the real page with real key events, then checks that the new key works in a match and the old one does not.</summary>

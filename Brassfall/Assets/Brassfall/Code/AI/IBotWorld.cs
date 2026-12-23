@@ -19,6 +19,8 @@ namespace Brassfall.AI
         Vector3 SpawnCentre(int team);
         Vector3 Charge { get; }
         bool ChargeLoose { get; }
+        /// <summary>Where a team's flag belongs, and where a flag lies that nobody carries.</summary>
+        Vector3 FlagPost(int team); Vector3 FlagAt(int team);
         void Say(int speaker, int enemy, Vector3 at);
     }
 }

@@ -10,7 +10,7 @@ namespace Brassfall.Modes
     /// <summary>With "-bfTrial count" a build plays whole bot matches as fast as it can, without drawing, and reports balance, stuck bots and cost.</summary>
     public sealed class MatchTrial : MonoBehaviour
     {
-        int left, done, rounds, west, east, attackWins, defendWins, draws, stuck; double worstMs, sumMs; long ticks; int seed; Match match; GameMode mode; BotLevel level; int toWin; readonly int[] ends = new int[5], kills = new int[2], first = new int[2], won = new int[2]; float worst; Vector3 worstAt; readonly bool flat = Array.IndexOf(Environment.GetCommandLineArgs(), "-bfFlat") >= 0; double longest; int unfinished;
+        int left, done, rounds, west, east, attackWins, defendWins, draws, stuck; double worstMs, sumMs; long ticks; int seed; Match match; GameMode mode; BotLevel level; int toWin; readonly int[] ends = new int[5], kills = new int[2], first = new int[2], won = new int[2]; float worst; Vector3 worstAt; readonly bool flat = Array.IndexOf(Environment.GetCommandLineArgs(), "-bfFlat") >= 0; double longest; int unfinished, early; readonly int[] flags = new int[4], reach = new int[10], aims = new int[16];
         static string Arg(string key, string fallback) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, key); return i >= 0 && i + 1 < a.Length ? a[i + 1] : fallback; }
         public static bool Wanted => Array.IndexOf(Environment.GetCommandLineArgs(), "-bfTrial") >= 0;
 
@@ -28,7 +28,7 @@ namespace Brassfall.Modes
             if (match != null) { foreach (var b in match.Bots) if (b.WorstStuck > 5f) { stuck++; Debug.Log($"TRIAL stuck {b.Me.name} {b.WorstStuck:F1}s at {b.StuckAt:F1}"); } foreach (var b in match.Bots) if (b.WorstStuck > worst) { worst = b.WorstStuck; worstAt = b.StuckAt; } DestroyImmediate(match.gameObject); }
             if (done == left) { Report(); return; }
             match = new GameObject("Trial").AddComponent<Match>(); match.enabled = false; match.Seed = seed * 7919 + done; match.Level = level; match.Config = new MatchConfig { Mode = mode, RoundsToWin = toWin, SwapAfter = Mathf.Max(1, toWin - 1), BuyTime = 1f, OverTime = 1f, KillsToWin = mode is GameMode.Crossfire or GameMode.Longshot ? toWin * 6 : MatchConfig.Target(mode, 8) };
-            match.Flip = Array.IndexOf(Environment.GetCommandLineArgs(), "-bfFlip") >= 0; match.Begin(); match.Killed += (k, v, _, _) => { if (k != null && k.Team != v.Team) { kills[k.Team]++; Duel(k, v); } }; match.Rules.ChargePlanted += () => Note("planted"); match.Rules.RoundEnded += (w, how) => { rounds++; if (how is RoundEnd.ChargeBlown or RoundEnd.ChargeDefused) Note(how.ToString()); if (match.Rules.Round == 1 && w >= 0) first[w]++; ends[(int)how]++; if (w >= 0) won[w]++; if (w < 0) draws++; else if (match.End(w) == 0) west++; else east++; if (w >= 0) { if (w == match.Rules.Attackers) attackWins++; else defendWins++; } };
+            match.Flip = Array.IndexOf(Environment.GetCommandLineArgs(), "-bfFlip") >= 0; match.Begin(); match.Killed += (k, v, _, _) => { if (k != null && k.Team != v.Team) { if (match.Rules.Cards[v.Id].Fresh < 2.5f && match.Now > 8f) early++; kills[k.Team & 1]++; Duel(k, v); } }; match.Rules.FlagMoved += (_, what, _) => flags[(int)what]++; match.Rules.ChargePlanted += () => Note("planted"); match.Rules.RoundEnded += (w, how) => { rounds++; if (how is RoundEnd.ChargeBlown or RoundEnd.ChargeDefused) Note(how.ToString()); if (match.Rules.Round == 1 && w >= 0) first[w]++; ends[(int)how]++; if (w >= 0) won[w]++; if (w < 0) draws++; else if (match.End(w) == 0) west++; else east++; if (w >= 0) { if (w == match.Rules.Attackers) attackWins++; else defendWins++; } };
         }
 
         /// <summary>With "-bfNotes", writes who is where when a charge is planted, defused or goes off.</summary>
@@ -51,17 +51,19 @@ namespace Brassfall.Modes
             while (Time.realtimeSinceStartupAsDouble < end)
             {
                 match.Step(Match.FixedStep); ticks++;
+                if (mode == GameMode.Colours && ticks % 60 == 0 && match.Rules.Phase == MatchPhase.Live) foreach (var b in match.Bots) if (b.Me.Alive) { int near = (int)Mathf.Min(9f, Vector3.Distance(b.Me.State.Position, match.FlagPost(1 - b.Me.Team)) / 8f); reach[near]++; if (b.Me.Id % 8 is not (1 or 4 or 6)) aims[(int)b.Goal]++; }
                 // "-bfFlat": everyone starts each round with the same money, so rounds do not depend on each other and only map and roles count.
                 if (flat && match.Rules.Phase == MatchPhase.RoundOver) foreach (var card in match.Rules.Cards) { card.LoseEquipment(); card.Money = 4600; } sumMs += match.BotMs; if (ticks > 600) worstMs = Math.Max(worstMs, match.BotMs);
                 if (match.Rules.Phase != MatchPhase.Finished && match.Now < 60 * 60) continue;
                 if (match.Rules.Phase != MatchPhase.Finished) unfinished++; longest = Math.Max(longest, match.Now); done++;
-                var c = match.Rules.Cards; Debug.Log($"TRIAL match {done} {mode} {match.Rules.Score[0]}:{match.Rules.Score[1]} {match.Now / 60f:F1} min kills {c.Sum(x => x.Kills)} heads {c.Sum(x => x.Heads)}"); Next(); return;
+                var c = match.Rules.Cards; if (done == 1 && mode == GameMode.LoneWolf) Debug.Log($"TRIAL places {match.PlaceCount}"); if (done == 1 && mode == GameMode.Colours) Debug.Log($"TRIAL posts {match.FlagPost(0)} {match.FlagPost(1)}"); Debug.Log($"TRIAL match {done} {mode} {(mode == GameMode.LoneWolf ? string.Join(",", match.Rules.Score.OrderByDescending(s => s)) : match.Rules.Score[0] + ":" + match.Rules.Score[1])} {match.Now / 60f:F1} min kills {c.Sum(x => x.Kills)} heads {c.Sum(x => x.Heads)}"); Next(); return;
             }
         }
 
         void Report()
         {
-            Debug.Log($"TRIAL_OK mode={mode} level={level} matches={done} unfinished={unfinished} rounds={rounds} west={west} east={east} draws={draws} attack={attackWins} defend={defendWins} ends=elim:{ends[1]},time:{ends[2]},blown:{ends[3]},defused:{ends[4]} teams={won[0]}:{won[1]} kills={kills[0]}:{kills[1]} first={first[0]}:{first[1]} stuck={stuck} worst={worst:F1}s@{worstAt:F0} botMs={sumMs / Math.Max(1, ticks):F3} longest={longest / 60:F1}min");
+            Debug.Log($"TRIAL_OK mode={mode} level={level} matches={done} unfinished={unfinished} rounds={rounds} west={west} east={east} draws={draws} attack={attackWins} defend={defendWins} ends=elim:{ends[1]},time:{ends[2]},blown:{ends[3]},defused:{ends[4]} teams={won[0]}:{won[1]} kills={kills[0]}:{kills[1]} first={first[0]}:{first[1]} stuck={stuck} worst={worst:F1}s@{worstAt:F0} botMs={sumMs / Math.Max(1, ticks):F3} longest={longest / 60:F1}min early={early} flags=taken:{flags[0]},dropped:{flags[1]},returned:{flags[2]},captured:{flags[3]}");
+            if (mode == GameMode.Colours) Debug.Log($"TRIAL seconds by distance to the enemy flag, 8 m steps: {string.Join(" ", reach)}, by goal: {string.Join(" ", aims.Select((n, i) => (BotGoal)i + ":" + n).Take(10))}");
             match = null; Application.Quit();
         }
     }

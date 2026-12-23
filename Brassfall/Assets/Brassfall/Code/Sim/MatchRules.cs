@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Brassfall.Sim
 {
-    public enum GameMode : byte { LastUnit, Crossfire, BreachCharge, Longshot, ArmoryClimb, Holdpoints }
+    public enum GameMode : byte { LastUnit, Crossfire, BreachCharge, Longshot, ArmoryClimb, Holdpoints, LoneWolf, Colours }
+    public enum FlagEvent : byte { Taken, Dropped, Returned, Captured }
     public enum MatchPhase : byte { Buying, Live, RoundOver, Finished }
     public enum RoundEnd : byte { None, Eliminated, TimeUp, ChargeBlown, ChargeDefused }
     public enum Throwable : byte { Frag, Flash, Smoke }
@@ -16,10 +17,12 @@ namespace Brassfall.Sim
         public float BuyTime = 12f, RoundTime = 105f, OverTime = 5f, MatchTime = 480f, Respawn = 4f;
         public float ChargeTime = 38f, PlantTime = 3.2f, DefuseTime = 7f, KitDefuseTime = 4f;
         public bool Rounds => Mode is GameMode.LastUnit or GameMode.BreachCharge;
+        /// <summary>Everyone for themselves: every player is a team of one.</summary>
+        public bool Solo => Mode == GameMode.LoneWolf;
         /// <summary>Modes that hand out the guns themselves. Nothing can be bought there.</summary>
         public bool FixedGuns => Mode is GameMode.Longshot or GameMode.ArmoryClimb;
         /// <summary>A sensible target for each mode without rounds.</summary>
-        public static int Target(GameMode m, int perTeam) => m switch { GameMode.ArmoryClimb => MatchRules.Ladder.Length * MatchRules.KillsPerGun, GameMode.Holdpoints => 150, _ => 10 * perTeam };
+        public static int Target(GameMode m, int perTeam) => m switch { GameMode.ArmoryClimb => MatchRules.Ladder.Length * MatchRules.KillsPerGun, GameMode.Holdpoints => 150, GameMode.LoneWolf => 20, GameMode.Colours => 3, _ => 10 * perTeam };
     }
 
     /// <summary>All money rules in one place.</summary>
@@ -52,7 +55,7 @@ namespace Brassfall.Sim
         public MatchPhase Phase { get; private set; } = MatchPhase.Buying;
         public float Clock { get; private set; }
         public int Round { get; private set; } = 1;
-        public readonly int[] Score = new int[2], Streak = new int[2];
+        public readonly int[] Score, Streak;
         public int Winner { get; private set; } = -1;
         public int LastWinner { get; private set; } = -1;
         public RoundEnd LastEnd { get; private set; }
@@ -76,6 +79,30 @@ namespace Brassfall.Sim
         public const float PointEvery = 2f, TurnTime = 4f;
         /// <summary>A team that holds nothing while the other holds two or more comes back faster and turns areas faster, so a lost start is not a lost match.</summary>
         public bool Cornered(int team) { if (Config.Mode != GameMode.Holdpoints) return false; int mine = 0, theirs = 0; foreach (int o in Owner) if (o == team) mine++; else if (o >= 0) theirs++; return mine == 0 && theirs >= 2; }
+        // Colours: each team's own flag. Who carries it (or -1), and whether it stands at its post. Neither means it lies somewhere.
+        public readonly int[] FlagBy = { -1, -1 }; public readonly bool[] FlagHome = { true, true }; readonly float[] flagLeft = new float[2]; public const float FlagReturn = 20f;
+        /// <summary>Something happened to a team's flag (team, what, player or -1).</summary>
+        public event Action<int, FlagEvent, int> FlagMoved;
+        /// <summary>A player walks into a flag: an enemy picks it up, a friend sends a dropped one home.</summary>
+        public void TouchFlag(int flag, int player)
+        {
+            if (Config.Mode != GameMode.Colours || Phase != MatchPhase.Live || FlagBy[flag] >= 0 || !Cards[player].Alive) return;
+            if (Cards[player].Team != flag) { FlagBy[flag] = player; FlagHome[flag] = false; FlagMoved?.Invoke(flag, FlagEvent.Taken, player); } else if (!FlagHome[flag]) SendHome(flag, player);
+        }
+        /// <summary>A player stands at their own post. With the enemy flag in hand and the own flag at home that scores.</summary>
+        public void ReachPost(int player)
+        {
+            if (Config.Mode != GameMode.Colours || Phase != MatchPhase.Live || !Cards[player].Alive) return; int own = Cards[player].Team, other = 1 - own; if (FlagBy[other] != player || !FlagHome[own]) return;
+            FlagBy[other] = -1; FlagHome[other] = true; Score[own]++; FlagMoved?.Invoke(other, FlagEvent.Captured, player);
+        }
+        public void SendHome(int flag, int player) { FlagBy[flag] = -1; FlagHome[flag] = true; FlagMoved?.Invoke(flag, FlagEvent.Returned, player); }
+        void DropFlag(int player) { for (int t = 0; t < 2; t++) if (FlagBy[t] == player) { FlagBy[t] = -1; flagLeft[t] = FlagReturn; FlagMoved?.Invoke(t, FlagEvent.Dropped, player); } }
+        /// <summary>A guest takes over what the host says about a flag.</summary>
+        public void MirrorFlag(int flag, int by, bool home, bool scored)
+        {
+            int had = FlagBy[flag]; bool was = FlagHome[flag]; FlagBy[flag] = by; FlagHome[flag] = home; if (by >= 0 && by != had) FlagMoved?.Invoke(flag, FlagEvent.Taken, by); else if (home && !was) FlagMoved?.Invoke(flag, scored ? FlagEvent.Captured : FlagEvent.Returned, had); else if (by < 0 && !home && had >= 0) FlagMoved?.Invoke(flag, FlagEvent.Dropped, had);
+        }
+
         /// <summary>A player reached the next gun. An area changed hands (area, team, or -1 when it was only taken away).</summary>
         public event Action<int> Climbed; public event Action<int, int> AreaTaken;
 
@@ -83,7 +110,7 @@ namespace Brassfall.Sim
 
         public MatchRules(MatchConfig config, int[] teams)
         {
-            Config = config; Cards = new PlayerCard[teams.Length];
+            int sides = 2; foreach (int t in teams) sides = Mathf.Max(sides, t + 1); Score = new int[sides]; Streak = new int[sides]; Config = config; Cards = new PlayerCard[teams.Length];
             for (int i = 0; i < teams.Length; i++) Cards[i] = new PlayerCard { Id = i, Team = teams[i] };
         }
 
@@ -95,14 +122,14 @@ namespace Brassfall.Sim
         {
             if (Phase is MatchPhase.Finished or MatchPhase.Buying) return;
             var v = Cards[victim]; if (!v.Alive) return;
-            v.Alive = false; v.Deaths++;
-            if (!Config.Rounds) v.RespawnIn = Config.Respawn * (Cornered(v.Team) ? 0.4f : 1f);
+            v.Alive = false; v.Deaths++; DropFlag(victim);
+            if (!Config.Rounds) v.RespawnIn = Config.Respawn * (Config.Mode == GameMode.Colours ? 1.75f : 1f) * (Cornered(v.Team) ? 0.4f : 1f);
             if (attacker >= 0 && attacker != victim && Cards[attacker].Team != v.Team)
             {
                 var a = Cards[attacker]; a.Kills++; if (head) a.Heads++;
                 if (Phase == MatchPhase.Live)
                 {
-                    if (Config.Mode is GameMode.Crossfire or GameMode.Longshot) Score[a.Team]++;
+                    if (Config.Mode is GameMode.Crossfire or GameMode.Longshot or GameMode.LoneWolf) Score[a.Team]++;
                     else if (Config.Mode == GameMode.ArmoryClimb) { Score[a.Team] = Mathf.Max(Score[a.Team], a.Kills); if (a.Kills % KillsPerGun == 0 && a.Kills < Ladder.Length * KillsPerGun) { Issue(attacker); Climbed?.Invoke(attacker); } }
                 }
             }
@@ -176,7 +203,8 @@ namespace Brassfall.Sim
             if (Phase == MatchPhase.Buying && Clock <= 0f) { Phase = MatchPhase.Live; Clock = Config.Rounds ? Config.RoundTime : Config.MatchTime; RoundLive?.Invoke(); return; }
             if (Phase == MatchPhase.RoundOver) { if (Clock <= 0f) NextRound(); return; }
             if (Config.Mode == GameMode.Holdpoints && Phase == MatchPhase.Live && (pointIn -= dt) <= 0f) { pointIn += PointEvery; foreach (int o in Owner) if (o >= 0 && Score[o] < Config.KillsToWin) Score[o]++; }
-            if (!Config.Rounds) { StepRespawns(dt); if (Phase == MatchPhase.Live && (Clock <= 0f || Score[0] >= Config.KillsToWin || Score[1] >= Config.KillsToWin)) Finish(Score[0] == Score[1] ? -1 : Score[0] > Score[1] ? 0 : 1); return; }
+            if (Config.Mode == GameMode.Colours && Phase == MatchPhase.Live) for (int t = 0; t < 2; t++) if (!FlagHome[t] && FlagBy[t] < 0 && (flagLeft[t] -= dt) <= 0f) SendHome(t, -1);
+            if (!Config.Rounds) { StepRespawns(dt); if (Phase == MatchPhase.Live && (Clock <= 0f || Score[Leader()] >= Config.KillsToWin)) { int top = Leader(); bool tie = false; for (int t = 0; t < Score.Length; t++) if (t != top && Score[t] == Score[top]) tie = true; Finish(tie ? -1 : top); } return; }
             if (Phase != MatchPhase.Live) return;
             int a = Living(0), b = Living(1);
             if (Config.Mode == GameMode.BreachCharge)
@@ -190,6 +218,8 @@ namespace Brassfall.Sim
             else if (Clock <= 0f) EndRound(a == b ? -1 : a > b ? 0 : 1, RoundEnd.TimeUp);
         }
 
+        /// <summary>The side with the highest score, the first of them if several share it.</summary>
+        public int Leader(int except = -1) { int best = except == 0 ? 1 : 0; for (int t = 0; t < Score.Length; t++) if (t != except && Score[t] > Score[best]) best = t; return best; }
         void StepRespawns(float dt) { foreach (var c in Cards) if (c.Alive) c.Fresh += dt; else if ((c.RespawnIn -= dt) <= 0f) { c.Alive = true; c.Fresh = 0f; Respawn?.Invoke(c.Id); } }
 
         void EndRound(int winner, RoundEnd how)
@@ -222,7 +252,7 @@ namespace Brassfall.Sim
         /// <summary>Takes over the host's state and raises the same events a local match would.</summary>
         public void Apply(in Copy c)
         {
-            var was = Phase; bool planted = Planted; int round = Round; Phase = c.Phase; Clock = c.Clock; Round = c.Round; Score[0] = c.West; Score[1] = c.East; Swapped = c.Swapped; Planted = c.Planted; Site = c.Site; ChargeLeft = c.ChargeLeft; Carrier = c.Carrier; Worker = c.Worker; WorkDone = c.WorkDone; LastWinner = c.LastWinner; LastEnd = c.LastEnd; Winner = c.Winner;
+            var was = Phase; bool planted = Planted; int round = Round; Phase = c.Phase; Clock = c.Clock; Round = c.Round; if (Config.Solo) foreach (var p in Cards) Score[p.Team] = p.Kills; else { Score[0] = c.West; Score[1] = c.East; } Swapped = c.Swapped; Planted = c.Planted; Site = c.Site; ChargeLeft = c.ChargeLeft; Carrier = c.Carrier; Worker = c.Worker; WorkDone = c.WorkDone; LastWinner = c.LastWinner; LastEnd = c.LastEnd; Winner = c.Winner;
             if (was != MatchPhase.Buying && Phase == MatchPhase.Buying || round != Round) RoundBegan?.Invoke(); if (was != MatchPhase.Live && Phase == MatchPhase.Live) RoundLive?.Invoke(); if (!planted && Planted) ChargePlanted?.Invoke();
             if (Config.Rounds && was != MatchPhase.RoundOver && (Phase == MatchPhase.RoundOver || Phase == MatchPhase.Finished && was != MatchPhase.Finished)) RoundEnded?.Invoke(LastWinner, LastEnd); if (was != MatchPhase.Finished && Phase == MatchPhase.Finished) Finished?.Invoke(Winner);
         }

@@ -78,12 +78,26 @@ namespace Brassfall.Tests.EditMode
             r.Kill(0, 2, -1, false); r.Kill(2, 0, -1, false); Assert.Less(r.Cards[2].RespawnIn, r.Cards[0].RespawnIn); r.MirrorArea(2, 1, 1f); Assert.IsFalse(r.Cornered(1));
         }
 
+        [Test] public void LoneWolfScoresEachPlayerAlone()
+        {
+            var r = new MatchRules(new MatchConfig { Mode = GameMode.LoneWolf, KillsToWin = 3 }, new[] { 0, 1, 2, 3, 4 }); r.Begin(); Live(r); r.Kill(4, 3, -1, false); r.Kill(2, 1, -1, false); Assert.AreEqual(1, r.Score[4]); Assert.AreEqual(1, r.Score[2]); Assert.AreEqual(4, r.Leader(2));
+            for (int k = 0; k < 2; k++) { while (!r.Cards[3].Alive) r.Step(Dt); r.Kill(4, 3, -1, false); } r.Step(Dt); Assert.AreEqual(MatchPhase.Finished, r.Phase); Assert.AreEqual(4, r.Winner);
+        }
+        [Test] public void ColoursFlagIsTakenDroppedReturnedAndCaptured()
+        {
+            var r = Rules(GameMode.Colours); r.Config.KillsToWin = 1; var seen = new List<FlagEvent>(); r.FlagMoved += (_, e, _) => seen.Add(e); r.TouchFlag(1, 0); Assert.IsTrue(r.FlagHome[1], "nothing moves before the start"); Live(r);
+            r.TouchFlag(0, 0); Assert.IsTrue(r.FlagHome[0], "nobody takes their own flag"); r.TouchFlag(1, 0); Assert.AreEqual(0, r.FlagBy[1]); r.TouchFlag(1, 1); Assert.AreEqual(0, r.FlagBy[1]); r.Kill(2, 0, -1, false); Assert.AreEqual(-1, r.FlagBy[1]); Assert.IsFalse(r.FlagHome[1]); r.TouchFlag(1, 3); Assert.IsTrue(r.FlagHome[1], "a defender sends it home");
+            r.TouchFlag(1, 1); r.Kill(3, 1, -1, false); for (float t = 0f; t < MatchRules.FlagReturn + 0.1f; t += Dt) r.Step(Dt); Assert.IsTrue(r.FlagHome[1], "it goes home by itself after a while");
+            r.TouchFlag(1, 0); r.TouchFlag(0, 2); r.ReachPost(0); Assert.AreEqual(0, r.Score[0], "not while the own flag is away"); r.Kill(1, 2, -1, false); r.TouchFlag(0, 1); r.ReachPost(1); Assert.AreEqual(0, r.Score[0], "only the carrier scores"); r.ReachPost(0); Assert.AreEqual(1, r.Score[0]); r.Step(Dt); Assert.AreEqual(0, r.Winner);
+            CollectionAssert.AreEqual(new[] { FlagEvent.Taken, FlagEvent.Dropped, FlagEvent.Returned, FlagEvent.Taken, FlagEvent.Dropped, FlagEvent.Returned, FlagEvent.Taken, FlagEvent.Taken, FlagEvent.Dropped, FlagEvent.Returned, FlagEvent.Captured }, seen);
+        }
+
         // ---------------------------------------------------------------- bots
         sealed class Stage : IBotWorld
         {
             public readonly List<Fighter> F = new(); public float T; public MatchRules R = Rules(GameMode.Crossfire);
             public IReadOnlyList<Fighter> Fighters => F; public IReadOnlyList<ObjectiveZone> Zones { get; } = new List<ObjectiveZone>(); public IReadOnlyList<ObjectiveZone> Sites => Zones; MatchRules IBotWorld.Rules => R; public float Now => T;
-            public bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, 1); public Vector3 SpawnCentre(int t) => Vector3.zero; public Vector3 Charge => default; public bool ChargeLoose => false; public void Say(int s, int e, Vector3 at) { }
+            public bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, 1); public Vector3 SpawnCentre(int t) => Vector3.zero; public Vector3 Charge => default; public bool ChargeLoose => false; public Vector3 FlagPost(int t) => default; public Vector3 FlagAt(int t) => default; public void Say(int s, int e, Vector3 at) { }
         }
         Stage stage; GameObject wall; readonly MoveConfig move = new(); sealed class Floor : ICollisionWorld { public bool Sweep(Vector3 f, float r, float h, Vector3 d, float n, out SweepHit hit) { hit = new SweepHit { Distance = Mathf.Max(0f, f.y), Normal = Vector3.up }; return d.y < 0f && f.y <= n; } public bool Overlaps(Vector3 f, float r, float h) => false; }
         Fighter Man(int id, int team, Vector3 at, float yaw) { var f = new GameObject("F").AddComponent<Fighter>(); f.Setup(id, team, "F" + id, false); f.Shooter.Shared = true; f.Shooter.Bullets = new Brassfall.Weapons.BulletSystem(64, 0); f.Shooter.Equip("corvane_ar1", "tallis_t4"); f.Spawn(at, yaw, move); stage.F.Add(f); return f; }

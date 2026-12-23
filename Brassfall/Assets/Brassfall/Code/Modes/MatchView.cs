@@ -27,7 +27,7 @@ namespace Brassfall.Modes
         {
             if (!bodies.TryGetValue(f, out var b))
             {
-                b = bodies[f] = new Body { Rig = Instantiate(Soldiers[f.Team], transform).GetComponent<SoldierRig>() }; b.Rig.name = "Soldier " + f.DisplayName; b.Rig.Effects = Match.Effects; b.Rig.Blend = () => Match.Blend; if (b.Rig.Gun != null) { b.Rig.Gun.gameObject.SetActive(false); b.Rig.Gun = null; }
+                b = bodies[f] = new Body { Rig = Instantiate(Soldiers[f.Team & 1], transform).GetComponent<SoldierRig>() }; b.Rig.name = "Soldier " + f.DisplayName; b.Rig.Effects = Match.Effects; b.Rig.Blend = () => Match.Blend; if (b.Rig.Gun != null) { b.Rig.Gun.gameObject.SetActive(false); b.Rig.Gun = null; }
                 b.Rig.Bind(f); f.Shooter.Changed += () => Give(f, b); f.Shooter.Bullets = Match.Bullets;
             }
             Give(f, b); b.Rig.Place(f.State); if (f != Match.Me) return;
@@ -50,7 +50,7 @@ namespace Brassfall.Modes
 
         void LateUpdate()
         {
-            if (!begun) return; ShowGrenades(); ShowCharge(); if (Match.Me == null || !Match.Me.Alive) Follow();
+            if (!begun) return; ShowGrenades(); ShowCharge(); if (Match.Config.Mode == GameMode.Colours) ShowFlags(); if (Match.Me == null || !Match.Me.Alive) Follow();
         }
 
         void ShowGrenades()
@@ -72,6 +72,21 @@ namespace Brassfall.Modes
             float left = Match.Rules.ChargeLeft, beat = left > 10f ? 1f : left > 4f ? 0.5f : 0.22f; chargeLight.enabled = Match.Rules.Planted && Mathf.Repeat(Match.Now, beat) < 0.09f;
         }
 
+        readonly FlagCloth[] flags = new FlagCloth[2];
+        void ShowFlags()
+        {
+            for (int t = 0; t < 2; t++)
+            {
+                if (flags[t] == null) { var p = Resources.Load<GameObject>(t == 0 ? "FlagStillwater" : "FlagFerrymen"); if (p == null) return; flags[t] = Instantiate(p, transform).GetComponent<FlagCloth>(); }
+                var r = Match.Rules; var f = flags[t].transform; int by = r.FlagBy[t]; bool stand = r.FlagHome[t]; if (flags[t].Stand.gameObject.activeSelf != stand) flags[t].Stand.gameObject.SetActive(stand); bool mine = by >= 0 && Match.All[by] == Match.Me && !First.Hidden; if (f.gameObject.activeSelf == mine) f.gameObject.SetActive(!mine); if (mine) continue;
+                if (by >= 0)
+                {   // Slung across the back, leaning away from the head.
+                    var who = Match.All[by]; var at = Vector3.Lerp(who.Previous.Position, who.State.Position, Match.Blend); var turn = Quaternion.Euler(0f, who.Input.Yaw, 0f); f.SetPositionAndRotation(at + turn * new Vector3(0.16f, who.State.Height * 0.35f - 0.25f, -0.24f), turn * Quaternion.Euler(-14f, 0f, 9f) * Quaternion.Euler(0f, 90f, 0f));
+                }
+                else if (stand) f.SetPositionAndRotation(Match.FlagPost(t), Quaternion.Euler(0f, 35f, 0f)); else f.SetPositionAndRotation(Match.FlagAt(t), Quaternion.Euler(0f, 35f, 7f));
+            }
+        }
+
         void Follow()
         {
             deadFor += Time.deltaTime; var me = Match.Me;
@@ -86,7 +101,7 @@ namespace Brassfall.Modes
         /// <summary>Moves the spectator camera to the next living friend, or to anyone if you are only watching.</summary>
         public void Next(int step)
         {
-            int n = Match.All.Count, from = watching < 0 ? 0 : watching; watching = -1; Watching = null; for (int i = 1; i <= n; i++) { int k = ((from + i * step) % n + n) % n; var f = Match.All[k]; if (f.Alive && (Match.Me == null || f.Team == Match.Me.Team)) { watching = k; return; } }
+            int n = Match.All.Count, from = watching < 0 ? 0 : watching; watching = -1; Watching = null; for (int i = 1; i <= n; i++) { int k = ((from + i * step) % n + n) % n; var f = Match.All[k]; if (f.Alive && (Match.Me == null || Match.Config.Solo || f.Team == Match.Me.Team)) { watching = k; return; } }
         }
 
         void Aim(Vector3 around, Quaternion turn, float distance, bool cut)

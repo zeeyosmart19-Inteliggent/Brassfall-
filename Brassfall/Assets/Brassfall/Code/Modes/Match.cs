@@ -8,6 +8,7 @@ using Brassfall.Sim;
 using Brassfall.Weapons;
 using Brassfall.World;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Brassfall.Modes
 {
@@ -46,7 +47,7 @@ namespace Brassfall.Modes
         {
             rng = new System.Random(Seed); collision = new PhysicsCollisionWorld(1); zones = FindObjectsByType<ObjectiveZone>().OrderBy(z => z.Label).ToArray(); sites = zones.Length > 2 ? new[] { zones[0], zones[^1] } : zones; spawns = FindObjectsByType<SpawnPoint>().OrderBy(s => s.name, StringComparer.Ordinal).ToArray();
             for (int t = 0; t < 2; t++) { var own = spawns.Where(s => s.Team == t && !s.Forward).ToArray(); centre[t] = own.Length > 0 ? own.Aggregate(Vector3.zero, (a, s) => a + s.transform.position) / own.Length : new Vector3(t == 0 ? -20 : 20, 0, 0); }
-            var teams = Enumerable.Range(0, PerTeam * 2).Select(i => i < PerTeam ? 0 : 1).ToArray(); Rules = new MatchRules(Config, teams); Grenades = new ThrowableSystem(1) { Burst = OnBurst, Bounced = (p, v) => MakeNoise(p, 9f, -1, "bounce") };
+            var teams = Enumerable.Range(0, PerTeam * 2).Select(i => Config.Solo ? i : i < PerTeam ? 0 : 1).ToArray(); if (Config.Solo) Scatter(); if (Config.Mode == GameMode.Colours) for (int t = 0; t < 2; t++) posts[t] = FindPost(t); Rules = new MatchRules(Config, teams); Grenades = new ThrowableSystem(1) { Burst = OnBurst, Bounced = (p, v) => MakeNoise(p, 9f, -1, "bounce") };
             Bullets = new BulletSystem(512, 1 | 1 << Fighter.BodyLayer) { SurfaceOf = Surface.Of, OnImpact = OnImpact, Rewind = Rewind, Ignore = (owner, c) => c.TryGetComponent(out Hitbox h) && (h.OwnerId == owner || TeamOf(h.OwnerId) == TeamOf(owner)) };
             Physics.IgnoreLayerCollision(Fighter.BodyLayer, 0, true);
             int mine = Player != null ? MySeat >= 0 ? MySeat : PlayerTeam * PerTeam : -1;
@@ -56,14 +57,58 @@ namespace Brassfall.Modes
                 f.Shooter.Fired += () => MakeNoise(f.Eye, 65f, f.Id, "shot"); f.Died += OnDied; f.Hurt += (a, b, c) => Hurt?.Invoke(a, b, c); All.Add(f);
                 if (local) { Me = f; Player.Ticked += (input, dt) => { if (Running) AfterStep(f, input, dt); }; } else if (!Replica) Bots.Add(new BotBrain(f, this, Level, Seed * 1000 + i));
             }
-            Rules.Climbed += id => { if (All[id].Alive) Arm(All[id]); }; Rules.RoundBegan += StartRound; Rules.RoundLive += GoLive; Rules.Respawn += id => { Shop(id); SpawnOne(All[id]); }; Rules.ChargePlanted += () => { ChargeLoose = false; }; Rules.RoundEnded += (_, how) => { if (how == RoundEnd.ChargeBlown) { if (!Replica) Explode(Charge + Vector3.up * 0.3f, -1, 16f, 260f); Burst?.Invoke(new ThrowableSystem.Flying { Kind = Throwable.Frag, Position = Charge, Owner = -1 }); } };
+            Rules.Climbed += id => { if (All[id].Alive) Arm(All[id]); }; Rules.FlagMoved += (t, what, who) => { if (Replica) return; if (what == FlagEvent.Dropped) { if (NavMesh.SamplePosition(All[who].State.Position, out var h, 3f, -1)) loose[t] = h.position; else Rules.SendHome(t, -1); } }; Rules.RoundBegan += StartRound; Rules.RoundLive += GoLive; Rules.Respawn += id => { Shop(id); SpawnOne(All[id]); }; Rules.ChargePlanted += () => { ChargeLoose = false; }; Rules.RoundEnded += (_, how) => { if (how == RoundEnd.ChargeBlown) { if (!Replica) Explode(Charge + Vector3.up * 0.3f, -1, 16f, 260f); Burst?.Invoke(new ThrowableSystem.Flying { Kind = Throwable.Frag, Position = Charge, Owner = -1 }); } };
             Running = true; Rules.Begin();
         }
 
         public int TeamOf(int id) => id >= 0 && id < Rules.Cards.Length ? Rules.Cards[id].Team : -1;
         public Vector3 SpawnCentre(int team) => centre[End(team)];
         /// <summary>Which end of the map a team starts at now. Ends trade at half-time.</summary>
-        public int End(int team) => Flip != Rules.Swapped ? 1 - team : team;
+        public int End(int team) => Flip != (Rules != null && Rules.Swapped) ? 1 - (team & 1) : team & 1;
+
+        // Colours
+        readonly Vector3[] posts = new Vector3[2], loose = new Vector3[2];
+        public Vector3 FlagPost(int team) => posts[team & 1];
+        /// <summary>Where a flag is now: at its post, on its carrier, or on the ground.</summary>
+        public Vector3 FlagAt(int team) => Rules.FlagHome[team] ? posts[team] : Rules.FlagBy[team] >= 0 ? All[Rules.FlagBy[team]].State.Position : loose[team];
+        public void MirrorLoose(int team, Vector3 at) => loose[team] = at;
+        /// <summary>An open spot a few steps in front of a team's start.</summary>
+        Vector3 FindPost(int team)
+        {
+            var from = centre[End(team)]; var to = centre[1 - End(team)]; var best = from; float most = float.MinValue; var path = new NavMeshPath(); NavMesh.SamplePosition(from, out var start, 4f, -1);
+            for (float d = 3f; d <= 14f; d += 1f) for (float s = -9f; s <= 9f; s += 1f)
+            {
+                var ahead = (to - from).normalized; var p = from + ahead * d + new Vector3(-ahead.z, 0f, ahead.x) * s; if (!NavMesh.SamplePosition(p, out var h, 0.6f, -1) || !NavMesh.CalculatePath(start.position, h.position, -1, path) || path.status != NavMeshPathStatus.PathComplete) continue; if (!Physics.Raycast(h.position + Vector3.up, Vector3.down, out var g, 2f, 1) || g.normal.y < 0.99f) continue;
+                float open = 4f; for (int a = 0; a < 12; a++) if (Physics.Raycast(g.point + Vector3.up * 0.8f, Quaternion.Euler(0f, a * 30f, 0f) * Vector3.forward, out var w, 4f, 1)) open = Mathf.Min(open, w.distance); if (open < 1.5f) continue; float score = open * 2f - Mathf.Abs(d - 9f) - Mathf.Abs(s) * 0.4f; if (score > most) { most = score; best = g.point; }
+            }
+            return best;
+        }
+        void TouchFlags(Fighter f)
+        {
+            for (int t = 0; t < 2; t++) if (Rules.FlagBy[t] < 0 && Near(f, FlagAt(t), 1.1f)) Rules.TouchFlag(t, f.Id); if (Near(f, posts[f.Team], 1.3f)) Rules.ReachPost(f.Id);
+        }
+        static bool Near(Fighter f, Vector3 p, float r) { var d = f.State.Position - p; return Mathf.Abs(d.y) < 1.5f && d.x * d.x + d.z * d.z < r * r; }
+
+        // Lone Wolf
+        readonly List<(Vector3 at, float yaw)> places = new(); readonly bool[] placed = new bool[32];
+        /// <summary>Collects starting places all over the map, each on free ground that can be walked to, well apart from each other.</summary>
+        void Scatter()
+        {
+            if (spawns.Length == 0) return; var b = new Bounds(spawns[0].transform.position, Vector3.zero); foreach (var s in spawns) b.Encapsulate(s.transform.position); foreach (var z in zones) b.Encapsulate(z.transform.position); b.Expand(new Vector3(6f, 6f, 6f)); NavMesh.SamplePosition(spawns[0].transform.position, out var start, 3f, -1); var path = new NavMeshPath(); var found = new List<(Vector3 at, float yaw)>();
+            for (float x = b.min.x; x <= b.max.x; x += 4f) for (float z = b.min.z; z <= b.max.z; z += 4f) for (float y = b.min.y; y <= b.max.y; y += 2.5f)
+            {
+                if (!NavMesh.SamplePosition(new Vector3(x, y, z), out var h, 1.4f, -1) || found.Any(o => (o.at - h.position).sqrMagnitude < 9f)) continue; if (!Physics.Raycast(h.position + Vector3.up, Vector3.down, out var g, 2f, 1) || g.normal.y < 0.98f || Physics.CheckCapsule(g.point + Vector3.up * 0.5f, g.point + Vector3.up * 1.6f, 0.4f, 1)) continue; if (!NavMesh.CalculatePath(start.position, h.position, -1, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+                float far = 0f, turn = 0f; for (int a = 0; a < 16; a++) { var d = Quaternion.Euler(0f, a * 22.5f, 0f) * Vector3.forward; float free = Physics.SphereCast(g.point + Vector3.up * 1.5f, 0.2f, d, out var w, 40f, 1) ? w.distance : 40f; if (free > far) { far = free; turn = a * 22.5f; } } if (far > 4f) found.Add((g.point, turn));
+            }
+            while (found.Count > 0 && places.Count < 48) { int best = 0; float most = -1f; for (int i = 0; i < found.Count; i++) { float near = 999f; foreach (var p in places) near = Mathf.Min(near, (p.at - found[i].at).sqrMagnitude); if (near > most) { most = near; best = i; } } places.Add(found[best]); found.RemoveAt(best); }
+        }
+        public int PlaceCount => places.Count;
+        /// <summary>Far from everyone, and out of everyone's sight where possible.</summary>
+        (Vector3 at, float yaw) Alone(Fighter f)
+        {
+            var others = All.Where(o => o != f && o.Alive && placed[o.Id]).ToArray(); var ranked = places.OrderByDescending(p => Mathf.Min(40f, others.Select(o => Vector3.Distance(o.State.Position, p.at)).DefaultIfEmpty(40f).Min()) + rng.Next(8)).Take(10).ToArray();
+            foreach (var p in ranked) if (!others.Any(o => !Physics.Linecast(o.Eye, p.at + Vector3.up * 1.5f, 1))) return p; return ranked[0];
+        }
         public bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, 1, QueryTriggerInteraction.Ignore) && !Grenades.Smoked(a, b);
         void Shop(int id) { if (Me == null || id != Me.Id) BotShopper.Shop(Rules, id, rng); }
 
@@ -80,12 +125,17 @@ namespace Brassfall.Modes
 
         void SpawnOne(Fighter f)
         {
+            if (Config.Solo && places.Count > 0) { var p = Alone(f); placed[f.Id] = true; Enter(f, p.at, p.yaw); return; }
             bool ahead = Config.Mode == GameMode.BreachCharge && f.Team != Rules.Attackers; int end = End(f.Team); var own = spawns.Where(s => s.Team == end && s.Forward == ahead).ToArray(); if (own.Length == 0) own = spawns.Where(s => s.Team == end).ToArray(); var at = own.Length > 0 ? own[f.Id % own.Length].transform : transform;
             if (!Config.Rounds && Now > 1f)
             {   // Respawn on whichever of your points no enemy is near.
                 at = own.OrderByDescending(s => Mathf.Min(35f, All.Where(e => e.Alive && e.Team != f.Team).Select(e => Vector3.Distance(e.State.Position, s.transform.position)).DefaultIfEmpty(99f).Min()) + rng.Next(6)).First().transform;
             }
-            Rules.Issue(f.Id); f.Spawn(at.position, at.eulerAngles.y, move); Arm(f); Bots.Find(b => b.Me == f)?.Reset(); Spawned?.Invoke(f);
+            Enter(f, at.position, at.eulerAngles.y);
+        }
+        void Enter(Fighter f, Vector3 at, float yaw)
+        {
+            Rules.Issue(f.Id); f.Spawn(at, yaw, move); Arm(f); Bots.Find(b => b.Me == f)?.Reset(); Spawned?.Invoke(f);
         }
 
         void Update()
@@ -156,6 +206,7 @@ namespace Brassfall.Modes
             if (!f.Alive) return; float speed = Sounds(f, dt); if (Replica) return;
             bool press = input.Has(Buttons.Frag) || input.Has(Buttons.Flash) || input.Has(Buttons.Smoke);
             if (press && !throwHeld[f.Id] && Rules.Phase == MatchPhase.Live) Toss(f, input.Has(Buttons.Frag) ? Throwable.Frag : input.Has(Buttons.Flash) ? Throwable.Flash : Throwable.Smoke); throwHeld[f.Id] = press;
+            if (Config.Mode == GameMode.Colours) { TouchFlags(f); return; }
             if (Config.Mode != GameMode.BreachCharge || Rules.Phase != MatchPhase.Live) return;
             if (ChargeLoose && f.Team == Rules.Attackers && (f.State.Position - Charge).sqrMagnitude < 1.7f) { Rules.Carrier = f.Id; ChargeLoose = false; }
             if (!input.Has(Buttons.Use) || speed > 0.6f) return;
@@ -178,7 +229,7 @@ namespace Brassfall.Modes
 
         public void Say(int speaker, int enemy, Vector3 at)
         {
-            var s = All[speaker]; if (calls.Count > 24) return; calls.Add((Now + 0.35f, s.Team, enemy, at, speaker)); FriendCalled?.Invoke(s, at, Now);
+            if (Config.Solo) return; var s = All[speaker]; if (calls.Count > 24) return; calls.Add((Now + 0.35f, s.Team, enemy, at, speaker)); FriendCalled?.Invoke(s, at, Now);
         }
 
         void OnImpact(int owner, WeaponStats w, Impact i)

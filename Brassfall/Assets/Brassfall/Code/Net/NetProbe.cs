@@ -34,7 +34,7 @@ namespace Brassfall.Net
         string Report()
         {
             var s = NetSession.Get; var c = match.Rules.Cards[match.Me.Id]; var n = s.Client; string net = n == null ? $"guests={s.Host.Guests.Count} faults={s.Host.Guests.Sum(g => g.Faults)}" : $"rtt={n.Link.Rtt * 1000:F0}ms fixes={n.Corrections} worst={n.WorstError:F2}m gunfixes={n.GunFixes} snapshots={n.Snapshots}";
-            return $"role={s.Now} score={match.Rules.Score[0]}:{match.Rules.Score[1]} winner={match.Rules.Winner} clock={match.Rules.Clock:F0} kills={match.Rules.Cards.Sum(x => x.Kills)} mine={mine} card={c.Kills}/{c.Deaths} hits={hits} in={sumIn / Mathf.Max(1, seconds):F0}kbps peak={peakIn:F0} out={peakOut:F0} chat={s.Chat.Count} {net}";
+            return $"role={s.Now} score={(match.Config.Solo ? string.Join(",", match.Rules.Score) : match.Rules.Score[0] + ":" + match.Rules.Score[1])} flags={string.Join("/", match.Rules.FlagBy)} winner={match.Rules.Winner} clock={match.Rules.Clock:F0} kills={match.Rules.Cards.Sum(x => x.Kills)} mine={mine} card={c.Kills}/{c.Deaths} hits={hits} in={sumIn / Mathf.Max(1, seconds):F0}kbps peak={peakIn:F0} out={peakOut:F0} chat={s.Chat.Count} {net}";
         }
     }
 }
