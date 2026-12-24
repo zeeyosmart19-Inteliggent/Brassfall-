@@ -121008,8 +121008,8 @@ MonoBehaviour:
   First: {fileID: 1271294085}
   Match: {fileID: 1612924520}
   View: {fileID: 1612924519}
-  MenuSpot: {x: -43, y: 0.02, z: -24}
-  MenuYaw: 300
+  MenuSpot: {x: -22.39, y: 0.02, z: -20.13}
+  MenuYaw: 251.6
 --- !u!114 &2131730299
 MonoBehaviour:
   m_ObjectHideFlags: 0

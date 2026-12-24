@@ -15,6 +15,9 @@ namespace Brassfall.Core
         /// <summary>Any button or setting was pressed. The menu calls it, the sound code plays the click.</summary>
         public static event Action Clicked; public static void Click() => Clicked?.Invoke();
 
+        /// <summary>Asks for a sound at a place, for code that does not know the sound code: name, place, volume.</summary>
+        public static event Action<string, Vector3, float> Asked; public static void Ask(string name, Vector3 at, float volume) => Asked?.Invoke(name, at, volume);
+
         /// <summary>Plays sounds and checks every switch, see GameAudio. For the "-bfKeys" test run.</summary>
         public static Func<Action<bool, string>, System.Collections.IEnumerator> Test;
 

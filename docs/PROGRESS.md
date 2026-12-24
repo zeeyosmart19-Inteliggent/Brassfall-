@@ -59,6 +59,11 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - `docs/tour.sh -bfTourMode <Mode>` takes pictures of each, `docs/trials.sh` plays them with bots, `docs/lan.sh` online (LAN_ROUND = short rounds).
 - Big bakes one after the other: three at 4096 at once ran out of graphics memory and left blank pictures without an error. `crust.sh` now stops when that happens.
 
+## Home page (2026-12-24)
+- Buttons are rifle rounds that slide forward when chosen, the name is worn brass with bullet holes, maps are photo cards. Behind it: two soldiers with recorded motion and a live fight on the open map (`HomeBattle`): bursts, blasts, burning wreck fires (`Pyre`), falling brass. It uses the real effects and sounds, so every mute switch and "Reduced flashing/shake" works on it. Everything stops when a match starts.
+- Pictures come from `ArtSource/Home` (home.py, flame.py, run with Blender). Check with `docs/tour.sh -bfHome [-bfMap X]`, window size by TOUR_W and TOUR_H.
+- A new AssetPostprocessor for textures makes Unity import every texture again (over 10 minutes). Store settings in the .meta files instead.
+
 ## Slow frames (2026-12-24)
 - Cause of most frames over 33 ms: the engine's own timer. A frame that needs 17 ms waits for the next beat and is shown after 33. `FramePace` starts late frames at once and catches up in the next.
 - Cause of the half-second stop in the first run after a build: the graphics chip had no program yet for something new on screen. `docs/trace.sh` records the programs of all maps and modes, `RangeScene.Pipelines` joins them, `Warmup.Pictures` prepares them while the map loads.

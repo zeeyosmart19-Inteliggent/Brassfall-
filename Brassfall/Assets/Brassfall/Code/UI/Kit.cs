@@ -36,7 +36,7 @@ namespace Brassfall.UI
         }
         public static TextMeshProUGUI Label(Transform parent, string name, Vector2 anchor, Vector2 at, Vector2 size, string text, float points, Color color, TextAlignmentOptions align, bool bold = false) => Text(Box(parent, name, anchor, at, size), "Text", text, points, color, align, bold);
 
-        static ColorBlock States(Color normal) => new() { normalColor = normal, highlightedColor = Brass, selectedColor = Brass, pressedColor = Paper, disabledColor = new Color(normal.r, normal.g, normal.b, normal.a * 0.35f), colorMultiplier = 1f, fadeDuration = 0.08f };
+        internal static ColorBlock States(Color normal) => new() { normalColor = normal, highlightedColor = Brass, selectedColor = Brass, pressedColor = Paper, disabledColor = new Color(normal.r, normal.g, normal.b, normal.a * 0.35f), colorMultiplier = 1f, fadeDuration = 0.08f };
 
         public static Button Button(Transform parent, string label, float height, Action click, bool strong = false)
         {

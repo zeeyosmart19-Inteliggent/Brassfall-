@@ -69,7 +69,7 @@ namespace Brassfall.Editor
             m = new Mason(p.Name, p.Name.Length * 131 + p.Name[0]) { Power = p.Lamps }; props = new GameObject("Props").transform; paint = new GameObject("Paint").transform; p.Make(); Details(p.Name); m.Finish(); Limits(); Markers(p);
             foreach (var d in paint.GetComponentsInChildren<DecalProjector>()) d.drawDistance = 38f;
             var area = new Bounds(V(0, 3.4f, 0), V(97, 14, 55)); LightBake.Prepare(area, p.Probe); foreach (var (c, size) in Halls(p.Name)) LightBake.Mirror(p.Name, c, size + Vector3.one * 0.6f, 0f, 0.2f); if (p.Name == "Line6Terminus") new GameObject("Underground"); LightBake.Walkable(area, $"Assets/Brassfall/Maps/{p.Name}_Nav.asset");
-            RangeScene.AddPlayer(V(-41f, 0.1f, 2f), 90f); RangeScene.AddMatch(); var ui = UnityEngine.Object.FindAnyObjectByType<GameUi>(); if (p.Name is "KilnStreet" or "RedQuarry" or "MonsoonMarket" or "Sanatorium") (ui.MenuSpot, ui.MenuYaw) = FindMenu(p); else { ui.MenuSpot = p.Menu; ui.MenuYaw = p.MenuYaw; } EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), PathOf(p.Name));
+            RangeScene.AddPlayer(V(-41f, 0.1f, 2f), 90f); RangeScene.AddMatch(); var ui = UnityEngine.Object.FindAnyObjectByType<GameUi>(); if (p.Name is "KilnStreet" or "RedQuarry" or "MonsoonMarket") (ui.MenuSpot, ui.MenuYaw) = FindMenu(p); else { ui.MenuSpot = p.Menu; ui.MenuYaw = p.MenuYaw; } EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), PathOf(p.Name));
         }
 
         /// <summary>Rooms that need reflections of their own, or shiny floors inside would mirror the open sky.</summary>

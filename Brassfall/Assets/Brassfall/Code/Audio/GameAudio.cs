@@ -24,7 +24,7 @@ namespace Brassfall.Audio
             foreach (var c in Clips) { if (c == null) continue; string n = c.name; int cut = n.LastIndexOf('_'); if (cut > 0 && cut == n.Length - 2 && char.IsDigit(n[^1])) n = n[..cut]; if (!bank.TryGetValue(n, out var l)) bank[n] = l = new List<AudioClip>(); l.Add(c); }
             for (int i = 0; i < 44; i++) { var g = new GameObject("Voice"); g.transform.SetParent(transform, false); var s = g.AddComponent<AudioSource>(); s.playOnAwake = false; s.dopplerLevel = 0f; s.rolloffMode = AudioRolloffMode.Custom; s.maxDistance = 160f; s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, new AnimationCurve(new Keyframe(0f, 1f, 0f, -14f), new Keyframe(0.03f, 0.62f, -9f, -9f), new Keyframe(0.12f, 0.24f, -1.6f, -1.6f), new Keyframe(0.4f, 0.06f, -0.12f, -0.12f), new Keyframe(1f, 0f, 0f, 0f))); s.SetCustomCurve(AudioSourceCurveType.Spread, AnimationCurve.EaseInOut(0f, 70f, 0.1f, 12f)); voices.Add(new Voice { Source = s, Muffle = g.AddComponent<AudioLowPassFilter>() }); }
             AudioSource Bed(string n) { var s = gameObject.AddComponent<AudioSource>(); s.clip = Pick(n); s.loop = true; s.spatialBlend = 0f; s.volume = 0f; s.ignoreListenerPause = n.StartsWith("music"); if (s.clip != null) s.Play(); return s; }
-            ambience = Bed("ambience"); calm = Bed("music_menu"); tense = Bed("music_tension"); tick = gameObject.AddComponent<AudioSource>(); tick.playOnAwake = false; tick.spatialBlend = 0f; tick.ignoreListenerPause = true; SoundGroups.Clicked += Tick; SoundGroups.Test = Mutes; if (Effects != null) Effects.Struck += Struck;
+            ambience = Bed("ambience"); calm = Bed("music_menu"); tense = Bed("music_tension"); tick = gameObject.AddComponent<AudioSource>(); tick.playOnAwake = false; tick.spatialBlend = 0f; tick.ignoreListenerPause = true; SoundGroups.Clicked += Tick; SoundGroups.Asked += Asked; SoundGroups.Test = Mutes; if (Effects != null) Effects.Struck += Struck;
         }
 
         /// <summary>Plays one real sound of every kind, twice: with its switch on it must be open, with its switch off it must be mute, and nothing else may change.</summary>
@@ -40,7 +40,8 @@ namespace Brassfall.Audio
             }
         }
 
-        void OnDestroy() => SoundGroups.Clicked -= Tick;
+        void OnDestroy() { SoundGroups.Clicked -= Tick; SoundGroups.Asked -= Asked; }
+        void Asked(string name, Vector3 at, float volume) => Play(name, at, volume, 3, 260f);
         void Tick() { var c = Pick("click"); if (c != null && SoundGroups.On(SoundGroup.Menu)) tick.PlayOneShot(c, 0.35f); }
 
         AudioClip Pick(string n) => bank.TryGetValue(n, out var l) ? l[Random.Range(0, l.Count)] : null;

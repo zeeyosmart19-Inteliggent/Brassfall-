@@ -66,6 +66,16 @@ namespace Brassfall.Characters
             var r = g.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = material; r.renderMode = mode; r.shadowCastingMode = ShadowCastingMode.Off; r.maxParticleSize = 3f; if (mode == ParticleSystemRenderMode.Mesh) r.mesh = ChipMesh;
             g.SetActive(true); p.Play(); return p;
         }
+        /// <summary>A particle system of its own for something that keeps burning, see Pyre. Kind: 0 smoke, 1 fire, 2 embers.</summary>
+        Material flame;
+        internal ParticleSystem Extra(string label, Transform parent, int max, int sheet, int kind)
+        {
+            if (kind == 1 && flame == null) { flame = new Material(Flash) { name = "Flame" }; flame.SetTexture("_MainTex", Resources.Load<Texture2D>("Home/Flame")); }
+            var p = System(label, kind == 0 ? Smoke : kind == 1 ? flame : Streak, max, kind == 2 ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard); p.transform.SetParent(parent, false); var r = p.GetComponent<ParticleSystemRenderer>(); if (sheet > 0) Sheet(p, sheet); if (kind == 0) { Curves(p, 1f, 4f); r.sortMode = ParticleSystemSortMode.Distance; } else Fade(p);
+            var n = p.noise; n.enabled = true; n.strength = kind == 0 ? 0.25f : kind == 1 ? 0.08f : 0.5f; if (kind == 1) { var t = p.textureSheetAnimation; t.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f)); } n.frequency = 0.5f; n.scrollSpeed = 0.4f; if (kind == 2) { r.velocityScale = 0.02f; r.lengthScale = 1f; } return p;
+        }
+        /// <summary>Sets a place on fire. Destroy what it gives back to put it out.</summary>
+        public Pyre Burn(Vector3 at, float size) => Pyre.Light(this, at, size, Openness(at + Vector3.up));
         static void Sheet(ParticleSystem p, int n) { var t = p.textureSheetAnimation; t.enabled = true; t.numTilesX = t.numTilesY = n; t.animation = ParticleSystemAnimationType.WholeSheet; t.frameOverTime = 0f; t.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f); }
         static void Curves(ParticleSystem p, float from, float to)
         {

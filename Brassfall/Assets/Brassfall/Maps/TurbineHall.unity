@@ -71007,8 +71007,8 @@ MonoBehaviour:
   First: {fileID: 901404154}
   Match: {fileID: 509028757}
   View: {fileID: 509028756}
-  MenuSpot: {x: -38, y: 0.02, z: 9.4}
-  MenuYaw: 180
+  MenuSpot: {x: -0.03, y: 0.02, z: 3.43}
+  MenuYaw: 290.8
 --- !u!114 &1447568232
 MonoBehaviour:
   m_ObjectHideFlags: 0
