@@ -38,7 +38,7 @@ namespace Brassfall.Editor
             for (int a = 0; a < 3; a++) foreach (int s in new[] { -1, 1 }) { Quad(Id(a, s, -1, -1), Id(a, s, 1, -1), Id(a, s, 1, 1), Id(a, s, -1, 1)); int b = (a + 1) % 3; foreach (int u in new[] { -1, 1 }) Quad(Id(a, s, u, -1), Id(a, s, u, 1), Id(b, u, 1, s), Id(b, u, -1, s)); }
             foreach (int x in new[] { -1, 1 }) foreach (int y in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Tri(Id(0, x, y, z), Id(1, y, z, x), Id(2, z, x, y)); return t.ToArray();
         }
-        Heap At(string m, Vector3 p) { var k = (m, Mathf.FloorToInt((p.x + 200f) / 24f), Mathf.FloorToInt((p.z + 200f) / 24f)); if (!heaps.TryGetValue(k, out var h)) heaps[k] = h = new Heap(); return h; }
+        Heap At(string m, Vector3 p) { var k = m.StartsWith("Far") ? (m, p.x < 0 ? 0 : 1, p.z < 0 ? 0 : 1) : (m, Mathf.FloorToInt((p.x + 200f) / 24f), Mathf.FloorToInt((p.z + 200f) / 24f)); if (!heaps.TryGetValue(k, out var h)) heaps[k] = h = new Heap(); return h; }
 
         /// <summary>A bevelled block. Solid blocks stop players and bullets.</summary>
         public void Turned(string mat, Vector3 centre, Vector3 size, Quaternion turn, SurfaceKind kind = SurfaceKind.Concrete, bool solid = true, float bevel = 0.012f)
@@ -207,7 +207,7 @@ namespace Brassfall.Editor
             {
                 var m = new Mesh { name = $"{k.Item1}_{k.Item2}_{k.Item3}", indexFormat = h.V.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; m.SetVertices(h.V); m.SetNormals(h.N); m.SetTangents(h.N.Select(n => { var t = Vector3.Cross(n, Mathf.Abs(n.y) > 0.9f ? Vector3.right : Vector3.up).normalized; return new Vector4(t.x, t.y, t.z, 1f); }).ToArray());  m.SetTriangles(h.T, 0); m.RecalculateBounds(); MeshUtility.SetMeshCompression(m, ModelImporterMeshCompression.Off); tris += h.T.Count / 3;
                 if (first) AssetDatabase.CreateAsset(m, path); else AssetDatabase.AddObjectToAsset(m, path); first = false;
-                var g = new GameObject(m.name); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = Mat(k.Item1); if (k.Item1.StartsWith("Glow")) r.shadowCastingMode = ShadowCastingMode.Off; g.transform.SetParent(root, true); g.isStatic = true;
+                var g = new GameObject(m.name); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = Mat(k.Item1); if (k.Item1.StartsWith("Glow") || k.Item1.StartsWith("Far")) r.shadowCastingMode = ShadowCastingMode.Off; g.transform.SetParent(root, true); g.isStatic = true;
                 GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic);   // bounced light uses the simple copies from Stand()
             }
             Debug.Log($"MAP {map} meshes {heaps.Count} triangles {tris} solids {solids.childCount}");

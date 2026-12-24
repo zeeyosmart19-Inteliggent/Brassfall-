@@ -41,13 +41,35 @@ namespace Brassfall.Editor
             EditorBuildSettings.scenes = new[] { "Assets/Brassfall/Maps/Boot.unity" }.Concat(MapList.All.Select(x => PathOf(x.Scene)).Where(System.IO.File.Exists)).Append("Assets/Brassfall/Maps/ProvingGround.unity").Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
         }
 
+        /// <summary>Looks for the best place for the two soldiers of the menu: free ground, nothing in front of them, light on their faces and a view behind them.</summary>
+        static (Vector3 at, float yaw) FindMenu(Plan p)
+        {
+            Physics.SyncTransforms(); var sun = -(Quaternion.Euler(p.Sun) * Vector3.forward); var lamps = UnityEngine.Object.FindObjectsByType<Light>().Where(l => l.name == "Lamp" && l.intensity > 1f).ToArray(); float best = float.MinValue; Vector3 spot = p.Menu; float face = p.MenuYaw;
+            bool Free(Vector3 q) => !Physics.CheckCapsule(q + Vector3.up * 0.55f, q + Vector3.up * 1.75f, 0.5f, 1, QueryTriggerInteraction.Ignore);
+            float grey = Mathf.Pow(2f, p.Exposure) * 2.5f; // what a middle grey needs here, in lux
+            for (float x = -46f; x <= -3f; x += 1.5f) for (float z = -25.5f; z <= 25.5f; z += 1.5f)
+            {
+                var at = V(x, 0.02f, z); if (!Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out var floor, 1.7f, 1) || Mathf.Abs(floor.point.y) > 0.06f || !Free(at)) continue;
+                for (int yaw = 0; yaw < 360; yaw += 20)
+                {
+                    var turn = Quaternion.Euler(0, yaw, 0); var a = at + turn * V(-0.62f, 0, 0); var b = at + turn * V(0.62f, 0, -0.35f); var eye = at + turn * V(0.75f, 1.42f, 2.75f); if (!Free(a) || !Free(b) || Physics.CheckSphere(eye, 0.6f, 1, QueryTriggerInteraction.Ignore)) continue;
+                    if (new[] { a, b, b + turn * V(1f, 0, 0) }.Any(q => Physics.Linecast(eye, q + Vector3.up * 0.4f, 1) || Physics.Linecast(eye, q + Vector3.up * 1.6f, 1))) continue;
+                    var chest = at + Vector3.up * 1.35f; var front = turn * Vector3.forward; float light = 0f; if (!Physics.Raycast(chest, sun, 120f, 1)) light += p.Lux * Mathf.Max(0f, Vector3.Dot(sun, front)) * 0.7f;
+                    foreach (var l in lamps) { var to = l.transform.position - chest; float d = to.magnitude; if (d > l.range || l.type == LightType.Spot && Vector3.Angle(-to, l.transform.forward) > l.spotAngle * 0.5f || Physics.Raycast(chest, to / d, d - 0.25f, 1)) continue; light += l.intensity / 12.57f / (d * d) * Mathf.Max(0f, Vector3.Dot(to / d, front)); }
+                    float view = 0f; for (int i = -3; i <= 3; i++) view += Physics.Raycast(eye, turn * Quaternion.Euler(0, 180 + i * 9 + 4, 0) * Vector3.forward, out var w, 40f, 1) ? w.distance : 40f; view /= 7f;
+                    float bright = Mathf.Log(Mathf.Max(light, 1f) / grey, 2f), score = -Mathf.Abs(bright - 0.6f) * 1.4f + Mathf.Min(view, 26f) / 9f; if (score > best) { best = score; spot = at; face = yaw; }
+                }
+            }
+            Debug.Log($"MENU {p.Name} {spot} {face} score {best:F1}"); return (spot, face);
+        }
+
         static void Make(Plan p)
         {
             now = p; EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var look = RenderSetup.CreateLook(p.Name, p.Sun, p.Lux, p.Kelvin, p.Exposure, p.Fog, p.Adapt, p.Ambient); if (look.TryGet(out CloudLayer cl)) { cl.opacity.Override(Mathf.Clamp01(p.Clouds + 0.2f)); cl.layerA.opacityR.Override(p.Clouds); cl.layerA.opacityG.Override(p.Clouds * 0.8f); }
             m = new Mason(p.Name, p.Name.Length * 131 + p.Name[0]) { Power = p.Lamps }; props = new GameObject("Props").transform; paint = new GameObject("Paint").transform; p.Make(); Details(p.Name); m.Finish(); Limits(); Markers(p);
             foreach (var d in paint.GetComponentsInChildren<DecalProjector>()) d.drawDistance = 38f;
             var area = new Bounds(V(0, 3.4f, 0), V(97, 14, 55)); LightBake.Prepare(area, p.Probe); foreach (var (c, size) in Halls(p.Name)) LightBake.Mirror(p.Name, c, size + Vector3.one * 0.6f, 0f, 0.2f); if (p.Name == "Line6Terminus") new GameObject("Underground"); LightBake.Walkable(area, $"Assets/Brassfall/Maps/{p.Name}_Nav.asset");
-            RangeScene.AddPlayer(V(-41f, 0.1f, 2f), 90f); RangeScene.AddMatch(); var ui = UnityEngine.Object.FindAnyObjectByType<GameUi>(); ui.MenuSpot = p.Menu; ui.MenuYaw = p.MenuYaw; EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), PathOf(p.Name));
+            RangeScene.AddPlayer(V(-41f, 0.1f, 2f), 90f); RangeScene.AddMatch(); var ui = UnityEngine.Object.FindAnyObjectByType<GameUi>(); if (p.Name is "KilnStreet" or "RedQuarry" or "MonsoonMarket" or "Sanatorium") (ui.MenuSpot, ui.MenuYaw) = FindMenu(p); else { ui.MenuSpot = p.Menu; ui.MenuYaw = p.MenuYaw; } EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), PathOf(p.Name));
         }
 
         /// <summary>Rooms that need reflections of their own, or shiny floors inside would mirror the open sky.</summary>
