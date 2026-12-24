@@ -1,0 +1,5 @@
+<string>:12: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+<string>:11: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+01:42.804  render           | Saved: '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/captures/models/corvane_ar1_side.png'
+02:53.863  render           | Saved: '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/captures/models/corvane_ar1_fp.png'
+03:43.880  render           | Saved: '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/captures/models/corvane_ar1_close.png'
