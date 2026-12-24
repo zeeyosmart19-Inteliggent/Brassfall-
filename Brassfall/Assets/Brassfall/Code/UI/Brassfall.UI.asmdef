@@ -13,7 +13,9 @@
     "Brassfall.World",
     "Unity.TextMeshPro",
     "UnityEngine.UI",
-    "Brassfall.Net"
+    "Brassfall.Net",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.HighDefinition.Runtime"
   ],
   "autoReferenced": true,
   "noEngineReferences": false
