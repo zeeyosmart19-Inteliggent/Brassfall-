@@ -27,7 +27,7 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - [x] Six guns with first-person hands, two 4K soldiers
 - [x] Bots at four levels, none stuck in the balance runs
 - [x] Online play over a local network. The host decides everything and a cheating guest gains nothing
-- [x] Eight modes: Last Unit, Crossfire, Breach Charge, Longshot, Armory Climb, Holdpoints, Lone Wolf, Colours. Teams trade ends at half-time
+- [x] Nine modes: Last Unit, Crossfire, Breach Charge, Longshot, Armory Climb, Holdpoints, Lone Wolf, Colours, Holdout. Teams trade ends at half-time
 - [x] Changeable keys
 - [x] One finished map: Drydock Nine
 
@@ -36,11 +36,20 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - How: `MapList` holds one number per map, where bots wait when they defend a site. In front of the site helps defenders, behind it helps attackers. Bots also wait in corners instead of in the open.
 - Last Unit: the seven mirrored maps give the east end 1271 of 2481 rounds (51%), Monsoon Market the most with 57%. Drydock Nine is not mirrored and gave it 64%. New starts and zones: 53% (154 of 292). Run to run a map moves by about 5 points.
 
+## Steady 60 and Holdout (2026-12-24, 03:15)
+- Cause of the 30 frames: screen sync on macOS in Low Power Mode, not the graphics. Drydock, full screen 3024x1964: with sync 33.3 ms, with the game's own timing 16.7 ms (p99 17.6). A smaller picture changed nothing under sync.
+- `FrameKeeper` sets 60 without screen sync and trims the inner size to 72% at the least when graphics are too slow (`FrameBudget`, tested). Settings: "Steady 60 frames"; Off goes back to screen sync.
+- Measured on a mostly quiet Mac: Drydock Nine 60 (no slow frame), Kiln Street 60 (3 of 356 frames slow, other programs used the processor).
+- [ ] Repeat `docs/map-speed.sh` for TurbineHall Sanatorium MonsoonMarket ColdLedger Line6Terminus RedQuarry: another game used up to 100% of the graphics during those runs
+- [ ] Without screen sync the picture could tear. Pictures cannot show that, a person has to look
+- Holdout: 1 to 4 players, 20 waves, shop between waves, raiders get stronger. Played online with a host and two guests. `docs/holdout.sh`: Regular bots alone reach wave 4 to 9.
+- [ ] Nobody has reached wave 20 in the real game yet, so speed and difficulty of late waves are only known from the rules test
+
 ## Open
 - [ ] Look scores below 4, see LOOK_SCORES.md
 - [ ] Killcam, gamepad-only check, 40 m readability check, other lighting setups
 - [ ] A person has not yet judged feel, sound or readability
-- [ ] 42 of 48 guns, 11 of 12 maps, 6 of 14 modes, factions, progression, release build
+- [ ] 42 of 48 guns, 11 of 12 maps, 5 of 14 modes (Blades, Outbreak, Convoy, Recovery, Proving Ground), factions, progression, release build
 
 ## Real gun sounds, Esc shop, finer guns (2026-12-23)
 - Every gun has its own recorded shot, distant shot, reload and handling sounds, cut by ArtSource/Audio/guns.py. Sources and the real gun behind each: ArtSource/Audio/SOURCES.md. No free recording of a belt-fed machine gun was found, so the Anvil is an AK-47 tuned 10% deeper.
