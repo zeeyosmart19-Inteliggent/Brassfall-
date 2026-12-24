@@ -41,8 +41,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6475913864749898199}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: -0.002081316, y: -0.060320325, z: -0.0059587955}
-  m_Size: 0.6219231
+  m_LocalReferencePoint: {x: -0.001627136, y: -0.060710847, z: -0.0057443082}
+  m_Size: 0.6225292
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -54,12 +54,14 @@ LODGroup:
     - renderer: {fileID: 1806641075656475994}
     - renderer: {fileID: 8256749918622740902}
     - renderer: {fileID: 4500543080503667051}
+    - renderer: {fileID: 5026885059120986424}
     - renderer: {fileID: 7664560952722747674}
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 406483343913988447}
     - renderer: {fileID: 890065272722516622}
+    - renderer: {fileID: 2403273586473477260}
     - renderer: {fileID: 6821406052308186035}
   - screenRelativeHeight: 0.004
     fadeTransitionWidth: 0
@@ -124,6 +126,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 63744a517bf4e4837820bfee742dd586, type: 2}
+    - target: {fileID: -8056371129659840292, guid: 5347ae14adba043698f6cb4f80111c01, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 720a88e86c8e244afb094cb77b00fda3, type: 2}
     - target: {fileID: -5864886783797136282, guid: 5347ae14adba043698f6cb4f80111c01, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -140,6 +146,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 63744a517bf4e4837820bfee742dd586, type: 2}
+    - target: {fileID: -816500703154211480, guid: 5347ae14adba043698f6cb4f80111c01, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 720a88e86c8e244afb094cb77b00fda3, type: 2}
     - target: {fileID: 919132149155446097, guid: 5347ae14adba043698f6cb4f80111c01, type: 3}
       propertyPath: m_Name
       value: TallisHornet_World
@@ -181,6 +191,11 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -3682983471538236226, guid: 5347ae14adba043698f6cb4f80111c01, type: 3}
   m_PrefabInstance: {fileID: 6192749069093720548}
   m_PrefabAsset: {fileID: 0}
+--- !u!23 &2403273586473477260 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -816500703154211480, guid: 5347ae14adba043698f6cb4f80111c01, type: 3}
+  m_PrefabInstance: {fileID: 6192749069093720548}
+  m_PrefabAsset: {fileID: 0}
 --- !u!23 &4403897471304679245 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 7560656594806861481, guid: 5347ae14adba043698f6cb4f80111c01, type: 3}
@@ -189,6 +204,11 @@ MeshRenderer:
 --- !u!23 &4500543080503667051 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -1475997184377407345, guid: 5347ae14adba043698f6cb4f80111c01, type: 3}
+  m_PrefabInstance: {fileID: 6192749069093720548}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &5026885059120986424 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -8056371129659840292, guid: 5347ae14adba043698f6cb4f80111c01, type: 3}
   m_PrefabInstance: {fileID: 6192749069093720548}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &5943529996894811663 stripped

@@ -83,8 +83,6 @@ MonoBehaviour:
   Left: {fileID: 6781456611167910432}
   Right: {fileID: 606230807575681698}
   Shell: {fileID: 5905284468008788327}
-  LeftWrist: {x: -0.055, y: -0.032, z: 0.21}
-  ShellInHand: {x: 0.004, y: -0.006, z: 0.285}
 --- !u!1 &7516569041830352205
 GameObject:
   m_ObjectHideFlags: 0

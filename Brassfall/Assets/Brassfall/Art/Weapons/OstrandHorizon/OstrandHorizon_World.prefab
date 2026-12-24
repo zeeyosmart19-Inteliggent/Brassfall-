@@ -41,8 +41,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7367506191291922209}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0.016805, y: -0.0052740425, z: 0.1635231}
-  m_Size: 1.0888214
+  m_LocalReferencePoint: {x: 0.015131438, y: -0.0061728805, z: 0.1598766}
+  m_Size: 1.098226
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -50,15 +50,18 @@ LODGroup:
   - screenRelativeHeight: 0.1
     fadeTransitionWidth: 0
     renderers:
+    - renderer: {fileID: 43448813157901797}
     - renderer: {fileID: 4345725134314856981}
     - renderer: {fileID: 3868714463754040881}
     - renderer: {fileID: 8741650800696405756}
+    - renderer: {fileID: 209035110657834671}
     - renderer: {fileID: 3276452924457858701}
   - screenRelativeHeight: 0.03
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 4792304383312066248}
     - renderer: {fileID: 5440230319469800729}
+    - renderer: {fileID: 7385786397133857563}
     - renderer: {fileID: 1841745376537785380}
   - screenRelativeHeight: 0.004
     fadeTransitionWidth: 0
@@ -123,6 +126,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 6abc7c40cc152423bbad599f259ee9c4, type: 2}
+    - target: {fileID: -8056371129659840292, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3989f8b27e9fb4d60b6e4c114cd78154, type: 2}
     - target: {fileID: -5864886783797136282, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -135,10 +142,18 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 6abc7c40cc152423bbad599f259ee9c4, type: 2}
+    - target: {fileID: -816500703154211480, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3989f8b27e9fb4d60b6e4c114cd78154, type: 2}
     - target: {fileID: 919132149155446097, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
       propertyPath: m_Name
       value: OstrandHorizon_World
       objectReference: {fileID: 0}
+    - target: {fileID: 1319269917903680406, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3989f8b27e9fb4d60b6e4c114cd78154, type: 2}
     - target: {fileID: 2838620412391727170, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -161,6 +176,16 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
+--- !u!23 &43448813157901797 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 1319269917903680406, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
+  m_PrefabInstance: {fileID: 1356886920246957683}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &209035110657834671 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -8056371129659840292, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
+  m_PrefabInstance: {fileID: 1356886920246957683}
+  m_PrefabAsset: {fileID: 0}
 --- !u!23 &1391560646483315158 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -9107562134946144347, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
@@ -199,6 +224,11 @@ MeshRenderer:
 --- !u!23 &5440230319469800729 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 6461317266083363690, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
+  m_PrefabInstance: {fileID: 1356886920246957683}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &7385786397133857563 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -816500703154211480, guid: 3ac2aa73d275d4484be32bd765c2bb42, type: 3}
   m_PrefabInstance: {fileID: 1356886920246957683}
   m_PrefabAsset: {fileID: 0}
 --- !u!23 &8741650800696405756 stripped

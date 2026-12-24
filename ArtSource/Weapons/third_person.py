@@ -7,7 +7,7 @@ def only(objects, active=None): bpy.ops.object.select_all(action="DESELECT"); [o
 ms = [o for o in bpy.context.scene.objects if o.type == "MESH"]; print("IN", {o.name: len(o.data.polygons) for o in ms})
 only(ms); bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM"); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 total = sum(len(p.vertices) - 2 for o in ms for p in o.data.polygons); outs = []
-for lod, goal in ((0, 14000), (1, 3200), (2, 700)):
+for lod, goal in ((0, 22000), (1, 5000), (2, 1100)):
     piles = {}
     for o in ms: n = o.name.split(".")[0]; g = n.split("_")[0]; piles.setdefault((g if g in MOVING[lod] else "Gun", "B" if n.endswith("_B") else "A"), []).append(o)
     for (g, tag), objects in sorted(piles.items()):

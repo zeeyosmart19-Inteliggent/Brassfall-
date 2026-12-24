@@ -41,3 +41,14 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - [ ] Killcam, gamepad-only check, 40 m readability check, other lighting setups
 - [ ] A person has not yet judged feel, sound or readability
 - [ ] 42 of 48 guns, 11 of 12 maps, 6 of 14 modes, factions, progression, release build
+
+## Real gun sounds, Esc shop, finer guns (2026-12-23)
+- Every gun has its own recorded shot, distant shot, reload and handling sounds, cut by ArtSource/Audio/guns.py. Sources and the real gun behind each: ArtSource/Audio/SOURCES.md. No free recording of a belt-fed machine gun was found, so the Anvil is an AK-47 tuned 10% deeper.
+- The shop opens only from the Esc menu during a match. In modes with money it works at any time while alive. In free modes a gun can be changed every 10 seconds, armor and grenades only within 12 seconds of spawning. A new gun never refills the other one.
+- All six guns were modelled again on ArtSource/Weapons/kit.py. preview.sh renders them, rebake.sh bakes them without touching the hands.
+
+### Where the work stands (2026-12-24)
+- Done: sounds cut, shop code, six models baked and imported, shop button built after the match starts (GameUi.Launch).
+- To do 1: ViewModel.Magazine/Bolt/Pump/Charging are saved in each map from the old models, so half the magazine stays behind on reload. Read the parts by name (X_A, X_B) in ViewModel.Ready.
+- To do 2: GameAudio.Clips is saved in each map too. Check that the new sounds are in every map, else refresh the list without rebuilding the maps (a rebuild loses the baked light).
+- To do 3: build, tours -bfKeys and -bfClose, pictures of all six guns, EditMode and PlayMode tests, frame time, commit, report.

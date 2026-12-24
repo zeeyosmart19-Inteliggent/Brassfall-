@@ -83,8 +83,6 @@ MonoBehaviour:
   Left: {fileID: 5793888342322233139}
   Right: {fileID: 9061049711582689838}
   Shell: {fileID: 69972521263812224}
-  LeftWrist: {x: -0.055, y: -0.032, z: 0.21}
-  ShellInHand: {x: 0.004, y: -0.006, z: 0.285}
 --- !u!1 &7063275711925327280
 GameObject:
   m_ObjectHideFlags: 0
@@ -170,6 +168,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000, guid: 63744a517bf4e4837820bfee742dd586, type: 2}
     - target: {fileID: -3581531777260031436, guid: ef5a99229fddc4558bed160c29b04df7, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 720a88e86c8e244afb094cb77b00fda3, type: 2}
+    - target: {fileID: 243083525970634042, guid: ef5a99229fddc4558bed160c29b04df7, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 720a88e86c8e244afb094cb77b00fda3, type: 2}

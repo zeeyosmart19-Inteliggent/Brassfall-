@@ -1,0 +1,9 @@
+FBX version: 7400
+IN {'Body_A': 9323, 'Body_B': 8796, 'Bolt_A': 820, 'Bolt_B': 244, 'Magazine_A': 336, 'Magazine_B': 268, 'Trigger_A': 378, 'Trigger_B': 756}
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/TallisT4/TallisT4_World.fbx'
+export finished in 0.1619 sec.
+TP_OK {'Bolt_LOD0_A': 654, 'Bolt_LOD0_B': 258, 'Gun_LOD0_A': 9889, 'Gun_LOD0_B': 10540, 'Magazine_LOD0_A': 367, 'Magazine_LOD0_B': 285, 'Gun_LOD1_A': 2395, 'Gun_LOD1_B': 2453, 'Magazine_LOD1_A': 83, 'Magazine_LOD1_B': 63, 'Gun_LOD2_A': 544, 'Gun_LOD2_B': 553}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

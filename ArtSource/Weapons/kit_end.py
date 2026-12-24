@@ -1,5 +1,6 @@
 """Saves the gun and renders two previews."""
 bpy.ops.wm.save_as_mainfile(filepath=out)
+if os.environ.get("NO_PREVIEW"): sys.exit(0)
 
 # Preview from a first-person position in low, warm light.
 scene.render.engine = "CYCLES"; scene.cycles.samples = 48; scene.cycles.use_denoising = True

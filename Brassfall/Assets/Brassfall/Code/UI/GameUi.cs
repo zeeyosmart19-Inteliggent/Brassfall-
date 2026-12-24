@@ -102,6 +102,7 @@ namespace Brassfall.UI
             Part("Recorded movement", "100STYLE by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0, creativecommons.org/licenses/by/4.0, zenodo.org/records/8127870\nACCAD Motion Lab, The Ohio State University, CC BY 3.0, creativecommons.org/licenses/by/3.0, accad.osu.edu\nThe data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne.\nMixamo by Adobe: Running, Reloading, Strafe, Dying\nAll recordings were cut and fitted to the soldiers of this game.");
             Part("Surfaces, props and sky", "Poly Haven, CC0: Greg Zaal, Dimitrios Savva, Rob Tuytel, Charlotte Baglioni, Amal Kumar, Rico Cilliers, Dario Barresi, Jorge Camacho, Serhii Khromov, James Ray Cock, Jack Mavar, Timothy3D, Yann Kervran, John Hutcheson, MP, Luca B, Rahul Chaudhary, Slinc, Matterfield, Jenelle van Heerden, Sergej Majboroda, Josh Dean, Kuutti Siitonen, Ulan Cabanilla, Ethan Place, Garreth Dean, Jule Bielitz, Monsta3D, PierreB3D, Benny Weimer");
             Part("Bodies", "MakeHuman Community, MPFB, CC0");
+            Part("Gun sounds", "Real recordings. The Free Firearm Sound Library, CC0. Snake's Authentic Gun Sounds 1 and 2 by F8 Studios. Shotgun Reload Sound Effects, OpenGameArt, CC0");
             Kit.Button(list, L.T("Back"), 52f, () => Show(Page.Settings)); return PageOf(list);
         }
         void ToggleSound() { SoundGroups.Sound = !SoundGroups.Sound; PlayerPrefs.Save(); foreach (var s in canvas.GetComponentsInChildren<Stepper>()) s.Refresh(); if (Now is Page.None or Page.Buy) hud.Say(L.T(SoundGroups.Sound ? "Sound on" : "Sound off"), 1.4f); }
@@ -143,8 +144,7 @@ namespace Brassfall.UI
 
         void Launch()
         {
-            if (pause != null) { Destroy(pause.gameObject); pause = PausePage(canvas.transform); pause.gameObject.SetActive(false); }
-            if (Match.Player != null) { Player.enabled = true; First.Hidden = false; } View.Hook(); Match.Begin(); hud.Hook(); if (Match.Me != null) buy.Build(); Match.Rules.Finished += Finish; Show(Page.None);
+            if (Match.Player != null) { Player.enabled = true; First.Hidden = false; } View.Hook(); Match.Begin(); hud.Hook(); if (pause != null) { Destroy(pause.gameObject); pause = PausePage(canvas.transform); pause.gameObject.SetActive(false); } if (Match.Me != null) buy.Build(); Match.Rules.Finished += Finish; Show(Page.None);
         }
 
         void Finish(int winner)

@@ -83,8 +83,6 @@ MonoBehaviour:
   Left: {fileID: 5034535825556376199}
   Right: {fileID: 79495411455722318}
   Shell: {fileID: 6983670781256995626}
-  LeftWrist: {x: -0.055, y: -0.032, z: 0.21}
-  ShellInHand: {x: 0.004, y: -0.006, z: 0.285}
 --- !u!1 &4430043907913712731
 GameObject:
   m_ObjectHideFlags: 0
@@ -411,6 +409,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 3989f8b27e9fb4d60b6e4c114cd78154, type: 2}
+    - target: {fileID: 243083525970634042, guid: 3c4b4a22149414877814dd3ca9d28a0a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3989f8b27e9fb4d60b6e4c114cd78154, type: 2}
     - target: {fileID: 919132149155446097, guid: 3c4b4a22149414877814dd3ca9d28a0a, type: 3}
       propertyPath: m_Name
       value: Model
@@ -419,6 +421,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 6abc7c40cc152423bbad599f259ee9c4, type: 2}
+    - target: {fileID: 2652683487038266858, guid: 3c4b4a22149414877814dd3ca9d28a0a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3989f8b27e9fb4d60b6e4c114cd78154, type: 2}
     - target: {fileID: 7374830071156502882, guid: 3c4b4a22149414877814dd3ca9d28a0a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 

@@ -1,46 +1,28 @@
-00:00.459  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/ostrand_horizon.blend"
+00:00.410  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/ostrand_horizon.blend"
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A base 11s
+BAKED A base 37s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A metal 19s
+BAKED A mr 94s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A rough 23s
+BAKED A normal 185s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A normal 35s
+BAKED A ao 255s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A ao 44s
+BAKED B base 315s
 Info: Baking map saved to internal image, save it externally or pack it
+BAKED B mr 358s
 Info: Baking map saved to internal image, save it externally or pack it
+BAKED B normal 414s
 Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-BAKED B base 69s
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-BAKED B metal 87s
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-BAKED B rough 169s
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-BAKED B normal 381s
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-Info: Baking map saved to internal image, save it externally or pack it
-BAKED B ao 449s
+BAKED B ao 482s
 
 FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/OstrandHorizon/OstrandHorizon.fbx'
-export finished in 0.1458 sec.
+export finished in 0.1428 sec.
+Warning: Mesh 'Body_A' has polygons with more than 4 vertices, cannot compute/export tangent space for it
 Warning: Mesh 'Body_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
 Warning: Mesh 'Magazine_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
 Warning: Mesh 'Trigger_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
-PARTS ['Body_A', 'Body_B', 'Bolt_B', 'Magazine_B', 'Trigger_B'] TRIS 43540 466s
+PARTS ['Body_A', 'Body_B', 'Bolt_A', 'Bolt_B', 'Magazine_A', 'Magazine_B', 'Trigger_B'] TRIS 94454 494s
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit

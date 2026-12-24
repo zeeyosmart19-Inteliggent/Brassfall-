@@ -51,8 +51,6 @@ MonoBehaviour:
   Left: {fileID: 5704123078838924486}
   Right: {fileID: 4613788794848892244}
   Shell: {fileID: 9093416116150876193}
-  LeftWrist: {x: -0.055, y: -0.032, z: 0.21}
-  ShellInHand: {x: 0.004, y: -0.006, z: 0.285}
 --- !u!1 &5755090674809333821
 GameObject:
   m_ObjectHideFlags: 0
@@ -403,6 +401,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8668863431121923218, guid: 5fc004bf8411f4056b78ae24cf8ab0fd, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: cf4e3bfb2cdd94ec59a49c59be01270c, type: 2}
+    - target: {fileID: -3581531777260031436, guid: 5fc004bf8411f4056b78ae24cf8ab0fd, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e537cf96b8d354358b9dd2cd8d60ce40, type: 2}
+    - target: {fileID: -544179247432069274, guid: 5fc004bf8411f4056b78ae24cf8ab0fd, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e537cf96b8d354358b9dd2cd8d60ce40, type: 2}
+    - target: {fileID: 243083525970634042, guid: 5fc004bf8411f4056b78ae24cf8ab0fd, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e537cf96b8d354358b9dd2cd8d60ce40, type: 2}
     - target: {fileID: 919132149155446097, guid: 5fc004bf8411f4056b78ae24cf8ab0fd, type: 3}
       propertyPath: m_Name
       value: Model
