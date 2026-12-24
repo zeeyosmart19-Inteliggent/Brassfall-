@@ -17,6 +17,9 @@ namespace Brassfall.UI
         IEnumerator Start()
         {
             var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, "-bfTour"); if (i < 0 || i + 1 >= args.Length) yield break; string dir = args[i + 1]; int shot = 0; Application.runInBackground = true; QualitySettings.vSyncCount = 0; Application.targetFrameRate = 60; var ui = GetComponent<GameUi>(); var match = ui.Match; var player = ui.Player;
+            // A key pressed by someone at the computer may open a page, which stops the time. The photographer closes it again.
+            IEnumerator Clear() { while (true) { yield return new WaitForSecondsRealtime(0.5f); if (Time.timeScale == 0f) { Debug.Log($"TOUR closed page {ui.Now}"); ui.Show(GameUi.Page.None); } } }
+            if (Array.IndexOf(args, "-bfClose") >= 0) StartCoroutine(Clear());
             IEnumerator Take(string label) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot($"{dir}/{shot++:00}_{label}.png"); yield return null; }
             if (Array.IndexOf(args, "-bfClose") >= 0) { yield return new WaitForSecondsRealtime(4f); ui.Play(GameMode.Crossfire, 1); yield return new WaitForSeconds(1f); ui.Shop.Number(1); ui.Shop.Number(0); goto fight; }
             int m = Array.IndexOf(args, "-bfTourMode"); if (m >= 0) { yield return Mode(ui, Enum.Parse<GameMode>(args[m + 1]), Take); Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break; }
@@ -28,7 +31,7 @@ namespace Brassfall.UI
             {
                 foreach (var w in WeaponCatalog.All)
                 {
-                    bool small = w.Class == WeaponClass.Pistol; while (!match.Me.Alive) yield return null; match.Me.Shooter.Hand(small ? null : w.Id, small ? w.Id : "tallis_t4"); yield return new WaitForSeconds(1.9f); yield return Take(w.Id);
+                    bool small = w.Class == WeaponClass.Pistol; match.Me.Puppet = true; Debug.Log($"TOUR {w.Id}: alive {match.Me.Alive}, page {ui.Now}, time {Time.timeScale}"); while (!match.Me.Alive) yield return null; match.Me.Shooter.Hand(small ? null : w.Id, small ? w.Id : "tallis_t4"); yield return new WaitForSeconds(1.9f); yield return Take(w.Id);
                     press = Buttons.Fire; yield return new WaitForSeconds(0.1f); press = 0; yield return new WaitForSeconds(1.5f); press = Buttons.Aim; yield return new WaitForSeconds(0.8f); yield return Take(w.Id + "_aim"); press = Buttons.Reload; yield return new WaitForSeconds(0.1f); press = 0; yield return new WaitForSeconds(w.Stats.ReloadPartial * 0.3f); yield return Take(w.Id + "_reload"); yield return new WaitForSeconds(w.Stats.ReloadEmpty);
                 }
             }
