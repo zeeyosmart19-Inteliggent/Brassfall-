@@ -47,7 +47,9 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - The shop opens only from the Esc menu during a match. In modes with money it works at any time while alive. In free modes a gun can be changed every 10 seconds, armor and grenades only within 12 seconds of spawning. A new gun never refills the other one.
 - All six guns were modelled again on ArtSource/Weapons/kit.py. preview.sh renders them, rebake.sh bakes them without touching the hands.
 
-### Where the work stands (2026-12-24, 00:27)
-- Done: sounds in all 8 maps (refreshed by every build), Esc shop checked in the real game, six new guns in the game, whole magazine moves on reload, EditMode 149/149, PlayMode 8/8, build.
-- To check: docs/check_all.sh output, captures/close. Sleeve while aiming with the T4 and P12, all pictures of the Horizon and the Anvil. If docs/freeze.txt exists, the tour stood still again after the Horizon aim picture: find out why.
-- Then: frame time with the heavier guns, commit, final report.
+### Where the work stands (2026-12-24, 00:55)
+- Done and checked in the real game: gun sounds in all 8 maps, Esc shop, mute, six new guns, whole magazine on reload, sleeve out of the way while aiming.
+- Frame time, Drydock, High, 3024x1964, battery in Low Power Mode: 12.3 ms on average with guns, 11.8 ms without. With screen sync on (as in play) every frame takes 33.3 ms: an even 30 per second. The graphics chip needs 15 to 16.5 ms, just too close to the 16.7 ms that 60 per second allows.
+- smoke.sh: -bfSync times the game as played, -bfNoGuns hides the guns. Without -bfSync short and long frames alternate, so its p99 says little.
+- The first photo tours stood still because the script was waiting, not because the game hung. Exact trigger unknown. The tour now makes the photographer safe and closes pages that stop the time.
+- Next: reach 60 per second with sync on in Low Power Mode, then the open guide work.
