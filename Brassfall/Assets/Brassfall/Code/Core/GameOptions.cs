@@ -11,6 +11,8 @@ namespace Brassfall.Core
         public static bool Blood { get => Get("blood", true); set => Set("blood", value); }
         /// <summary>For players sensitive to flashing light: dim, slower muzzle flashes and no strobing lights.</summary>
         public static bool ReducedFlash { get => Get("reducedFlash", false); set => Set("reducedFlash", value); }
+        /// <summary>The picture may lose a little sharpness for a moment so that the game stays at 60 frames a second.</summary>
+        public static bool SteadyFrames { get => Get("steadyFrames", true); set => Set("steadyFrames", value); }
         public static bool ReducedShake { get => Get("reducedShake", false); set => Set("reducedShake", value); }
         public static bool InvertY { get => Get("invertY", false); set => Set("invertY", value); }
         public static bool Subtitles { get => Get("subtitles", true); set => Set("subtitles", value); }

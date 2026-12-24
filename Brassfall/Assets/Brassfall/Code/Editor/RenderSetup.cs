@@ -57,7 +57,8 @@ namespace Brassfall.Editor
                 Set(so, "hdShadowInitParams.punctualLightShadowAtlas.shadowAtlasResolution", p.Atlas);
                 Set(so, "decalSettings.atlasWidth", 4096); Set(so, "decalSettings.atlasHeight", 4096);
                 Set(so, "dynamicResolutionSettings.enabled", p.Scale < 100f);
-                Set(so, "dynamicResolutionSettings.forceResolution", true);
+                Set(so, "dynamicResolutionSettings.forceResolution", false); // the size may shrink a little while frames are slow, see FrameKeeper
+                Set(so, "dynamicResolutionSettings.maxPercentage", p.Scale); Set(so, "dynamicResolutionSettings.minPercentage", p.Scale < 100f ? p.Scale * Core.FrameBudget.Least : 100f); Set(so, "dynamicResolutionSettings.lowResVolumetricCloudsMinimumThreshold", 30f); Set(so, "dynamicResolutionSettings.rayTracingHalfResThreshold", 30f);
                 Set(so, "dynamicResolutionSettings.forcedPercentage", p.Scale);
                 Set(so, "dynamicResolutionSettings.useMipBias", true);   // sharper textures while upscaling
                 var up = so.FindProperty(Root + "dynamicResolutionSettings.advancedUpscalersByPriority");

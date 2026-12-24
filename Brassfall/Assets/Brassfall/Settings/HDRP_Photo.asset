@@ -397,12 +397,12 @@ MonoBehaviour:
       minPercentage: 100
       dynResType: 1
       upsampleFilter: 1
-      forceResolution: 1
+      forceResolution: 0
       forcedPercentage: 100
       lowResTransparencyMinimumThreshold: 0
-      rayTracingHalfResThreshold: 50
+      rayTracingHalfResThreshold: 30
       lowResSSGIMinimumThreshold: 0
-      lowResVolumetricCloudsMinimumThreshold: 50
+      lowResVolumetricCloudsMinimumThreshold: 30
       enableDLSS: 0
     lowresTransparentSettings:
       enabled: 1

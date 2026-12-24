@@ -197,3 +197,4 @@ Survive twenty waves together. Buy between the waves.|Sobrevivid juntos a veinte
 WAVE|OLEADA|ONDA|VAGUE|WELLE|ONDATA|FALA|DALGA|ВОЛНА|ХВИЛЯ|GOLF|GELOMBANG
 ENEMIES LEFT|ENEMIGOS RESTANTES|INIMIGOS RESTANTES|ENNEMIS RESTANTS|GEGNER ÜBRIG|NEMICI RIMASTI|POZOSTALI WROGOWIE|KALAN DÜŞMAN|ВРАГОВ ОСТАЛОСЬ|ВОРОГІВ ЛИШИЛОСЯ|VIJANDEN OVER|MUSUH TERSISA
 They are coming|Ya vienen|Eles estão vindo|Ils arrivent|Sie kommen|Stanno arrivando|Nadchodzą|Geliyorlar|Они идут|Вони йдуть|Ze komen eraan|Mereka datang
+Steady 60 frames|60 imágenes estables|60 quadros estáveis|60 images stables|Stabile 60 Bilder|60 fotogrammi stabili|Stabilne 60 klatek|Sabit 60 kare|Стабильные 60 кадров|Стабільні 60 кадрів|Stabiele 60 beelden|60 bingkai stabil

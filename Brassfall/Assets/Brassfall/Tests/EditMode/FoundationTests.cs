@@ -3,6 +3,31 @@ namespace Brassfall.Tests
 {
     public class FoundationTests
     {
+        /// <summary>A pretend graphics chip: part of its time depends on the picture size. Too slow for one screen beat means the frame takes two.</summary>
+        static (float share, float late, int changes) Play(FrameBudget b, float whole, float steady, int seconds, float wall = 15f)
+        {
+            int late = 0, frames = 0, changes = 0; for (float t = 0f; t < seconds * 1000f; frames++) { float gpu = steady + (whole - steady) * b.Share * b.Share, ms = gpu > wall ? FrameBudget.Frame * 2f : FrameBudget.Frame; t += ms; if (ms > 20f && t > 8000f) late++; if (b.Add(ms, gpu)) changes++; } return (b.Share, late / (float)frames, changes);
+        }
+
+        [Test]
+        public void FrameBudgetKeepsFullSizeWhenThereIsRoom() { var r = Play(new FrameBudget(), 11f, 6f, 60); Assert.AreEqual(1f, r.share); Assert.AreEqual(0, r.changes); }
+
+        [Test]
+        public void FrameBudgetTrimsASlowPictureAndStaysCalm()
+        {
+            foreach (float wall in new[] { 11.5f, 13f, 15f, 16f }) { var r = Play(new FrameBudget(), 16.5f, 5f, 120, wall); Assert.Less(r.share, 1f, $"wall {wall}"); Assert.GreaterOrEqual(r.share, FrameBudget.Least); Assert.Less(r.late, 0.04f, $"wall {wall}"); Assert.Less(r.changes, 30, $"wall {wall}"); }
+        }
+
+        [Test]
+        public void FrameBudgetGivesSharpnessBack() { var b = new FrameBudget(); Play(b, 17f, 5f, 20); Assert.Less(b.Share, 1f); Play(b, 8f, 5f, 120); Assert.AreEqual(1f, b.Share, 0.001f); }
+
+        [Test]
+        public void FrameBudgetDoesNotBlurWithoutGain()
+        {
+            var b = new FrameBudget(); Play(b, 40f, 38f, 20); Assert.IsTrue(b.GaveUp); Assert.AreEqual(1f, b.Share); // cannot be saved by a smaller picture
+            var c = new FrameBudget(); for (int i = 0; i < 900; i++) c.Add(33f, 5f); Assert.AreEqual(1f, c.Share, "the processor is slow, not the graphics");
+        }
+
         [Test] public void TickRateMatchesDelta() => Assert.AreEqual(1f, GameInfo.TickRate * GameInfo.TickDelta, 1e-5f);
         [Test] public void ProjectUsesLinearColor() => Assert.AreEqual(ColorSpace.Linear, QualitySettings.activeColorSpace);
         [Test] public void ProjectUsesHdrp() => Assert.IsInstanceOf<HDRenderPipelineAsset>(GraphicsSettings.currentRenderPipeline);
