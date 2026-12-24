@@ -6,7 +6,7 @@ namespace Brassfall.Characters
     /// <summary>Your own gloved hands and forearms on the gun. The imported pose is a perfect grip. Loading and throwing are the same recordings the soldiers use.</summary>
     public sealed class WeaponArms : MonoBehaviour
     {
-        sealed class Joint { public Transform Bone; public Quaternion Rest; public Vector3 Hinge; public bool Thumb; }
+        sealed class Joint { public Transform Bone; public Quaternion Rest; public Vector3 Hinge; public float Bent; public bool Thumb, Right, Index; }
         /// <summary>One arm at rest, seen from the gun: Look = along the fingers with the palm up, Way = from the wrist to the elbow.</summary>
         sealed class Arm { public Transform Holder, Fore; public Vector3 At, Wrist, Way; public Quaternion Turn, ForeTurn, Look; }
 
@@ -18,10 +18,10 @@ namespace Brassfall.Characters
         public void Init()
         {
             if (ready || Left == null) return; ready = true; left = Find(Left); right = Find(Right); wrist = left.Wrist; look = left.Look;
-            foreach (var finger in new[] { "thumb", "index", "middle", "ring", "little" })
+            foreach (var root in new[] { Left, Right }) foreach (var finger in new[] { "thumb", "index", "middle", "ring", "little" })
             {
-                var b = new Transform[3]; for (int i = 0; i < 3; i++) b[i] = Bone(Left, finger + "_" + (i + 1)); if (b[2] == null) { Debug.LogError("Hand bone missing: " + finger); continue; }
-                var hinge = Vector3.Cross(b[1].position - b[0].position, b[2].position - b[1].position).normalized; for (int i = 0; i < 3; i++) joints.Add(new Joint { Bone = b[i], Rest = b[i].localRotation, Hinge = b[i].parent.InverseTransformDirection(hinge), Thumb = finger == "thumb" });
+                var b = new Transform[3]; for (int i = 0; i < 3; i++) b[i] = Bone(root, finger + "_" + (i + 1)); if (b[2] == null) { Debug.LogError("Hand bone missing: " + finger); continue; }
+                var hinge = Vector3.Cross(b[1].position - b[0].position, b[2].position - b[1].position).normalized; for (int i = 0; i < 3; i++) joints.Add(new Joint { Bone = b[i], Rest = b[i].localRotation, Hinge = b[i].parent.InverseTransformDirection(hinge), Thumb = finger == "thumb", Right = root == Right, Index = finger == "index" });
             }
             var tip = Bone(Right, "index_2"); if (tip != null) fingertip = transform.InverseTransformPoint(tip.position); if (Shell != null) Shell.gameObject.SetActive(false);
         }
@@ -42,9 +42,14 @@ namespace Brassfall.Characters
             /// <summary>A hand that is not at the gun: the throwing arm.</summary>
             public float Free, Open; public Vector3 FreeWrist, FreeWay; public Quaternion FreeLook;
             public Vector3 Knob; public float Reach, Back;
+            /// <summary>Without a gun: the way to the right elbow, how far the right hand is open, and whether its index finger lies around a handle.</summary>
+            public Vector3 RightWay; public float RightFree, RightOpen; public bool Fist;
         }
         /// <summary>Where the loose magazine is: it turns around the pivot and then moves.</summary>
         public struct Loose { public Vector3 Pivot, Move; public Quaternion Turn; public float Bolt; }
+
+        /// <summary>Where the right wrist is on the grip, and how the right hand is turned there, seen from the gun.</summary>
+        public Vector3 GripWrist { get { Init(); return right.Wrist; } } public Quaternion GripLook { get { Init(); return right.Look; } }
 
         public Loose Pose(in Task task, float dt)
         {
@@ -63,6 +68,7 @@ namespace Brassfall.Characters
             Set(left, at, turn * Quaternion.Inverse(left.Look), way, Mathf.Max(r, task.Free));
             for (int i = 0; i < joints.Count; i++)
             {
+                if (joints[i].Right) { var f = joints[i]; float b = -task.RightOpen * (f.Thumb ? 10f : 26f) + (task.Fist && f.Index ? 20f : 0f); if (b != f.Bent) { f.Bent = b; f.Bone.localRotation = Quaternion.AngleAxis(b, f.Hinge) * f.Rest; } continue; }
                 float bend = 0f; if (r > 0f) { bend = rec.Bend(task.A, i); if (two) bend = Mathf.Lerp(bend, rec.Bend(task.B, i), task.K); bend = (bend - rec.Bend(HandWork.Begin, i)) * r; } var j = joints[i]; bend -= task.Open * task.Free * (j.Thumb ? 10f : 24f); j.Bone.localRotation = Quaternion.AngleAxis(bend, j.Hinge) * j.Rest;
             }
             if (r > 0f)
@@ -76,7 +82,7 @@ namespace Brassfall.Characters
             }
             else if (Shell != null && Shell.gameObject.activeSelf) Shell.gameObject.SetActive(false);
             // The right hand leaves the grip only to work a bolt.
-            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; Set(right, fingertip + to + lift * (right.Wrist - fingertip), lift, Vector3.Slerp(Steady(right, task.View), task.View * new Vector3(0.22f, -0.86f, -0.46f), task.Aim * 0.9f), 0f, task.Aim); // the elbow hangs down while the gun is at the eye, so the sleeve leaves the view free
+            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; Set(right, fingertip + to + lift * (right.Wrist - fingertip), lift, Vector3.Slerp(Vector3.Slerp(Steady(right, task.View), task.View * new Vector3(0.22f, -0.86f, -0.46f), task.Aim * 0.9f), task.RightWay, task.RightFree), task.RightFree, task.Aim); // the elbow hangs down while the gun is at the eye, so the sleeve leaves the view free
             return o;
         }
 

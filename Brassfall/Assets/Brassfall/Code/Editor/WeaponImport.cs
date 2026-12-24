@@ -65,10 +65,10 @@ namespace Brassfall.Editor
             string dir = Art + weapon + "/";
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(dir + weapon + ".fbx");
             // Weapon root: barrel points along +Z, ejection port on the right. The exported model faces the other way.
-            var go = new GameObject(weapon); var inner = (GameObject)PrefabUtility.InstantiatePrefab(model); inner.name = "Model"; inner.transform.SetParent(go.transform, false); inner.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * inner.transform.localRotation;
+            var go = new GameObject(weapon); if (model != null) { var inner = (GameObject)PrefabUtility.InstantiatePrefab(model); inner.name = "Model"; inner.transform.SetParent(go.transform, false); inner.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * inner.transform.localRotation; } else if (!Brassfall.Characters.GunRig.All.Any(r => r.Model == weapon && r.Bare)) throw new FileNotFoundException(weapon);
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
                 r.sharedMaterials = Enumerable.Repeat(WeaponMaterial(weapon, r.name.EndsWith("_B") ? "B" : "A"), r.sharedMaterials.Length).ToArray();
-            var b = go.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((x, y) => { x.Encapsulate(y); return x; });
+            var b = go.GetComponentsInChildren<Renderer>().Select(r => r.bounds).DefaultIfEmpty().Aggregate((x, y) => { x.Encapsulate(y); return x; });
             Debug.Log($"WEAPON_OK {weapon} size={b.size:F3} centre={b.center:F3} parts={string.Join(",", go.GetComponentsInChildren<MeshRenderer>().Select(r => r.name))}");
             AddArms(go, weapon);
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, dir + weapon + ".prefab");
@@ -92,6 +92,7 @@ namespace Brassfall.Editor
                     r.sharedMaterials = Enumerable.Repeat(WeaponMaterial(weapon, set, name), r.sharedMaterials.Length).ToArray();
                     Debug.Log($"ARM_OK {name} {r.name} bones={r.bones.Length} centre={r.bounds.center:F3} size={r.bounds.size:F3}");
                 }
+                var salt = AssetDatabase.LoadAssetAtPath<GameObject>($"{dir}crystals_{side}.fbx"); if (salt != null) CrustImport.Grow(salt, "Crystal", a.transform, a.GetComponentsInChildren<SkinnedMeshRenderer>().OrderBy(r => r.name).ToArray(), n => n.StartsWith("Hand") && n.Length > 4 ? "Fore" : n, $"{dir}Crystals_{side}.asset", CrustImport.Crystal()).updateWhenOffscreen = true;
                 return holder;
             }
             arms.Left = Side("L"); arms.Right = Side("R");

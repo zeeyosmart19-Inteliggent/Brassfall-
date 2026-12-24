@@ -52,12 +52,14 @@ namespace Brassfall.AI
             var rules = world.Rules; float now = world.Now; var info = Me.Shooter.Info; var gun = Me.Shooter.State; var here = Me.State.Position; crouch = false;
             // Colours: with the flag in hand or in reach, keep running and shoot on the way. An attacker on the way there does not chase what is not close.
             bool colours = rules.Config.Mode == GameMode.Colours, carrying = colours && rules.FlagBy[1 - Me.Team] == Me.Id, raider = colours && !Guard, push = carrying || raider && rules.FlagBy[1 - Me.Team] < 0 && Flat(here, world.FlagAt(1 - Me.Team)) < 18f;
+            bool crate = rules.Config.Mode == GameMode.Recovery; if (crate && rules.CrateBy == Me.Id) carrying = push = true;
             int seen = Senses.Best(here, true, 0.3f);
             if (seen >= 0)
             {
                 target = seen; ref var m = ref Senses.Of[seen]; float d = Vector3.Distance(here, m.Position);
                 if (now - toldAt > Skill.CalloutDelay && now - m.NoticedAt > Skill.CalloutDelay * 0.5f) { toldAt = now; world.Say(Me.Id, seen, m.Position); }
-                if (push) { strafe = 0; Flags(rules); hasLook = false; return; }
+                if (push) { strafe = 0; if (crate) Crate(rules); else Flags(rules); hasLook = false; return; }
+                if (info.Melee) { Goal = BotGoal.Fight; strafe = 0; float close = info.Reach > 12f ? 13f : info.Reach > 6f ? 6f : info.Reach * 0.6f; if (d > close) GoTo(m.Position, true); else moving = false; return; }
                 bool empty = gun.Ammo == 0 || gun.Phase == WeaponPhase.Reloading, hurt = Me.Health < 38f && Skill.Teamwork > 0.3f;
                 if ((empty || hurt) && now > coverUntil && FindCover(m.Position + Vector3.up * 1.6f, out var safe)) { Goal = BotGoal.Cover; coverUntil = now + R(2f, 3.5f); GoTo(safe, true); return; }
                 if (Goal == BotGoal.Cover && now < coverUntil && !arrived) return;
@@ -72,12 +74,12 @@ namespace Brassfall.AI
             strafe = 0;
             bool busy = rules.Config.Mode == GameMode.BreachCharge && (rules.Planted || rules.Carrier == Me.Id);
             int recent = Senses.Best(here, false, busy ? 3f : 7f); target = -1;
-            bool wantReload = gun.Ammo < info.Stats.Magazine * 0.45f && gun.Reserve > 0;
+            bool wantReload = !info.Melee && gun.Ammo < info.Stats.Magazine * 0.45f && gun.Reserve > 0;
             if (Goal == BotGoal.Cover && now < coverUntil) return;
             if (recent >= 0 && !push && !(rules.Planted && rules.Attackers != Me.Team))
             {
                 ref var m = ref Senses.Of[recent]; float d = Vector3.Distance(here, m.Position); lookAt = m.Position + Vector3.up * 1.3f; hasLook = d < 45f;
-                if (now > grenadeAt && now - m.NotedAt < 4f && TryThrow(m.Position, d)) return;
+                if (!info.Melee && now > grenadeAt && now - m.NotedAt < 4f && TryThrow(m.Position, d)) return;
                 // Someone guarding a site stays there unless the enemy is close. Chasing alone is how sites are lost.
                 bool guard = rules.Config.Mode == GameMode.BreachCharge && rules.Attackers != Me.Team && Skill.Teamwork > 0.3f;
                 if (d < (raider ? 9f : guard || colours ? 13f : 32f) || Skill.Teamwork < 0.4f && !raider)
@@ -130,10 +132,16 @@ namespace Brassfall.AI
                 HoldNear(world.Zones[zoneIndex].transform.position, 3f); return;
             }
             if (rules.Config.Mode == GameMode.Colours) { Flags(rules); return; }
-            if (rules.Config.Waves && rules.Phase == MatchPhase.Live && Me.Team == 1)
+            if (rules.Config.Mode == GameMode.Recovery) { Crate(rules); return; }
+            if (rules.Config.Mode == GameMode.Convoy) { Haul(rules); return; }
+            if (rules.Config.Infects && Me.Team == 0 && world.Zones.Count > 0)
+            {   // Survivors hold a corner in small groups and stay there.
+                if (rules.Phase == MatchPhase.Buying && zoneIndex < 0) zoneIndex = Me.Id / 4 % world.Zones.Count; if (zoneIndex < 0) zoneIndex = Lane % world.Zones.Count; HoldNear(world.Zones[zoneIndex].transform.position, 7f); return;
+            }
+            if ((rules.Config.Waves || rules.Config.Infects) && rules.Phase == MatchPhase.Live && Me.Team == 1)
             {   // Raiders always know roughly where to go: to the nearest defender.
                 float near = float.MaxValue; Vector3 at = here; foreach (var f in world.Fighters) if (f.Alive && f.Team == 0 && Flat(here, f.State.Position) < near) { near = Flat(here, f.State.Position); at = f.State.Position; }
-                if (near > 9f || Mathf.Abs(at.y - here.y) > 2f) { Goal = BotGoal.Travel; GoTo(at, true); } else HoldNear(at, 5f); return;
+                if (rules.Config.Infects || near > 9f || Mathf.Abs(at.y - here.y) > 2f) { Goal = BotGoal.Travel; GoTo(at, true); } else HoldNear(at, 5f); return;
             }
             if (rules.Config.Waves && Me.Team == 0)
             {   // Friends stay with the first defender who still stands. That one walks the areas.
@@ -148,6 +156,24 @@ namespace Brassfall.AI
             else if (now > zoneSince && Goal == BotGoal.Hold) { zoneSince = now + R(rules.Config.Rounds ? 9f : 4f, rules.Config.Rounds ? 20f : 10f); zoneIndex = (zoneIndex + 1 + rng.Next(Mathf.Max(1, world.Zones.Count - 1))) % world.Zones.Count; Goal = BotGoal.Idle; }
             HoldNear(world.Zones[zoneIndex].transform.position, 5f);
         }
+
+        /// <summary>Whoever has the crate runs for the own exit. Friends go along, enemies cut the way off, and a loose crate is fetched by the nearest.</summary>
+        void Crate(MatchRules rules)
+        {
+            int own = Me.Team; var here = Me.State.Position; var home = world.FlagPost(own); if (rules.CrateBy == Me.Id) { Goal = BotGoal.Flag; GoTo(home, true); return; }
+            if (!rules.CrateOut) { if (world.Zones.Count > 0) HoldNear(world.Zones[Lane % world.Zones.Count].transform.position, 5f); else HoldNear(home, 8f); return; }
+            var at = world.CrateAt; if (rules.CrateBy < 0) { if (Closest(at)) { Goal = BotGoal.Flag; GoTo(at, true); } else HoldNear(at, 6f + Me.Id % 3 * 2f); return; }
+            if (rules.Cards[rules.CrateBy].Team == own) { Goal = BotGoal.Flag; if (Flat(here, at) > 6f) GoTo(at, true); else GoTo(home, true); return; }
+            // Half of them wait where the thief has to pass, the others run after.
+            if (Me.Id % 2 == 0) HoldNear(world.FlagPost(1 - own), 6f); else { Goal = BotGoal.Flag; GoTo(at, true); }
+        }
+        /// <summary>The attackers walk beside the hauler. Some defenders wait ahead of it, and while nobody stops it the nearest step into its way.</summary>
+        void Haul(MatchRules rules)
+        {
+            var at = world.HaulNow; var here = Me.State.Position; if (Me.Team == rules.Attackers) { if (Me.Id % 4 == 3) HoldNear(world.HaulAhead(9f), 5f); else if (Flat(here, at) > 3.6f) { Goal = BotGoal.Travel; GoTo(Beside(at), true); } else HoldNear(at, 3f); return; }
+            bool stop = rules.Rolling > 0 && (Me.Id % 2 == 0 || rules.Progress > 0.8f || rules.Clock < 0f); if (stop && Flat(here, at) > 3.6f) { Goal = BotGoal.Travel; GoTo(Beside(at), true); } else if (stop) HoldNear(at, 3f); else HoldNear(world.HaulAhead(12f + Me.Id % 3 * 4f), 6f, at);
+        }
+        Vector3 Beside(Vector3 at) => at + Quaternion.Euler(0f, Me.Id * 137f, 0f) * Vector3.forward * 2.2f;
 
         bool rounded; float gathered; int way = -1; bool Guard => Me.Id % 8 is 1 or 4 or 6;
         /// <summary>Two in five guard, the rest go for the enemy flag by different ways. Whoever has it runs home, and a loose flag comes first.</summary>
@@ -325,7 +351,8 @@ namespace Brassfall.AI
                 error = Vector2.MoveTowards(error, errorGoal, dt * (size * 3f + 1f));
                 Turn(want, dt, 1f, error);
                 float off = Vector3.Angle(Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward, want - eye), body = Mathf.Atan2(gun.Info.Class == WeaponClass.Shotgun ? 0.55f : 0.34f, d) * Mathf.Rad2Deg;
-                if (gun.Info.Class == WeaponClass.Sniper || (d > 9f && gun.Info.Class != WeaponClass.Shotgun)) i.Buttons |= Buttons.Aim;
+                if (gun.Info.Class == WeaponClass.Sniper || (d > 9f && gun.Info.Class != WeaponClass.Shotgun && !gun.Info.Melee)) i.Buttons |= Buttons.Aim;
+                if (gun.Info.Melee) { if (live && d < gun.Info.Reach * (gun.Info.Reach > 6f ? 0.8f : 0.95f) + 0.3f && off < 28f) i.Buttons |= Buttons.Fire; return; }
                 bool ready = gun.Info.Class != WeaponClass.Sniper || gun.Aim01 > 0.92f;
                 if (live && ready && off < body + Skill.SteadyError * 0.8f && now > restUntil && gun.State.Ammo > 0 && (gun.Info.Class != WeaponClass.Shotgun || d < 24f))
                 {
@@ -345,7 +372,7 @@ namespace Brassfall.AI
             // Reload when it is quiet; grab the sidearm when the main gun runs dry in a close fight.
             var s = gun.State; bool want2 = fight && s.Ammo == 0 && gun.Slot(1) != null && gun.Active == 0 && Flat(Me.State.Position, Senses.Of[target].Position) < 16f, back = !fight && gun.Active == 1 && gun.Slot(0) != null;
             if ((want2 || back) && !swapPressed) { i.Buttons |= Buttons.Swap; swapPressed = true; } else swapPressed = false;
-            if (s.Phase == WeaponPhase.Ready && s.Reserve > 0 && (s.Ammo == 0 || (!fight && s.Ammo < gun.Weapon.Magazine * 0.6f && now - Senses.LastNoiseAt > 1f))) i.Buttons |= Buttons.Reload;
+            if (!gun.Info.Melee && s.Phase == WeaponPhase.Ready && s.Reserve > 0 && (s.Ammo == 0 || (!fight && s.Ammo < gun.Weapon.Magazine * 0.6f && now - Senses.LastNoiseAt > 1f))) i.Buttons |= Buttons.Reload;
         }
 
         Fighter Fighter(int id) { foreach (var f in world.Fighters) if (f.Id == id) return f; return null; }
@@ -367,9 +394,9 @@ namespace Brassfall.AI
             var c = r.Cards[id]; if (!r.CanBuy(id)) return;
             bool saving = r.Config.Rounds && c.Primary == null && c.Money < 2100 && c.Money > 1300 && r.Round > 2 && r.Streak[c.Team] < 3 && c.Armor == 0;
             if (saving) return;
-            if (c.Primary == null || (r.Config.Rounds && c.Money > 7000 && WeaponCatalog.Get(c.Primary).Price < 2500))
+            if (c.Primary == null || (r.Config.Money && c.Money > (r.Config.Waves ? 4200 : 7000) && WeaponCatalog.Get(c.Primary).Price < 2500))
             {
-                int spare = r.Config.Rounds ? c.Money - (c.Armor < 100 ? Economy.ArmorPrice : 0) : 99999; double roll = rng.NextDouble();
+                int spare = r.Config.Money ? c.Money - (c.Armor < 100 ? Economy.ArmorPrice : 0) : 99999; double roll = rng.NextDouble();
                 if (spare >= 4900 && roll < 0.10) r.Buy(id, "varrow_anvil"); else if (spare >= 4600 && roll < 0.24) r.Buy(id, "ostrand_horizon"); else if (spare >= 2900 && roll < 0.86) r.Buy(id, "corvane_ar1"); else if (spare >= 1450 && roll < 0.93) r.Buy(id, "tallis_hornet"); else if (spare >= 1300) r.Buy(id, "varrow_p12");
             }
             r.BuyArmor(id); if (c.Money > 1200) r.BuyArmor(id);

@@ -9,8 +9,8 @@ namespace Brassfall.Modes
     public sealed class MatchView : MonoBehaviour
     {
         public Match Match; public FirstPerson First; public GameObject[] Soldiers = new GameObject[2], Guns, Throwables; public GameObject Charge;
-        sealed class Body { public SoldierRig Rig; public readonly Dictionary<string, Transform> Guns = new(); public readonly Dictionary<Throwable, Transform> Held = new(); }
-        readonly Dictionary<Fighter, Body> bodies = new(); readonly List<Transform>[] flying = { new(), new(), new() }; readonly List<SoldierRig> posed = new(); Transform charge; Light chargeLight; int watching = -1; float deadFor; Fighter killer; bool begun;
+        sealed class Body { public SoldierRig Rig; public CrustBody Salt; public Crust Kind; public readonly Dictionary<string, Transform> Guns = new(); public readonly Dictionary<Throwable, Transform> Held = new(); }
+        readonly Dictionary<Fighter, Body> bodies = new(), spare = new(); readonly List<Transform>[] flying = { new(), new(), new() }; readonly List<SoldierRig> posed = new(); Transform charge; Light chargeLight; int watching = -1; float deadFor; Fighter killer; bool begun;
         /// <summary>Whose eyes you borrow while you are dead, or null.</summary>
         public Fighter Watching { get; private set; }
         public IEnumerable<SoldierRig> Rigs { get { foreach (var b in bodies.Values) yield return b.Rig; } }
@@ -18,19 +18,37 @@ namespace Brassfall.Modes
 
         public void Hook()
         {
-            Match.Spawned += OnSpawned; Match.Killed += (k, v, _, _) => { if (v == Match.Me) { killer = k; deadFor = 0f; watching = -1; falling = true; side = Random.value < 0.5f ? -1f : 1f; tip = 0f; fallFrom = Eye.position; heading = v.Input.Yaw; gaze = Mathf.DeltaAngle(0f, v.Input.Pitch); if (Match.Player != null) Match.Player.enabled = false; First.Hidden = true; } };
+            Match.Spawned += OnSpawned; Match.CrustDid += OnCrust; Match.Killed += (k, v, _, _) => { if (v == Match.Me) { killer = k; deadFor = 0f; watching = -1; falling = true; side = Random.value < 0.5f ? -1f : 1f; tip = 0f; fallFrom = Eye.position; heading = v.Input.Yaw; gaze = Mathf.DeltaAngle(0f, v.Input.Pitch); if (Match.Player != null) Match.Player.enabled = false; First.Hidden = true; } };
             Match.Burst += g => { var e = Match.Effects; if (e == null) return; if (g.Kind == Throwable.Frag) e.Explosion(g.Position, g.Owner < 0 ? 2.2f : 1f); else if (g.Kind == Throwable.Flash) e.Pop(g.Position); };
             begun = true; foreach (var p in posed) Destroy(p.gameObject); posed.Clear();
         }
 
+        /// <summary>Whoever turns gets another body, and the old one waits for the next round.</summary>
+        void Dress(Fighter f)
+        {
+            if (!bodies.TryGetValue(f, out var b)) return; var kind = Match.Rules.Cards[f.Id].Crust; if (b.Kind == kind) return; if (b.Salt != null && kind != Crust.None) { b.Kind = kind; b.Salt.Show(kind); return; }
+            spare.TryGetValue(f, out var other); b.Rig.gameObject.SetActive(false); spare[f] = b; bodies.Remove(f); if (Match.Eyes == f) Match.Eyes = null; if (other == null) return; bodies[f] = other; other.Rig.gameObject.SetActive(true); other.Kind = kind; if (other.Salt != null) other.Salt.Show(kind);
+        }
+
+        void OnCrust(int who, Vector3 at, Crust kind)
+        {
+            var e = Match.Effects; if (e == null) return; if (kind == Crust.Burster) { e.Explosion(at, 0.8f); e.Veil(at, 2.4f, 2.6f, 24); } else if (kind == Crust.Spitter && who < 0) e.Veil(at, 0.7f, 0.9f, 5);
+        }
+
+        /// <summary>A soldier's body, or that of one of the Crusted.</summary>
+        Body Make(Fighter f, Crust kind)
+        {
+            Body b = null; b = new Body { Kind = kind, Rig = Instantiate(kind != Crust.None ? Resources.Load<GameObject>("Crusted") : Soldiers[f.Team & 1], transform).GetComponent<SoldierRig>() }; b.Salt = b.Rig.GetComponent<CrustBody>(); if (b.Salt != null) b.Salt.Show(kind); b.Rig.name = "Soldier " + f.DisplayName; b.Rig.Effects = Match.Effects; b.Rig.Blend = () => Match.Blend; if (b.Rig.Gun != null) { b.Rig.Gun.gameObject.SetActive(false); b.Rig.Gun = null; }
+            b.Rig.Grenades = kind_ => { var prefab = Throwables != null ? Throwables[(int)kind_] : null; if (prefab == null) return null; if (!b.Held.TryGetValue(kind_, out var g)) { g = b.Held[kind_] = Instantiate(prefab, b.Rig.transform).transform; if (f == Match.Eyes) b.Rig.ShadowOnly(true); } return g; };
+            b.Rig.Bind(f); f.Shooter.Changed += () => { if (bodies.TryGetValue(f, out var now) && now == b) Give(f, b); }; f.Shooter.Bullets = Match.Bullets;
+            return b;
+        }
+
         void OnSpawned(Fighter f)
         {
-            if (!bodies.TryGetValue(f, out var b))
-            {
-                b = bodies[f] = new Body { Rig = Instantiate(Soldiers[f.Team & 1], transform).GetComponent<SoldierRig>() }; b.Rig.name = "Soldier " + f.DisplayName; b.Rig.Effects = Match.Effects; b.Rig.Blend = () => Match.Blend; if (b.Rig.Gun != null) { b.Rig.Gun.gameObject.SetActive(false); b.Rig.Gun = null; }
-                b.Rig.Grenades = kind => { var prefab = Throwables != null ? Throwables[(int)kind] : null; if (prefab == null) return null; if (!b.Held.TryGetValue(kind, out var g)) { g = b.Held[kind] = Instantiate(prefab, b.Rig.transform).transform; if (f == Match.Eyes) b.Rig.ShadowOnly(true); } return g; };
-                b.Rig.Bind(f); f.Shooter.Changed += () => Give(f, b); f.Shooter.Bullets = Match.Bullets;
-            }
+            Dress(f); var kind = Match.Rules.Cards[f.Id].Crust; if (!bodies.TryGetValue(f, out var b)) b = bodies[f] = Make(f, kind);
+            // Everybody can turn at any moment, so the other body is made before the round and not in the fight.
+            if (Match.Config.Infects && !spare.ContainsKey(f)) { var other = spare[f] = Make(f, kind == Crust.None ? Crust.Runner : Crust.None); other.Rig.gameObject.SetActive(false); }
             Give(f, b); b.Rig.Place(f.State); if (f != Match.Me) return;
             falling = false; watching = -1; Match.Eyes = Match.Eyes == f ? null : Match.Eyes; See(f); Dark = 0f; if (Match.Player != null) Match.Player.enabled = true; if (Match.Effects != null && Match.Config.Rounds) Match.Effects.ClearAir();
         }
@@ -54,7 +72,7 @@ namespace Brassfall.Modes
 
         void LateUpdate()
         {
-            if (!begun) return; ShowGrenades(); ShowCharge(); if (Match.Config.Mode == GameMode.Colours) ShowFlags(); if (Match.Me == null || !Match.Me.Alive) Follow();
+            if (!begun) return; if (Match.Config.Infects) foreach (var f in Match.All) if (f.Alive && bodies.TryGetValue(f, out var b) && b.Kind != Match.Rules.Cards[f.Id].Crust) OnSpawned(f); ShowGrenades(); ShowCharge(); if (Match.Config.Mode == GameMode.Convoy) ShowHauler(); if (Match.Config.Mode == GameMode.Recovery) ShowCrate(); if (Match.Config.Mode == GameMode.Colours) ShowFlags(); if (Match.Me == null || !Match.Me.Alive) Follow();
         }
 
         void ShowGrenades()
@@ -74,6 +92,23 @@ namespace Brassfall.Modes
             bool show = Match.Config.Mode == GameMode.BreachCharge && (Match.ChargeLoose || Match.Rules.Planted); if (charge == null) { if (!show || Charge == null) return; charge = Instantiate(Charge, transform).transform; chargeLight = charge.GetComponentInChildren<Light>(); }
             if (charge.gameObject.activeSelf != show) charge.gameObject.SetActive(show); if (!show) return; charge.position = Match.Charge; if (chargeLight == null) return;
             float left = Match.Rules.ChargeLeft, beat = left > 10f ? 1f : left > 4f ? 0.5f : 0.22f; chargeLight.enabled = Match.Rules.Planted && Mathf.Repeat(Match.Now, beat) < 0.09f;
+        }
+
+        Transform hauler, crate; Vector3 haulAt; Quaternion haulTurn; bool haulKnown;
+        /// <summary>The loaded cart on its way. It leans with the ground and glides between two messages of the host.</summary>
+        void ShowHauler()
+        {
+            if (hauler == null) { var p = Resources.Load<GameObject>("Hauler"); if (p == null) return; hauler = Instantiate(p, transform).transform; haulKnown = false; }
+            var at = Match.HaulAt(Match.Rules.Progress, out var ahead); var up = Vector3.up; foreach (var g in Physics.RaycastAll(at + Vector3.up, Vector3.down, 2.5f, 1, QueryTriggerInteraction.Ignore)) if (!g.transform.IsChildOf(hauler)) { up = Vector3.Slerp(Vector3.up, g.normal, 0.8f); at = g.point; break; } if (ahead.sqrMagnitude < 0.01f) ahead = Vector3.forward; var turn = Quaternion.LookRotation(Vector3.ProjectOnPlane(ahead, up), up);
+            float k = haulKnown && (at - haulAt).sqrMagnitude < 9f ? 1f - Mathf.Exp(-6f * Time.deltaTime) : 1f; haulAt = Vector3.Lerp(haulAt, at, k); haulTurn = Quaternion.Slerp(haulTurn, turn, k); haulKnown = true; hauler.SetPositionAndRotation(haulAt, haulTurn);
+        }
+
+        void ShowCrate()
+        {
+            if (crate == null) { var p = Resources.Load<GameObject>("Crate"); if (p == null) return; crate = Instantiate(p, transform).transform; } int by = Match.Rules.CrateBy; bool show = Match.Rules.CrateOut && !(by >= 0 && Match.All[by] == Match.Eyes && !First.Hidden); if (crate.gameObject.activeSelf != show) crate.gameObject.SetActive(show); if (!show) return;
+            if (by < 0) { crate.SetPositionAndRotation(Match.CrateAt, Quaternion.Euler(0f, Match.Rules.CrateSpot * 67f, 0f)); return; }
+            // Strapped to the back, upright like a pack frame.
+            if (bodies.TryGetValue(Match.All[by], out var b)) { var chest = b.Rig.BoneOf("spine_03"); var turn = Quaternion.Euler(0f, Match.All[by].Input.Yaw, 0f); crate.SetPositionAndRotation(chest.position + turn * new Vector3(0f, 0.02f, -0.24f), turn * Quaternion.Euler(-90f, 0f, 0f)); }
         }
 
         readonly FlagCloth[] flags = new FlagCloth[2];

@@ -71,7 +71,7 @@ namespace Brassfall.Net
                 for (int k = 0; k < 50; k++)
                 {
                     int n = ear.Receive(buffer, out var from); if (n < 0) break; var r = new ByteReader(buffer, 0, n); if (r.U32() != Wire.Magic || r.U8() != Wire.Beacon || r.U16() != Wire.Version) continue; int port = r.U16(), mode = r.U8(), map = r.U8(), people = r.U8(), all = r.U8(); string name = Wire.Clean(r.Text(), 16); if (r.Bad || port == 0) continue; var at = new IPEndPoint(from.Address, port);
-                    var f = Games.Find(g => g.At.Equals(at)); if (f == null) { if (Games.Count >= 20) continue; Games.Add(f = new Found { At = at }); } f.Name = name; f.Mode = Mathf.Min(mode, (int)Sim.GameMode.Holdout); f.Map = Mathf.Min(map, MapList.All.Length - 1); f.People = people; f.Seats = all; f.Seen = Clock;
+                    var f = Games.Find(g => g.At.Equals(at)); if (f == null) { if (Games.Count >= 20) continue; Games.Add(f = new Found { At = at }); } f.Name = name; f.Mode = Mathf.Min(mode, (int)Sim.GameMode.Recovery); f.Map = Mathf.Min(map, MapList.All.Length - 1); f.People = people; f.Seats = all; f.Seen = Clock;
                 }
                 Games.RemoveAll(g => Clock - g.Seen > 4);
             }

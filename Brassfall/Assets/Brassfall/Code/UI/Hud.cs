@@ -44,13 +44,14 @@ namespace Brassfall.UI
                 areas[z] = Kit.Box(root, "Area", new Vector2(0.5f, 1f), new Vector2((z - 1) * 64f, -104f), new Vector2(54f, 40f)); Kit.Paint(areas[z], Kit.Ink); areaFill[z] = Kit.Paint(Kit.Box(areas[z], "Fill", Vector2.zero, Vector2.one, new Vector2(0f, 0f), Vector2.zero, Vector2.zero), Color.clear); areaName[z] = Kit.Label(areas[z], "Name", Mid, Vector2.zero, new Vector2(54f, 40f), "ABC"[z].ToString(), 27f, Kit.Paper, TextAlignmentOptions.Center, true);
                 spots[z] = Kit.Box(root, "Spot", Vector2.zero, Vector2.zero, new Vector2(46f, 46f)); spots[z].pivot = Mid; spotBack[z] = Kit.Paint(spots[z], Kit.Ink); spotBack[z].sprite = Kit.Disc; spotName[z] = Kit.Label(spots[z], "Name", Mid, Vector2.zero, new Vector2(120f, 60f), "", 24f, Kit.Paper, TextAlignmentOptions.Center, true); areas[z].gameObject.SetActive(false); spots[z].gameObject.SetActive(false);
             }
+            haul = Kit.Box(root, "Hauler", new Vector2(0.5f, 1f), new Vector2(0f, -106f), new Vector2(400f, 26f)); Kit.Paint(haul, Kit.Ink); haulBar = Meter(haul, "Way", new Vector2(6f, 6f), new Vector2(388f, 14f), Kit.Brass); haulText = Kit.Label(haul, "Text", new Vector2(0.5f, 0f), new Vector2(0f, -34f), new Vector2(500f, 28f), "", 20f, Kit.Paper, TextAlignmentOptions.Center, true); Shade(haulText); haul.gameObject.SetActive(false);
             dark = Kit.Paint(Kit.Fill(root, "Dark"), Color.clear); dark.transform.SetAsFirstSibling(); white = Kit.Paint(Kit.Fill(root, "Flash"), new Color(1f, 1f, 1f, 0f));
         }
 
         readonly RectTransform[] areas = new RectTransform[3], spots = new RectTransform[3]; readonly Image[] areaFill = new Image[3], spotBack = new Image[3]; readonly TextMeshProUGUI[] areaName = new TextMeshProUGUI[3], spotName = new TextMeshProUGUI[3];
         void ShowAreas(MatchRules r, Fighter shown)
         {
-            if (Match.Config.Mode == GameMode.Colours) return; bool on = Match.Config.Mode == GameMode.Holdpoints && Match.Zones.Count > 2; var cam = on ? Camera.main != null ? Camera.main : Camera.allCamerasCount > 0 ? Camera.allCameras[0] : null : null; var size = ((RectTransform)transform).rect.size;
+            if (Match.Config.Mode is GameMode.Colours or GameMode.Convoy or GameMode.Recovery) return; bool on = Match.Config.Mode == GameMode.Holdpoints && Match.Zones.Count > 2; var cam = on ? Camera.main != null ? Camera.main : Camera.allCamerasCount > 0 ? Camera.allCameras[0] : null : null; var size = ((RectTransform)transform).rect.size;
             for (int z = 0; z < 3; z++)
             {
                 if (areas[z].gameObject.activeSelf != on) areas[z].gameObject.SetActive(on); if (!on) { if (spots[z].gameObject.activeSelf) spots[z].gameObject.SetActive(false); continue; }
@@ -77,26 +78,69 @@ namespace Brassfall.UI
             string s = what switch { FlagEvent.Taken => me != null && who == me.Id ? "You have the flag. Bring it home." : own ? "Your flag was taken" : "Your team has the enemy flag", FlagEvent.Dropped => own ? "Your flag was dropped" : "The enemy flag was dropped", _ => own ? "Your flag is back" : "The enemy flag is back" }; Say(L.T(s), 2.8f);
         }
 
+        float toughest = 100f; Crust tough;
+        RectTransform haul; Image haulBar; TextMeshProUGUI haulText;
+        /// <summary>One marker that floats over a place, with its distance.</summary>
+        void Mark(int i, Vector3 at, string sign, Color c, Fighter shown, float hideWithin)
+        {
+            var cam = Camera.main != null ? Camera.main : Camera.allCamerasCount > 0 ? Camera.allCameras[0] : null; var size = ((RectTransform)transform).rect.size; var v = cam != null ? cam.WorldToViewportPoint(at) : -Vector3.one; float far = shown != null ? Vector3.Distance(shown.State.Position, at) : 99f; bool see = v.z > 1f && v.x is > 0.02f and < 0.98f && v.y is > 0.05f and < 0.95f && far > hideWithin; if (spots[i].gameObject.activeSelf != see) spots[i].gameObject.SetActive(see); if (!see) return;
+            spots[i].anchoredPosition = new Vector2(v.x * size.x, v.y * size.y); float clear = Mathf.Lerp(0.18f, 1f, Mathf.InverseLerp(30f, 110f, Vector2.Distance(spots[i].anchoredPosition, size * 0.5f))); spotBack[i].color = new Color(c.r, c.g, c.b, 0.7f * clear); spotName[i].alpha = clear; spotName[i].text = $" \n<size=60%>{far:F0} m</size>"; Draw(i, sign, clear);
+        }
+        /// <summary>The signs are drawn, because the letters of the game have no such shapes: a diamond, a square or a dot.</summary>
+        void Draw(int i, string sign, float clear)
+        {
+            var g = signs[i]; if (g == null) { var box = Kit.Box(spots[i], "Sign", new Vector2(0.5f, 0.5f), new Vector2(0f, 9f), new Vector2(17f, 17f)); box.pivot = new Vector2(0.5f, 0.5f); box.anchoredPosition = new Vector2(0f, 9f); g = signs[i] = Kit.Paint(box, Kit.Paper); g.raycastTarget = false; }
+            g.enabled = sign.Length > 0; g.sprite = sign == "dot" ? Kit.Disc : null; g.rectTransform.localRotation = Quaternion.Euler(0f, 0f, sign == "diamond" ? 45f : 0f); var p = Kit.Paper; g.color = new Color(p.r, p.g, p.b, clear);
+        }
+        readonly Image[] signs = new Image[8];
+        void Unmark(int i) { if (signs[i] != null) signs[i].enabled = false; if (spots[i].gameObject.activeSelf) spots[i].gameObject.SetActive(false); }
+        void ShowHaul(MatchRules r, Fighter shown)
+        {
+            if (!haul.gameObject.activeSelf) haul.gameObject.SetActive(true); var c = Kit.Team(r.Attackers); Level(haulBar, r.Progress); haulBar.color = r.Blocked ? Kit.Warn : c; float left = Match.RouteLength * (1f - r.Progress); string say = $"{left:F0} m   " + L.T(r.Blocked ? "CONTESTED" : r.Rolling > 0 ? "ROLLING" : r.Rolling < 0 ? "ROLLING BACK" : "STANDING STILL"); if (haulText.text != say) haulText.text = say; Mark(0, Match.HaulNow + Vector3.up * 2.4f, "diamond", c, shown, 6f); Mark(1, Match.HaulAt(1f, out _) + Vector3.up * 2f, "dot", c, shown, 6f);
+        }
+        void ShowCrate(MatchRules r, Fighter me, Fighter shown)
+        {
+            int own = me != null ? me.Team : 0; bool mine = shown != null && r.CrateBy == shown.Id; if (r.CrateOut && !mine) Mark(0, Match.CrateAt + Vector3.up * (r.CrateBy >= 0 ? 2.3f : 1.3f), "square", r.CrateBy >= 0 ? Kit.Team(Match.All[r.CrateBy].Team) : Kit.Brass, shown, 3f); else Unmark(0); if (r.CrateBy >= 0 && Match.All[r.CrateBy].Team == own) Mark(1, Match.FlagPost(own) + Vector3.up * 2f, "dot", Kit.Team(own), shown, 2f); else Unmark(1);
+        }
+        void CrateNews(FlagEvent what, int who)
+        {
+            var me = Match.Me; bool ours = me != null && who >= 0 && Match.All[who].Team == me.Team; string s = what switch { FlagEvent.Taken => me != null && who == me.Id ? "You have the crate. Carry it to your post." : ours ? "Your team has the crate" : "The enemy has the crate", FlagEvent.Dropped => "The crate was dropped", FlagEvent.Captured => ours ? "Your team brought the crate home" : "The enemy brought the crate home", _ => "A crate has been found" }; Say(L.T(s), 2.8f);
+        }
+        static string KindName(Crust k) => L.T(k switch { Crust.Brute => "Brute", Crust.Spitter => "Spitter", Crust.Burster => "Burster", Crust.Howler => "Howler", _ => "Runner" });
+        static string KindTip(Crust k) => L.T(k switch { Crust.Brute => "Slow and hard to kill. Your fists throw people back.", Crust.Spitter => "You spit salt from afar.", Crust.Burster => "Get close and burst.", Crust.Howler => "Your howl shows the others where people hide.", _ => "Fast. Tear them down with your claws." });
+        void Turned(int who) { var f = Match.All[who]; if (f == Match.Me) Say(L.T("You have turned") + ".  " + KindName(Match.Rules.Cards[who].Crust), 3.5f); else Say(f.DisplayName + "  " + L.T("has turned"), 2.2f); }
+
+        static string Seconds(float t) => t.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " s";
+        void ShowDrill(Drill d, Fighter shown)
+        {
+            if (d.Next is { } at) Mark(0, at + Vector3.up * 2f, "", Kit.Brass, shown, 1.5f); else Unmark(0); clock.color = Kit.Paper; clock.text = Seconds(d.Going ? d.Time : d.Last); shownClock = -1; phase.text = d.Best > 0f ? L.T("BEST") + " " + Seconds(d.Best) : ""; west.text = d.Down.ToString(); east.text = d.Count.ToString(); alive.text = "";
+        }
+        static string LessonText(Drill d)
+        {
+            if (d.Going) return d.Time < 4f ? L.T("Knock down every plate as fast as you can") : ""; string K(Act a) => KeysPage.Name(a); if (d.Now == Drill.Lesson.Done) return (d.Last > 0f ? L.T(d.Record ? "New best time" : "Finished") + "   " + Seconds(d.Last) + "      " : "") + string.Format(L.T("Press {0} to start the course"), K(Act.Use));
+            return d.Now switch { Drill.Lesson.Walk => string.Format(L.T("Walk with {0}"), K(Act.Forward) + " " + K(Act.Left) + " " + K(Act.Backward) + " " + K(Act.Right)), Drill.Lesson.Sprint => string.Format(L.T("Hold {0} to sprint"), K(Act.Sprint)), Drill.Lesson.Jump => string.Format(L.T("Jump with {0}"), K(Act.Jump)), Drill.Lesson.Crouch => string.Format(L.T("Crouch with {0}"), K(Act.Crouch)), Drill.Lesson.Shoot => string.Format(L.T("Shoot the plate with {0}"), K(Act.Fire)), Drill.Lesson.Aim => string.Format(L.T("Hold {0} to aim and hit it again"), K(Act.Aim)), Drill.Lesson.Reload => string.Format(L.T("Reload with {0}"), K(Act.Reload)), _ => string.Format(L.T("Throw a grenade with {0}"), K(Act.Frag)) };
+        }
+
         static void Shade(TextMeshProUGUI t) { var m = t.fontMaterial; m.EnableKeyword("UNDERLAY_ON"); m.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.75f)); m.SetFloat("_UnderlayOffsetX", 0.4f); m.SetFloat("_UnderlayOffsetY", -0.4f); m.SetFloat("_UnderlaySoftness", 0.25f); }
         static Image Meter(Transform parent, string name, Vector2 at, Vector2 size, Color c) { var back = Kit.Box(parent, name, Vector2.zero, at, size); Kit.Paint(back, new Color(1f, 1f, 1f, 0.14f)); var f = Kit.Box(back, "Fill", Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero); return Kit.Paint(f, c); }
         static void Level(Image i, float k) => i.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(k), 1f);
 
         public void Hook()
         {
-            Kit.Solo = Match.Config.Solo ? Match.Me != null ? Match.Me.Team : 0 : -1; Match.Rules.FlagMoved += FlagNews;
+            Kit.Solo = Match.Config.Solo ? Match.Me != null ? Match.Me.Team : 0 : -1; Match.Rules.FlagMoved += FlagNews; Match.Rules.CrateChanged += CrateNews; Match.Rules.Infected += Turned; if (Match.Config.Mode != GameMode.Convoy) haul.gameObject.SetActive(false); if (Match.Config.Mode is not (GameMode.Convoy or GameMode.Recovery or GameMode.Colours or GameMode.Holdpoints)) for (int i = 0; i < 3; i++) Unmark(i);
             Match.Hurt += (f, h, d) =>
             {
                 var me = Match.Me; if (me == null) return; if (h.Attacker == me.Id && f != me) { hitAge = 0f; killHit = f.Health <= 0.01f; }
                 if (f != me) return; hurt = Mathf.Min(1f, hurt + d / 55f); if (h.Attacker < 0 || h.Attacker == me.Id) return; arrowFrom[nextArrow] = Match.All[h.Attacker].State.Position; arrowAge[nextArrow] = 0f; nextArrow = (nextArrow + 1) % 4;
             };
-            Match.Killed += (k, v, w, head) => Feed(k, v, w, head); Match.Rules.RoundBegan += Began; Match.Rules.RoundLive += () => Say(Match.Config.Mode == GameMode.BreachCharge && Match.Me != null ? L.T(Match.Me.Team == Match.Rules.Attackers ? "Plant the charge at a marked site" : "Stop them from planting the charge") : L.T(Match.Config.Waves ? "They are coming" : Match.Config.Mode == GameMode.Colours ? "Take their flag and bring it to yours" : "Go!"), 2.6f);
+            Match.Killed += (k, v, w, head) => Feed(k, v, w, head); Match.Rules.RoundBegan += Began; Match.Rules.RoundLive += () => Say(Match.Config.Mode == GameMode.BreachCharge && Match.Me != null ? L.T(Match.Me.Team == Match.Rules.Attackers ? "Plant the charge at a marked site" : "Stop them from planting the charge") : L.T(Match.Config.Waves ? "They are coming" : Match.Config.Infects ? "Somebody is turning. Stay together." : Match.Config.Mode == GameMode.Convoy ? Match.Me != null && Match.Me.Team == Match.Rules.Attackers ? "Stay at the hauler to push it" : "Stop the hauler" : Match.Config.Mode == GameMode.Recovery ? "Find the crate" : Match.Config.Mode == GameMode.Colours ? "Take their flag and bring it to yours" : "Go!"), 2.6f);
             Match.Rules.Climbed += id => { if (Match.Me != null && id == Match.Me.Id) Say(L.T("Next gun") + "   " + WeaponCatalog.Get(MatchRules.Ladder[MatchRules.Rung(Match.Rules.Cards[id])]).Name, 1.8f); };
             Match.Rules.AreaTaken += (z, team) => { if (team >= 0) Say((char)('A' + z) + "   " + L.T(team == 0 ? "Stillwater hold the area" : "Ferrymen hold the area"), 2.2f); };
-            Match.Rules.ChargePlanted += () => Say(L.T("The charge is planted") + "  " + Match.Rules.Site, 3f); Match.Rules.RoundEnded += (w, how) => Say(w < 0 ? L.T("Round drawn") : L.T(w == 0 ? "Stillwater win the round" : "Ferrymen win the round"), 4.5f);
+            Match.Rules.ChargePlanted += () => Say(L.T("The charge is planted") + "  " + Match.Rules.Site, 3f); Match.Rules.RoundEnded += (w, how) => Say(w < 0 ? L.T("Round drawn") : Match.Config.Infects ? L.T(w == 0 ? "The survivors made it" : "Nobody is left") : how == RoundEnd.Delivered ? L.T("The hauler has arrived") : Match.Config.Mode == GameMode.Convoy ? L.T("The hauler was stopped") : L.T(w == 0 ? "Stillwater win the round" : "Ferrymen win the round"), 4.5f);
         }
         void Began()
         {
-            hurt = 0f; var r = Match.Rules; if (!Match.Config.Rounds) return; bool half = r.Swapped && r.Round == Match.Config.SwapAfter + 1;
+            hurt = 0f; var r = Match.Rules; if (Match.Config.Mode == GameMode.Convoy && r.Swapped) { Say(L.T("Half-time. The teams trade ends."), 4f); return; } if (!Match.Config.Rounds && !Match.Config.Infects) return; bool half = !Match.Config.Infects && r.Swapped && r.Round == Match.Config.SwapAfter + 1;
             Say(half ? L.T("Half-time. The teams trade ends.") : L.T("Round") + " " + r.Round, half ? 5f : 2.5f);
         }
         /// <summary>Lays a text out once while loading, so that its first real use in a fight costs nothing.</summary>
@@ -112,8 +156,8 @@ namespace Brassfall.UI
         void Update()
         {
             float dt = Time.unscaledDeltaTime; Fighter me = Match != null && Match.Running ? Match.Me : null, shown = me != null && me.Alive ? me : View != null ? View.Watching : null; var s = shown != null ? shown.Shooter : Match == null ? Range : null; bool own = shown != null || Match == null; if (View != null) dark.color = new Color(0.004f, 0.004f, 0.006f, Match != null && Match.Running && (me == null || !me.Alive) ? View.Dark : 0f);
-            lowLeft.gameObject.SetActive(shown != null); if (shown != null) { Number(health, ref shownHealth, Mathf.CeilToInt(shown.Health)); Level(bar, shown.Health / 100f); bar.color = shown.Health < 30f ? Kit.Warn : Kit.Paper; int a = Mathf.CeilToInt(shown.Armor); if (a != shownArmor) { shownArmor = a; armor.text = a > 0 ? L.T("ARMOR") + " " + a + (shown.Helmet ? " +" : "") : L.T("NO ARMOR"); } Level(armorBar, shown.Armor / 100f); }
-            ammo.transform.parent.parent.gameObject.SetActive(s != null); if (s != null) { Number(ammo, ref shownAmmo, s.State.Ammo); Number(reserve, ref shownReserve, s.State.Reserve); ammo.color = s.State.Ammo <= s.Weapon.Magazine / 5 ? Kit.Warn : Kit.Paper; if (gun.text != s.Info.Name) gun.text = s.Info.Name; }
+            lowLeft.gameObject.SetActive(shown != null); if (shown != null) { Number(health, ref shownHealth, Mathf.CeilToInt(shown.Health)); var turned = Match.Rules.Cards[shown.Id].Crust; if (turned == Crust.None) toughest = 100f; else if (shown.Health > toughest || turned != tough || !shown.Alive) { toughest = Mathf.Max(1f, shown.Health); } tough = turned; Level(bar, shown.Health / toughest); bar.color = shown.Health < 30f ? Kit.Warn : Kit.Paper; int a = turned != Crust.None ? -10 - (int)turned : Mathf.CeilToInt(shown.Armor); if (a != shownArmor) { shownArmor = a; armor.text = turned != Crust.None ? KindName(turned) : a > 0 ? L.T("ARMOR") + " " + a + (shown.Helmet ? " +" : "") : L.T("NO ARMOR"); } Level(armorBar, shown.Armor / 100f); }
+            ammo.transform.parent.parent.gameObject.SetActive(s != null); if (s != null) { if (s.Info.Melee) { if (shownAmmo != -9) { shownAmmo = shownReserve = -9; ammo.text = reserve.text = ""; } } else { Number(ammo, ref shownAmmo, s.State.Ammo); Number(reserve, ref shownReserve, s.State.Reserve); } ammo.color = s.State.Ammo <= s.Weapon.Magazine / 5 ? Kit.Warn : Kit.Paper; if (gun.text != s.Info.Name) gun.text = s.Info.Name; }
 
             bool scoped = own && First != null && First.Scoped; if (scope.gameObject.activeSelf != scoped) scope.gameObject.SetActive(scoped);
             bool aim = s != null && own && !scoped && s.Aim01 < 0.85f && s.Swap01 < 0.3f; if (cross.gameObject.activeSelf != aim) cross.gameObject.SetActive(aim); if (aim) { float spread = WeaponSim.Spread(s.State, s.Weapon, s.Aim01), gap = 5f + Mathf.Tan(spread * Mathf.Deg2Rad) / Mathf.Tan(First.Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 540f; for (int i = 0; i < 4; i++) lines[i].rectTransform.anchoredPosition = i switch { 0 => new Vector2(-gap - 5f, 0f), 1 => new Vector2(gap + 5f, 0f), 2 => new Vector2(0f, gap + 5f), _ => new Vector2(0f, -gap - 5f) }; }
@@ -126,17 +170,18 @@ namespace Brassfall.UI
             if (Match == null || !Match.Running) { white.color = Color.clear; return; }
 
             var r = Match.Rules; bool solo = Match.Config.Solo; int left = !solo ? 0 : me != null ? me.Team : r.Leader(), other = solo ? r.Leader(left) : 1; west.text = r.Score[left].ToString(); east.text = r.Score[other].ToString(); float time = r.Planted ? r.ChargeLeft : r.Clock; int whole = Mathf.Max(0, Mathf.CeilToInt(time)); if (whole != shownClock) { shownClock = whole; clock.text = $"{whole / 60}:{whole % 60:00}"; } clock.color = r.Planted || (r.Phase == MatchPhase.Live && whole <= 10) ? Kit.Warn : Kit.Paper;
-            phase.text = Match.Config.Waves ? (r.Phase == MatchPhase.Buying ? L.T("BUY TIME") + "   " : "") + L.T("WAVE") + " " + r.Round + " / " + Match.Config.KillsToWin : r.Phase == MatchPhase.Buying ? (Match.Config.FixedGuns ? L.T("GET READY") : L.T("BUY TIME")) : r.Planted ? L.T("CHARGE") + " " + r.Site : r.Phase == MatchPhase.RoundOver ? L.T("ROUND OVER") : Match.Config.Rounds ? L.T("Round") + " " + r.Round : L.T("FIRST TO") + " " + Match.Config.KillsToWin; alive.text = Match.Config.Waves ? $"{r.Living(0)} {L.T("ALIVE")}     {r.Score[1]} {L.T("ENEMIES LEFT")}" : Match.Config.Rounds ? $"<color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(0))}>{r.Living(0)}</color>  {L.T("ALIVE")}  <color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(1))}>{r.Living(1)}</color>" : "";
+            phase.text = Match.Config.Waves ? (r.Phase == MatchPhase.Buying ? L.T("BUY TIME") + "   " : "") + L.T("WAVE") + " " + r.Round + " / " + Match.Config.KillsToWin : r.Phase == MatchPhase.Buying ? (Match.Config.FixedGuns ? L.T("GET READY") : L.T("BUY TIME")) : r.Planted ? L.T("CHARGE") + " " + r.Site : r.Phase == MatchPhase.RoundOver ? L.T("ROUND OVER") : Match.Config.Rounds || Match.Config.Infects ? L.T("Round") + " " + r.Round : Match.Config.Mode == GameMode.Convoy ? L.T(r.Swapped ? "SECOND HALF" : "FIRST HALF") : Match.Config.Practice ? "" : L.T("FIRST TO") + " " + Match.Config.KillsToWin; alive.text = Match.Config.Waves ? $"{r.Living(0)} {L.T("ALIVE")}     {r.Score[1]} {L.T("ENEMIES LEFT")}" : Match.Config.Infects ? $"{People(r)} {L.T("HUMAN")}     {r.Cards.Length - People(r)} {L.T("CRUSTED")}" : Match.Config.Rounds ? $"<color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(0))}>{r.Living(0)}</color>  {L.T("ALIVE")}  <color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(1))}>{r.Living(1)}</color>" : "";
             if (me != null) { var c = r.Cards[me.Id]; Number(money, ref shownMoney, c.Money); if (Match.Config.Money) { if (!money.text.StartsWith("$")) money.text = "$" + c.Money; } else money.text = ""; extras.text = $"{Have(c, 0, KeysPage.Name(Act.Frag), "Frag")}{Have(c, 1, KeysPage.Name(Act.Flash), "Flash")}{Have(c, 2, KeysPage.Name(Act.Smoke), "Smoke")}{(r.Carrier == me.Id ? "   <color=#E3A84A>" + L.T("CHARGE") + "</color>" : c.Kit ? "   " + L.T("KIT") : "")}"; } else { money.text = extras.text = ""; }
-            ShowAreas(r, shown); if (Match.Config.Mode == GameMode.Colours) ShowFlags(r, me, shown);
+            ShowAreas(r, shown); if (Match.Config.Mode == GameMode.Colours) ShowFlags(r, me, shown); else if (Match.Config.Mode == GameMode.Convoy) ShowHaul(r, shown); else if (Match.Config.Mode == GameMode.Recovery) ShowCrate(r, me, shown); else if (Match.Drill != null) ShowDrill(Match.Drill, shown);
             float blind = shown != null ? Mathf.Clamp01((shown.BlindUntil - Match.Now) / Mathf.Max(0.3f, shown.BlindFull * 0.6f)) : 0f; white.color = GameOptions.ReducedFlash ? new Color(0.08f, 0.08f, 0.09f, blind) : new Color(1f, 1f, 0.98f, blind);
             watching.text = me != null && !me.Alive ? (View.Watching != null ? L.T("Watching") + " " + View.Watching.DisplayName : "") + (Match.Config.Rounds || Match.Config.Waves ? "" : "   " + Mathf.CeilToInt(Mathf.Max(0f, r.Cards[me.Id].RespawnIn))) : "";
             bool working = r.Worker >= 0 && shown != null && r.Worker == shown.Id; if (progressBox.gameObject.activeSelf != working) progressBox.gameObject.SetActive(working); if (working) Level(progress, r.WorkDone / r.WorkNeeded); hint.text = BuyMenu.Showing ? "" : Hint(me, r, working);
         }
 
+        static int People(MatchRules r) { int n = 0; foreach (var c in r.Cards) if (c.Crust == Crust.None) n++; return n; }
         string Hint(Fighter me, MatchRules r, bool working)
         {
-            if (me == null || !me.Alive) return ""; if (working) return L.T(r.Planted ? "Defusing" : "Planting"); if (Match.Config.Mode == GameMode.Colours && r.FlagBy[1 - me.Team] == me.Id && !r.FlagHome[me.Team]) return L.T("Your own flag must be home first"); if (r.CanBuy(me.Id) && r.Phase == MatchPhase.Buying) return "Esc   " + L.T("Buy weapons"); if (Match.Config.Mode != GameMode.BreachCharge || r.Phase != MatchPhase.Live) return "";
+            if (me == null || !me.Alive) return ""; var kind = r.Cards[me.Id].Crust; if (kind != Crust.None) return r.Cards[me.Id].Fresh < 6f ? KindTip(kind) : ""; if (Match.Drill != null) return LessonText(Match.Drill); if (working) return L.T(r.Planted ? "Defusing" : "Planting"); if (Match.Config.Mode == GameMode.Colours && r.FlagBy[1 - me.Team] == me.Id && !r.FlagHome[me.Team]) return L.T("Your own flag must be home first"); if (r.CanBuy(me.Id) && r.Phase == MatchPhase.Buying) return "Esc   " + L.T("Buy weapons"); if (Match.Config.Mode != GameMode.BreachCharge || r.Phase != MatchPhase.Live) return "";
             if (r.Planted) return me.Team != r.Attackers && (me.State.Position - Match.Charge).sqrMagnitude < 3f ? string.Format(L.T("Hold {0} to defuse"), KeysPage.Name(Act.Use)) : ""; if (r.Carrier != me.Id) return ""; foreach (var z in Match.Sites) if (z.Contains(me.State.Position)) return string.Format(L.T("Hold {0} to plant the charge"), KeysPage.Name(Act.Use)); return "";
         }
         static string Have(PlayerCard c, int i, string key, string name) => c.Throwables[i] > 0 ? $"   <size=80%><color=#E3A84A>{key}</color></size> {L.T(name)}{(c.Throwables[i] > 1 ? " x" + c.Throwables[i] : "")}" : "";

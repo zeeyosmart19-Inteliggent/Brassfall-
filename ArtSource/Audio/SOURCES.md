@@ -14,3 +14,9 @@ Unpack them into raw/FreeFirearmLibrary, raw/Snake1, raw/Snake2 and raw/Shotgun,
 | Corvane AR1 | AR-15, 5.56 mm. Magazine and charging handle: AR |
 | Ostrand Horizon | Tikka T3, .30-06. Bolt and magazine: .308 bolt-action rifle |
 | Varrow Anvil | AK-47, 7.62 mm, tuned 10% deeper. Magazine and bolt: AK. No belt-fed gun was in any free library |
+
+# Blades and the Crusted
+Both CC0, no credit needed. Run melee.py after unpacking them.
+- Swishes Sound Pack, https://opengameart.org/content/swishes-sound-pack, into raw/Swishes
+- Zombies Sound Pack, https://opengameart.org/content/zombies-sound-pack, into raw/Zombies
+The crackling of the salt is made in melee.py. The knife on flesh and on metal uses the game's own hit sounds.

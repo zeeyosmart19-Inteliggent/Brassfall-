@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Brassfall.Core
 {
     /// <summary>Every kind of sound that can be switched off by itself.</summary>
-    public enum SoundGroup { Music, Gunfire, Explosions, Footsteps, Handling, Hits, Surroundings, Signals, Menu }
+    public enum SoundGroup { Music, Gunfire, Explosions, Footsteps, Handling, Hits, Surroundings, Signals, Menu, Voices }
 
     /// <summary>Which sounds the player wants to hear. Volumes are kept while something is off, so switching it back on sounds as before.</summary>
     public static class SoundGroups
@@ -28,9 +28,9 @@ namespace Brassfall.Core
         public static SoundGroup? Of(string clip)
         {
             bool Is(params string[] names) { foreach (var n in names) if (clip == n || n[^1] == '_' && clip.StartsWith(n, StringComparison.Ordinal)) return true; return false; }
-            if (Is("music_", "sting_")) return SoundGroup.Music; if (Is("shot_", "own_", "far_", "whizz")) return SoundGroup.Gunfire; if (Is("explosion", "explosion_far", "flash_pop", "smoke_hiss", "tinnitus")) return SoundGroup.Explosions;
-            if (Is("step_", "land")) return SoundGroup.Footsteps; if (Is("swap", "swap_", "pump", "pump_", "bolt", "bolt_", "mag_", "rack", "rack_", "shell_in", "shell_in_", "dry", "dry_", "throw", "bounce", "brass")) return SoundGroup.Handling; if (Is("impact_", "hit", "kill", "body_fall")) return SoundGroup.Hits;
-            if (Is("ambience")) return SoundGroup.Surroundings; if (Is("beep", "planted", "defused", "radio")) return SoundGroup.Signals; if (Is("click")) return SoundGroup.Menu; return null;
+            if (Is("music_", "sting_")) return SoundGroup.Music; if (Is("shot_", "own_", "far_", "whizz")) return SoundGroup.Gunfire; if (Is("explosion", "explosion_far", "flash_pop", "smoke_hiss", "tinnitus", "burst")) return SoundGroup.Explosions;
+            if (Is("step_", "land")) return SoundGroup.Footsteps; if (Is("swap", "swap_", "pump", "pump_", "bolt", "bolt_", "mag_", "rack", "rack_", "shell_in", "shell_in_", "dry", "dry_", "throw", "bounce", "brass", "swing")) return SoundGroup.Handling; if (Is("impact_", "hit", "kill", "body_fall", "stab", "clang")) return SoundGroup.Hits;
+            if (Is("ambience")) return SoundGroup.Surroundings; if (Is("beep", "planted", "defused", "radio")) return SoundGroup.Signals; if (Is("crust", "growl", "howl", "spit")) return SoundGroup.Voices; if (Is("click")) return SoundGroup.Menu; return null;
         }
     }
 }

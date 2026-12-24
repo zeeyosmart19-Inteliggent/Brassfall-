@@ -80,9 +80,21 @@ namespace Brassfall.Audio
                 case "step": string ground = "concrete"; if (Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, out var h, 0.8f, 1, QueryTriggerInteraction.Ignore)) ground = Surface.Of(h.collider) switch { SurfaceKind.Metal => "metal", SurfaceKind.Wood => "wood", SurfaceKind.Dirt or SurfaceKind.Sand or SurfaceKind.Snow => "dirt", _ => "concrete" }; bool foe = f != null && Match.Me != null && f.Team != Match.Me.Team; float loud = Mathf.InverseLerp(0f, 22f, radius); Play("step_" + ground, at, (mine ? 0.24f : foe ? 0.95f : 0.45f) * Mathf.Lerp(0.35f, 1f, loud), foe ? 6 : 2, radius * 1.9f, mine); break;
                 case "land": Play("land", at, 0.6f, 4, 40f, mine); break;
                 case "throw": Play("throw", at, 0.5f, 4, 25f, mine); break;
+                case "swing": Play("swing", at, 0.55f, 5, 22f, mine); break;
+                case "stab": Play("stab", at, 0.8f, 6, 30f, mine); break;
+                case "clang": Play("clang", at, 0.7f, 5, 45f); break;
+                case "crust": if (f != null && f.Shooter.Info.Id is "crust_howl" or "crust_burst") break; Play(f != null && f.Shooter.Info.Id == "crust_spit" ? "spit" : "crust", at, mine ? 0.5f : 0.9f, 6, 45f, mine, Throat(f)); break;
+                case "howl": Play("howl", at, mine ? 0.7f : 1f, 9, 160f, mine); break;
+                case "burst": Play("burst", at, 1f, 9, 170f); break;
                 case "bounce": Play("bounce", at, 0.8f, 5, 35f); break;
                 case "reload": if (f.Shooter.Weapon.ShellByShell) { Play(Own("shell_in", f), at, 0.5f, 4, 28f, mine); if (mine) StartCoroutine(Shells(f)); } else StartCoroutine(Reload(f, mine)); break;
             }
+        }
+        /// <summary>Everybody who turned has a voice of their own, and a brute's is deeper.</summary>
+        float Throat(Fighter f) => f == null ? 1f : (0.9f + (f.Id * 7 % 5) * 0.05f) * (Match.Rules.Cards[f.Id].Crust == Crust.Brute ? 0.78f : 1f); float growl;
+        void Growl(float dt)
+        {
+            if ((growl -= dt) > 0f) return; growl = Random.Range(0.5f, 1.3f); Fighter one = null; int n = 0; foreach (var f in Match.All) if (f.Alive && f != Match.Eyes && Match.Rules.Cards[f.Id].Crust != Crust.None && (f.State.Position - Ear.position).sqrMagnitude < 900f && Random.Range(0, ++n) == 0) one = f; if (one != null) Play("growl", one.Eye, 0.75f, 4, 38f, false, Throat(one));
         }
         System.Collections.IEnumerator Reload(Fighter f, bool mine)
         {
@@ -98,7 +110,7 @@ namespace Brassfall.Audio
         void Update()
         {
             AudioListener.volume = SoundGroups.Sound ? GameOptions.Volume : 0f; foreach (var v in voices) v.Source.mute = !SoundGroups.On(v.Group); calm.mute = tense.mute = !SoundGroups.On(SoundGroup.Music); ambience.mute = !SoundGroups.On(SoundGroup.Surroundings);
-            if (Match == null) return; if (!hooked && Match.Running) Hook(); impactBudget = Mathf.Max(0f, impactBudget - Time.deltaTime * 60f); float dt = Time.unscaledDeltaTime; ambience.volume = Mathf.MoveTowards(ambience.volume, 0.30f, dt * 0.2f); var r = Match.Running ? Match.Rules : null;
+            if (Match == null) return; if (!hooked && Match.Running) Hook(); impactBudget = Mathf.Max(0f, impactBudget - Time.deltaTime * 60f); float dt = Time.unscaledDeltaTime; ambience.volume = Mathf.MoveTowards(ambience.volume, 0.30f, dt * 0.2f); var r = Match.Running ? Match.Rules : null; if (r != null && Match.Config.Infects) Growl(Time.deltaTime);
             bool menu = r == null || r.Phase == MatchPhase.Finished, hot = r != null && r.Phase == MatchPhase.Live && (r.Planted || Match.Config.Rounds && (r.Living(0) <= 1 || r.Living(1) <= 1) || !Match.Config.Rounds && r.Clock < 45f); tension = Mathf.MoveTowards(tension, hot ? 1f : 0f, dt * 0.4f);
             calm.volume = Mathf.MoveTowards(calm.volume, menu ? 0.75f * GameOptions.Music : 0f, dt * 0.35f); tense.volume = tension * 0.45f * GameOptions.Music;
             // The empty click of the player's own gun.

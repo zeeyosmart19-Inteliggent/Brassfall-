@@ -57,16 +57,26 @@ namespace Brassfall.Editor
             var flash = new GameObject("MuzzleFlash").AddComponent<Light>(); flash.transform.SetParent(gun.transform, false); flash.transform.localPosition = rig.Muzzle; flash.type = LightType.Point; flash.gameObject.AddComponent<HDAdditionalLightData>(); flash.lightUnit = LightUnit.Lumen; flash.intensity = 60000f; flash.range = 12f; flash.color = new Color(1f, 0.72f, 0.4f); flash.enabled = false; vm.Flash = flash; vm.Muzzle = flash.transform; gun.SetActive(false); return vm;
         }
 
+        static GameObject[] WorldGuns() => GunRig.All.Select(r => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{r.Model}/{r.Model}_World.prefab")).ToArray();
         internal static AudioClip[] AllSounds() => AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Brassfall/Audio" }).Select(x => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(x))).ToArray();
 
-        /// <summary>Every map keeps a list of the sounds. This brings the lists up to date and leaves the rest of the map, with its baked light, as it is.</summary>
+        /// <summary>Joins the recordings of docs/trace.sh into the list of graphics programs the game prepares while a map loads.</summary>
+        public static void Pipelines()
+        {
+            string dir = "Assets/Brassfall/Resources/Pipelines", from = System.IO.Path.GetFullPath("../captures/pipelines"); System.IO.Directory.CreateDirectory(dir); var all = new UnityEngine.Rendering.GraphicsStateCollection(); int files = 0;
+            foreach (var f in System.IO.Directory.GetFiles(from, "*.graphicsstate")) { var one = new UnityEngine.Rendering.GraphicsStateCollection(f); if (files == 0) { all.runtimePlatform = one.runtimePlatform; all.graphicsDeviceType = one.graphicsDeviceType; all.qualityLevelName = one.qualityLevelName; } if (!all.Append(one)) throw new System.InvalidOperationException("cannot join " + f); files++; }
+            if (files == 0) throw new System.IO.FileNotFoundException(from); if (!all.SaveToFile(dir + "/Metal.graphicsstate")) throw new System.IO.IOException(dir); AssetDatabase.Refresh(); var back = Resources.Load<UnityEngine.Rendering.GraphicsStateCollection>("Pipelines/Metal"); if (back == null || back.totalGraphicsStateCount == 0) throw new System.InvalidOperationException("the list is empty"); Debug.Log($"PIPELINES_OK {files} recordings, {back.variantCount} shaders, {back.totalGraphicsStateCount} states, {back.graphicsDeviceType} {back.qualityLevelName}");
+        }
+
+        /// <summary>Every map keeps lists of the sounds, of the guns in your hands and of the guns of the others. This brings the lists up to date and leaves the rest of the map, with its baked light, as it is.</summary>
         public static void Sounds()
         {
             var clips = AllSounds(); int changed = 0;
             foreach (var guid in AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Brassfall/Maps" }))
             {
-                string path = AssetDatabase.GUIDToAssetPath(guid); var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single); var sound = UnityEngine.Object.FindAnyObjectByType<Brassfall.Audio.GameAudio>(); if (sound == null || sound.Clips.SequenceEqual(clips)) continue;
-                sound.Clips = clips; EditorUtility.SetDirty(sound); EditorSceneManager.MarkSceneDirty(scene); if (!EditorSceneManager.SaveScene(scene)) throw new System.Exception("Not saved: " + path); changed++;
+                string path = AssetDatabase.GUIDToAssetPath(guid); var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single); var sound = UnityEngine.Object.FindAnyObjectByType<Brassfall.Audio.GameAudio>(); var first = UnityEngine.Object.FindAnyObjectByType<FirstPerson>(); var view = UnityEngine.Object.FindAnyObjectByType<Brassfall.Modes.MatchView>(); if (sound == null || first == null || view == null) continue; var held = WorldGuns();
+                if (sound.Clips.SequenceEqual(clips) && view.Guns.SequenceEqual(held) && first.Guns.Length == GunRig.All.Length) continue; sound.Clips = clips; EditorUtility.SetDirty(sound); view.Guns = held; EditorUtility.SetDirty(view);
+                var player = UnityEngine.Object.FindAnyObjectByType<LocalPlayer>(); var shooter = player.GetComponent<Shooter>(); var old = first.Guns; first.Guns = GunRig.All.Select(r => old.FirstOrDefault(v => v != null && v.WeaponId == r.Id) ?? AddGun(r, first.transform, shooter, player, shooter.Effects)).Where(v => v != null).ToArray(); EditorUtility.SetDirty(first); EditorSceneManager.MarkSceneDirty(scene); if (!EditorSceneManager.SaveScene(scene)) throw new System.Exception("Not saved: " + path); changed++;
             }
             Debug.Log($"SOUNDS_OK {clips.Length} sounds, {changed} maps changed");
         }
@@ -75,7 +85,7 @@ namespace Brassfall.Editor
         public static void AddMatch()
         {
             var g = new GameObject("Match"); var match = g.AddComponent<Brassfall.Modes.Match>(); var player = UnityEngine.Object.FindAnyObjectByType<LocalPlayer>(); match.Player = player; match.Effects = UnityEngine.Object.FindAnyObjectByType<CombatEffects>(); var view = g.AddComponent<Brassfall.Modes.MatchView>(); view.Match = match; view.First = UnityEngine.Object.FindAnyObjectByType<FirstPerson>();
-            view.Soldiers = SoldierImport.Teams.Select(t => AssetDatabase.LoadAssetAtPath<GameObject>(SoldierImport.Dir + t + ".prefab")).ToArray(); view.Guns = GunRig.All.Select(r => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{r.Model}/{r.Model}_World.prefab")).ToArray();
+            view.Soldiers = SoldierImport.Teams.Select(t => AssetDatabase.LoadAssetAtPath<GameObject>(SoldierImport.Dir + t + ".prefab")).ToArray(); view.Guns = WorldGuns();
             view.Throwables = new[] { "Frag", "Flash", "Smoke" }.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/Throwables/{n}.prefab")).ToArray(); UnityEngine.Object.FindAnyObjectByType<GameUi>().Match = match; UnityEngine.Object.FindAnyObjectByType<GameUi>().View = view; var sound = g.AddComponent<Brassfall.Audio.GameAudio>(); sound.Match = match; sound.Effects = match.Effects; sound.Clips = AllSounds(); player.View.gameObject.AddComponent<Brassfall.Audio.MasterLimiter>();
             view.Charge = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Brassfall/Art/Weapons/Throwables/Charge.prefab");
         }

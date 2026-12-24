@@ -10,6 +10,7 @@ namespace Brassfall.World
         public int Knockdowns { get; private set; }
         float taken, downFor = -1f, angle;
         public bool Down => downFor >= 0f;
+        public void Stand() { downFor = -1f; taken = 0f; angle = 0f; transform.localRotation = Quaternion.identity; }
         public void TakeHit(in HitInfo hit)
         {
             if (Down) return;

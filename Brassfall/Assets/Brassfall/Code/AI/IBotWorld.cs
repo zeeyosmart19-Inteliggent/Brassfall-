@@ -21,6 +21,8 @@ namespace Brassfall.AI
         bool ChargeLoose { get; }
         /// <summary>Where a team's flag belongs, and where a flag lies that nobody carries.</summary>
         Vector3 FlagPost(int team); Vector3 FlagAt(int team);
+        /// <summary>The crate, the hauler now, and the hauler this many metres further on.</summary>
+        Vector3 CrateAt { get; } Vector3 HaulNow { get; } Vector3 HaulAhead(float metres);
         void Say(int speaker, int enemy, Vector3 at);
     }
 }

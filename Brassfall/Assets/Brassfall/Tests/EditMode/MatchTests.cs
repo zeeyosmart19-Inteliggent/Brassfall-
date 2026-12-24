@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Brassfall.AI;
@@ -6,6 +7,7 @@ using Brassfall.Sim;
 using Brassfall.World;
 using NUnit.Framework;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Brassfall.Tests.EditMode
 {
@@ -19,6 +21,67 @@ namespace Brassfall.Tests.EditMode
         static MatchRules Holdout(int defenders, int waves)
         {
             var teams = new int[16]; for (int i = defenders; i < 16; i++) teams[i] = 1; var r = new MatchRules(new MatchConfig { Mode = GameMode.Holdout, Defenders = defenders, KillsToWin = waves }, teams); r.Begin(); return r;
+        }
+
+        static MatchRules New(GameMode mode, int perTeam, Action<MatchConfig> set = null) { var c = new MatchConfig { Mode = mode, KillsToWin = MatchConfig.Target(mode, perTeam), RoundsToWin = 3, RoundTime = 60f }; set?.Invoke(c); var t = new int[perTeam * 2]; if (mode != GameMode.Outbreak) for (int i = perTeam; i < t.Length; i++) t[i] = 1; var r = new MatchRules(c, t); r.Begin(); return r; }
+        static void Run(MatchRules r, float s) { for (int i = 0; i < s * 60f; i++) r.Step(1f / 60f); }
+
+        [Test]
+        public void BladesGivesOnlyTheKnifeAndSellsNothing()
+        {
+            var r = New(GameMode.Blades, 4); for (int i = 0; i < 8; i++) r.Issue(i); Assert.IsNull(r.Cards[0].Primary); Assert.IsTrue(WeaponCatalog.Get(r.Cards[0].Sidearm).Melee); Run(r, 4f); Assert.IsFalse(r.Buy(0, "corvane_ar1")); Assert.IsFalse(r.CanBuyGun(0)); r.Kill(0, 5, -1, false); Assert.AreEqual(1, r.Score[0]);
+            var free = New(GameMode.Crossfire, 4); Assert.IsFalse(free.Buy(0, WeaponCatalog.Knife), "blades are not for sale"); Assert.IsFalse(free.Buy(0, "crust_fists"));
+        }
+
+        [Test]
+        public void AFewCrustedAreTougherAndBackSooner()
+        {
+            foreach (Crust k in Enum.GetValues(typeof(Crust))) { if (k == Crust.None) continue; float alone = MatchRules.CrustHealth(k, 9, 1), half = MatchRules.CrustHealth(k, 5, 5); Assert.AreEqual(MatchRules.CrustHealth(k), half); Assert.GreaterOrEqual(alone, half * 1.9f, k.ToString()); for (int n = 1; n < 16; n++) { float h = MatchRules.CrustHealth(k, 16 - n, n); Assert.LessOrEqual(h, 650f, "more than a guest can be told"); Assert.LessOrEqual(MatchRules.CrustHealth(k, 15 - n, n + 1), h + 0.01f); } }
+            Assert.AreEqual(2f, MatchRules.CrustBack(9, 1), 1e-4f); Assert.AreEqual(MatchRules.CrustDelay, MatchRules.CrustBack(5, 5), 1e-4f); Assert.AreEqual(MatchRules.CrustDelay, MatchRules.CrustBack(0, 10), 1e-4f);
+        }
+
+        [Test]
+        public void OutbreakSpreadsAndEndsBothWays()
+        {
+            var r = New(GameMode.Outbreak, 8); int turned = 0, back = 0; r.Infected += _ => turned++; r.Respawn += _ => back++; Assert.IsTrue(r.Buy(3, "corvane_ar1")); Run(r, 16f); Assert.AreEqual(MatchRules.FirstCrusted(16), turned); int first = Array.FindIndex(r.Cards, c => c.Crust != Crust.None), man = Array.FindIndex(r.Cards, c => c.Crust == Crust.None);
+            Assert.AreEqual(1, r.Cards[first].Team); Assert.IsFalse(r.CanBuy(first)); Assert.IsTrue(WeaponCatalog.Get(r.Cards[first].Sidearm).Melee);
+            r.Kill(first, man, -1, false); Assert.AreEqual(1, r.Cards[man].Team); Run(r, MatchRules.TurnDelay + 0.1f); Assert.IsTrue(r.Cards[man].Alive); Assert.AreEqual(1, back); r.Kill(-1, first, -1, false); Run(r, 1f); Assert.IsFalse(r.Cards[first].Alive); Run(r, MatchRules.CrustDelay); Assert.IsTrue(r.Cards[first].Alive);
+            foreach (var c in r.Cards) if (c.Crust == Crust.None) r.Kill(first, c.Id, -1, false); r.Step(1f / 60f); Assert.AreEqual(MatchPhase.RoundOver, r.Phase); Assert.AreEqual(1, r.LastWinner);
+            Run(r, 6f); Assert.AreEqual(MatchPhase.Buying, r.Phase); foreach (var c in r.Cards) { Assert.AreEqual(Crust.None, c.Crust); Assert.AreEqual(0, c.Team); Assert.IsTrue(c.Alive); } Run(r, 15f + 60.5f); Assert.AreEqual(0, r.LastWinner, "whoever lasts until the end wins"); Assert.AreEqual(1, r.Score[0]); Assert.AreEqual(1, r.Score[1]);
+        }
+
+        [Test]
+        public void OutbreakTakesTurnsWithWhoIsFirst()
+        {
+            var r = New(GameMode.Outbreak, 4, c => c.RoundsToWin = 6); var seen = new System.Collections.Generic.HashSet<int>(); r.Infected += id => seen.Add(id); for (int k = 0; k < 6; k++) Run(r, 15f + 60f + 5.2f); Assert.AreEqual(6, seen.Count, "nobody is first twice before everybody was");
+        }
+
+        [Test]
+        public void ConvoyMovesStopsRollsBackAndTradesSides()
+        {
+            var r = New(GameMode.Convoy, 4); Run(r, 10.1f); Assert.AreEqual(1, r.Attackers); void Push(int a, int d, float s) { for (int i = 0; i < s * 60f; i++) { r.Haul(a, d, 40f, 1f / 60f); r.Step(1f / 60f); } }
+            Push(1, 0, 10f); float went = r.Progress; Assert.AreEqual(MatchRules.HaulSpeed * 10f / 40f, went, 0.01f); Push(2, 1, 5f); Assert.IsTrue(r.Blocked); Assert.AreEqual(went, r.Progress); Push(0, 0, MatchRules.RollAfter + 5f); Assert.Less(r.Progress, went); float here = r.Progress; Push(3, 0, 1f); Assert.Greater(r.Progress - here, MatchRules.HaulSpeed / 40f * 1.5f);
+            for (int k = 0; k < 40 && r.Phase == MatchPhase.Live; k++) Push(3, 0, 1f); Assert.AreEqual(MatchPhase.RoundOver, r.Phase); Assert.AreEqual(100, r.Score[1]); Assert.AreEqual(RoundEnd.Delivered, r.LastEnd); Run(r, 5.2f); Assert.AreEqual(0, r.Attackers); Assert.AreEqual(0f, r.Progress); Run(r, 10.1f); Push(1, 0, 5f); Push(0, 1, 60f); Assert.AreEqual(MatchPhase.Finished, r.Phase); Assert.AreEqual(1, r.Winner);
+        }
+
+        [Test]
+        public void ConvoyCannotEndWhileTheHaulerIsFoughtOver()
+        {
+            var r = New(GameMode.Convoy, 4); Run(r, 10.1f); for (int i = 0; i < 65 * 60; i++) { r.Haul(1, 1, 40f, 1f / 60f); r.Step(1f / 60f); } Assert.AreEqual(MatchPhase.Live, r.Phase); for (int i = 0; i < 20 * 60; i++) { r.Haul(1, 1, 40f, 1f / 60f); r.Step(1f / 60f); } Assert.AreNotEqual(MatchPhase.Live, r.Phase, "not for ever either");
+        }
+
+        [Test]
+        public void RecoveryCrateIsFoundCarriedDroppedAndDelivered()
+        {
+            var r = New(GameMode.Recovery, 4, c => c.CratePlaces = 5); var log = new System.Collections.Generic.List<FlagEvent>(); r.CrateChanged += (w, _) => log.Add(w); Run(r, 7f); Assert.IsTrue(r.CrateOut); int spot = r.CrateSpot; r.TouchCrate(1); Assert.AreEqual(1, r.CrateBy); r.TouchCrate(5); Assert.AreEqual(1, r.CrateBy); r.DeliverCrate(5); Assert.AreEqual(0, r.Score[1]);
+            r.Kill(5, 1, -1, false); Assert.AreEqual(-1, r.CrateBy); Assert.IsTrue(r.CrateOut); r.TouchCrate(5); r.DeliverCrate(5); Assert.AreEqual(1, r.Score[1]); Assert.IsFalse(r.CrateOut); Run(r, MatchRules.CratePause + 0.1f); Assert.IsTrue(r.CrateOut); Assert.AreNotEqual(spot, r.CrateSpot);
+            r.TouchCrate(2); r.Kill(6, 2, -1, false); spot = r.CrateSpot; Run(r, MatchRules.CrateReturn + 0.1f); Assert.AreNotEqual(spot, r.CrateSpot, "a forgotten crate turns up elsewhere"); for (int k = 0; k < 2; k++) { r.TouchCrate(5); r.DeliverCrate(5); Run(r, MatchRules.CratePause + 0.1f); } Assert.AreEqual(1, r.Winner);
+        }
+
+        [Test]
+        public void PracticeNeverEndsAndEverythingIsFree()
+        {
+            var r = new MatchRules(new MatchConfig { Mode = GameMode.Range }, new[] { 0 }); r.Begin(); Run(r, 900f); Assert.AreEqual(MatchPhase.Live, r.Phase); foreach (var g in new[] { "corvane_ar1", "varrow_anvil", "ostrand_horizon" }) Assert.IsTrue(r.Buy(0, g)); Assert.IsTrue(r.Buy(0, Throwable.Frag));
         }
 
         [Test]
@@ -121,7 +184,7 @@ namespace Brassfall.Tests.EditMode
 
         // ---------------------------------------------------------------- bots
         sealed class Stage : IBotWorld
-        {
+        { public Vector3 CrateAt => default; public Vector3 HaulNow => default; public Vector3 HaulAhead(float metres) => default;
             public readonly List<Fighter> F = new(); public float T; public MatchRules R = Rules(GameMode.Crossfire);
             public IReadOnlyList<Fighter> Fighters => F; public IReadOnlyList<ObjectiveZone> Zones { get; } = new List<ObjectiveZone>(); public IReadOnlyList<ObjectiveZone> Sites => Zones; MatchRules IBotWorld.Rules => R; public float Now => T;
             public bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, 1); public Vector3 SpawnCentre(int t) => Vector3.zero; public Vector3 Charge => default; public bool ChargeLoose => false; public Vector3 FlagPost(int t) => default; public Vector3 FlagAt(int t) => default; public void Say(int s, int e, Vector3 at) { }

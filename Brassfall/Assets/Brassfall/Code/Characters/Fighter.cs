@@ -48,13 +48,15 @@ namespace Brassfall.Characters
         /// <summary>Advances a bot. The local player advances itself and is mirrored in.</summary>
         public void Step(PlayerInput input, float dt, MoveConfig c, ICollisionWorld world)
         {
-            Previous = State; input.Slow = Shooter.Info.MoveScale; Input = input;
+            Previous = State; input.Slow = Shooter.Info.MoveScale * Load; Input = input;
             State = PlayerSim.Step(State, input, dt, c, world);
             Shooter.Tick(input, State.Eye, dt); PlaceZones();
         }
 
         /// <summary>How hard somebody hits, 1 for everyone but the raiders of a wave.</summary>
         public System.Func<int, float> PowerOf;
+        /// <summary>1, or less while carrying something heavy.</summary>
+        [NonSerialized] public float Load = 1f;
         public void TakeHit(in HitInfo hit)
         {
             if (Puppet || !Alive || (hit.Attacker != Id && TeamOf(hit.Attacker) == Team)) return;

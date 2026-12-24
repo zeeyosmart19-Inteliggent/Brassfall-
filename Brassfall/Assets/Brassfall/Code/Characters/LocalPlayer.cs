@@ -49,7 +49,7 @@ namespace Brassfall.Characters
                 accumulator -= GameInfo.TickDelta;
                 previous = State;
                 input.Tick = ++tick;
-                input.Slow = guns != null ? guns.Info.MoveScale : 1f;
+                input.Slow = (guns != null ? guns.Info.MoveScale : 1f) * Load;
                 if (Locked) { input.Move = Vector2.zero; input.Buttons = 0; }
                 if (Filter != null) input = Filter(input);
                 State = PlayerSim.Step(State, input, GameInfo.TickDelta, Config, world);
@@ -66,6 +66,8 @@ namespace Brassfall.Characters
         }
 
         /// <summary>The host put me somewhere slightly different. Small steps are blended so the view never jerks.</summary>
+        /// <summary>1, or less while carrying something heavy.</summary>
+        [System.NonSerialized] public float Load = 1f;
         public void Correct(PlayerState s) { var d = State.Position - s.Position; State = s; previous.Position -= d; if (d.sqrMagnitude < 2f) slip += d; else { slip = Vector3.zero; previous = s; } }
 
         public void AddRecoil(Vector2 degrees) { yaw += degrees.x; pitch = Mathf.Clamp(pitch - degrees.y, -89f, 89f); }

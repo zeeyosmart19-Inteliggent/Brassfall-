@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Brassfall.Sim
 {
-    public enum WeaponClass : byte { Pistol, Smg, Shotgun, Rifle, Sniper, MachineGun }
+    public enum WeaponClass : byte { Pistol, Smg, Shotgun, Rifle, Sniper, MachineGun, Melee }
 
     /// <summary>One gun as the shop, the bots and the shooting code see it.</summary>
     public sealed class WeaponInfo
@@ -12,14 +12,17 @@ namespace Brassfall.Sim
         /// <summary>Distance in metres where bots like to fight, and how fast you run while holding it.</summary>
         public float IdealRange = 18f, MoveScale = 1f, SwapTime = 0.6f, AimTime = 0.22f, Zoom = 1.25f;
         public string Id => Stats.Id;
-        public bool Sidearm => Class == WeaponClass.Pistol;
+        public bool Sidearm => Class is WeaponClass.Pistol or WeaponClass.Melee;
+        /// <summary>Blades and claws. They need no ammunition and cannot be bought. Reach in metres, Strike = seconds from the key to the hit, Wide = half width of the stroke in degrees.</summary>
+        public bool Melee => Class == WeaponClass.Melee; public float Reach, Strike = 0.2f, Wide = 32f;
         /// <summary>Money for a kill. Riskier short-range guns pay more.</summary>
         public int Reward => Class switch { WeaponClass.Shotgun => 550, WeaponClass.Smg => 450, WeaponClass.Sniper => 150, WeaponClass.MachineGun => 250, _ => 300 };
     }
 
     public static class WeaponCatalog
     {
-        public const string DefaultSidearm = "tallis_t4";
+        public const string DefaultSidearm = "tallis_t4", Knife = "ostrand_fang";
+        static WeaponInfo Blade(string id, string name, float damage, float perMinute, float reach, float strike, float move, float wide = 32f, float pierce = 0.75f) => new() { Name = name, Class = WeaponClass.Melee, Reserve = 0, IdealRange = reach * 0.75f, MoveScale = move, SwapTime = 0.35f, Reach = reach, Strike = strike, Wide = wide, Zoom = 1f, Stats = new WeaponStats { Id = id, Mode = FireMode.Auto, Damage = damage, HeadMultiplier = 1.5f, LimbMultiplier = 0.8f, RoundsPerMinute = perMinute, Magazine = 1000, MuzzleVelocity = 100f, Drag = 0f, ArmorPierce = pierce, RecoilPattern = new[] { V(0f, 0f) } } };
         static Vector2 V(float x, float y) => new(x, y);
         public static readonly WeaponInfo[] All =
         {
@@ -29,6 +32,9 @@ namespace Brassfall.Sim
             new() { Name = "Corvane AR1", Class = WeaponClass.Rifle, Price = 2900, Reserve = 90, IdealRange = 22, MoveScale = 0.94f, Zoom = 1.35f, Stats = new WeaponStats { Id = "corvane_ar1", Mode = FireMode.Auto, Damage = 33, HeadMultiplier = 3.2f, RoundsPerMinute = 690, Magazine = 30, MuzzleVelocity = 860, Drag = 0.0008f, Penetration = 20, ArmorPierce = 0.72f, SpreadHip = 2.3f, SpreadAim = 0.09f, SpreadPerShot = 0.18f, SpreadMax = 2.6f, ReloadPartial = 2.1f, ReloadEmpty = 2.7f, RecoilPattern = new[] { V(0, 0.75f), V(0.03f, 0.85f), V(-0.05f, 0.95f), V(-0.12f, 0.95f), V(-0.2f, 0.8f), V(-0.1f, 0.6f), V(0.2f, 0.5f), V(0.4f, 0.4f), V(0.45f, 0.35f), V(0.3f, 0.3f), V(-0.1f, 0.3f), V(-0.45f, 0.28f), V(-0.5f, 0.25f) } } },
             new() { Name = "Ostrand Horizon", Class = WeaponClass.Sniper, Price = 4600, Reserve = 25, IdealRange = 38, MoveScale = 0.86f, SwapTime = 0.9f, AimTime = 0.34f, Zoom = 4f, Stats = new WeaponStats { Id = "ostrand_horizon", Mode = FireMode.Bolt, Damage = 112, HeadMultiplier = 2.5f, LimbMultiplier = 0.75f, RoundsPerMinute = 42, Magazine = 5, MuzzleVelocity = 920, Drag = 0.0005f, Penetration = 34, ArmorPierce = 0.95f, SpreadHip = 5.5f, SpreadAim = 0.02f, SpreadPerShot = 0.4f, ReloadPartial = 3.0f, ReloadEmpty = 3.6f, RecoilPattern = new[] { V(0.3f, 3.6f) } } },
             new() { Name = "Varrow Anvil", Class = WeaponClass.MachineGun, Price = 4900, Reserve = 200, IdealRange = 20, MoveScale = 0.82f, SwapTime = 1.1f, AimTime = 0.38f, Zoom = 1.3f, Stats = new WeaponStats { Id = "varrow_anvil", Mode = FireMode.Auto, Damage = 31, HeadMultiplier = 2.6f, RoundsPerMinute = 720, Magazine = 100, MuzzleVelocity = 830, Drag = 0.0008f, Penetration = 22, ArmorPierce = 0.74f, SpreadHip = 3.2f, SpreadAim = 0.3f, SpreadPerShot = 0.12f, SpreadMax = 2.6f, ReloadPartial = 5.2f, ReloadEmpty = 6.0f, RecoilPattern = new[] { V(0, 0.9f), V(0.1f, 0.8f), V(0.2f, 0.7f), V(-0.2f, 0.6f), V(-0.35f, 0.5f), V(0.1f, 0.45f), V(0.35f, 0.4f) } } },
+            // From here on nothing can be bought. Blades and what the Crusted attack with.
+            Blade(Knife, "Ostrand Fang", 55f, 85f, 2.0f, 0.24f, 1.04f), Blade("crust_claws", "Shard claws", 34f, 95f, 1.9f, 0.22f, 1.12f), Blade("crust_fists", "Crushing fists", 80f, 42f, 2.4f, 0.46f, 0.80f, 45f, 0.95f),
+            Blade("crust_spit", "Brine", 26f, 40f, 24f, 0.40f, 0.94f, 4f), Blade("crust_burst", "Burst", 95f, 30f, 3.8f, 0.70f, 1.06f, 180f, 0.9f), Blade("crust_howl", "Howl", 14f, 20f, 9f, 0.55f, 0.98f, 70f, 1f),
         };
         static readonly Dictionary<string, WeaponInfo> byId = Index();
         static Dictionary<string, WeaponInfo> Index() { var d = new Dictionary<string, WeaponInfo>(); foreach (var w in All) d[w.Id] = w; return d; }

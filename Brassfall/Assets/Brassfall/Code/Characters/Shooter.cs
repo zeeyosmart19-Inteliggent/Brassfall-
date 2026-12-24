@@ -41,6 +41,13 @@ namespace Brassfall.Characters
         public bool BeginThrow(Throwable kind) { if (ThrowTime >= 0f) return false; ThrowTime = 0f; ThrowKind = kind; State.Phase = WeaponPhase.Ready; State.BurstLeft = 0; return true; }
         void Swing(float dt) { ThrowDue = false; if (ThrowTime < 0f) return; float was = ThrowTime; ThrowTime += dt; ThrowDue = was < ThrowRelease && ThrowTime >= ThrowRelease; if (ThrowTime > ThrowLength) ThrowTime = -1f; }
 
+        /// <summary>Seconds since a stroke with a blade, a claw or a fist began, or below zero. StrikeDue is true in the one tick in which it lands.</summary>
+        public float StrikeTime { get; private set; } = -1f; public bool StrikeDue { get; private set; } public event Action Swung;
+        /// <summary>Which of the recorded strokes is played. Everybody sees the same one.</summary>
+        public int StrikeKind => (int)(State.Shots % 3);
+        void BeginStrike() { StrikeTime = 0f; Swung?.Invoke(); }
+        void Stroke(float dt) { StrikeDue = false; if (StrikeTime < 0f) return; float was = StrikeTime; StrikeTime += dt; StrikeDue = was < Info.Strike && StrikeTime >= Info.Strike; if (StrikeTime > Mathf.Min(Info.Strike + 0.75f, Info.Stats.Interval + 0.1f)) StrikeTime = -1f; }
+
         void Awake()
         {
             player = GetComponent<LocalPlayer>();
@@ -69,16 +76,17 @@ namespace Brassfall.Characters
         {
             if (slots[i] == null || (i == slot && !now)) return;
             if (!now) { State.Phase = WeaponPhase.Ready; State.BurstLeft = 0; states[slot] = State; }
-            slot = i; State = states[i]; Info = slots[i]; Swap01 = 1f; Aim01 = 0f; Changed?.Invoke();
+            slot = i; State = states[i]; Info = slots[i]; Swap01 = 1f; Aim01 = 0f; StrikeTime = -1f; StrikeDue = false; Changed?.Invoke();
         }
 
         public void Tick(in PlayerInput input, Vector3 eye, float dt)
         {
             bool swap = input.Has(Buttons.Swap); if (swap && !swapHeld && ThrowTime < 0f) Select(1 - slot); swapHeld = swap;
             Swap01 = Mathf.MoveTowards(Swap01, 0f, dt / Info.SwapTime);
-            Swing(dt); bool ready = Swap01 <= 0.15f && ThrowTime < 0f;
-            Aim01 = Mathf.MoveTowards(Aim01, ready && input.Has(Buttons.Aim) && State.Phase == WeaponPhase.Ready ? 1f : 0f, dt / Info.AimTime);
+            Swing(dt); Stroke(dt); bool ready = Swap01 <= 0.15f && ThrowTime < 0f;
+            Aim01 = Mathf.MoveTowards(Aim01, ready && !Info.Melee && input.Has(Buttons.Aim) && State.Phase == WeaponPhase.Ready ? 1f : 0f, dt / Info.AimTime);
             int shots = WeaponSim.Step(ref State, Weapon, ready && input.Has(Buttons.Fire), ready && input.Has(Buttons.Reload), dt);
+            if (Info.Melee) { State.Ammo = Weapon.Magazine; State.Heat = 0f; if (shots > 0) BeginStrike(); if (!Shared) Bullets.Step(dt); return; }
             var aim = Quaternion.Euler(input.Pitch, input.Yaw, 0f);
             for (int s = 0; s < shots; s++)
             {
@@ -96,14 +104,14 @@ namespace Brassfall.Characters
         /// <summary>Another player's gun as the host describes it.</summary>
         public void Show(WeaponInfo gun, bool reloading, bool aiming, float dt)
         {
-            Swing(dt); if (gun != null && gun != Info) { Info = gun; State = new WeaponState { Ammo = gun.Stats.Magazine, Reserve = gun.Reserve }; Swap01 = 1f; Changed?.Invoke(); }
+            Swing(dt); Stroke(dt); if (gun != null && gun != Info) { Info = gun; State = new WeaponState { Ammo = gun.Stats.Magazine, Reserve = gun.Reserve }; Swap01 = 1f; Changed?.Invoke(); }
             Swap01 = Mathf.MoveTowards(Swap01, 0f, dt / Info.SwapTime); Aim01 = Mathf.MoveTowards(Aim01, aiming ? 1f : 0f, dt / Info.AimTime);
             if (!reloading) State.Phase = WeaponPhase.Ready; else if (State.Phase != WeaponPhase.Reloading) { State.Phase = WeaponPhase.Reloading; State.PhaseTime = Weapon.ShellByShell ? Weapon.ShellTime : Weapon.ReloadPartial; } else { State.PhaseTime -= dt; if (State.PhaseTime <= 0f) State.PhaseTime = Weapon.ShellByShell ? Weapon.ShellTime : 0.01f; }
         }
         /// <summary>Shows a shot another player fired. The bullet makes marks and noise but hurts nobody.</summary>
         public void ShowShot(Vector3 eye, in PlayerInput input)
         {
-            State.Shots++; var aim = Quaternion.Euler(input.Pitch, input.Yaw, 0f); float spread = WeaponSim.Spread(State, Weapon, Aim01); for (int p = 0; p < Weapon.Pellets; p++) Bullets.Fire(OwnerId, Weapon, eye, WeaponSim.PelletDirection(aim, spread, (uint)OwnerId, State.Shots, p)); Fired?.Invoke();
+            State.Shots++; if (Info.Melee) { BeginStrike(); return; } var aim = Quaternion.Euler(input.Pitch, input.Yaw, 0f); float spread = WeaponSim.Spread(State, Weapon, Aim01); for (int p = 0; p < Weapon.Pellets; p++) Bullets.Fire(OwnerId, Weapon, eye, WeaponSim.PelletDirection(aim, spread, (uint)OwnerId, State.Shots, p)); Fired?.Invoke();
         }
 
         void Hit(int owner, WeaponStats w, Impact i)

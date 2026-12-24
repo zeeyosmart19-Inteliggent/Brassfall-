@@ -30,6 +30,7 @@ namespace Brassfall.Net
         public NetHost(Match match, UdpHub hub, Dictionary<(ulong, ulong), int> kept)
         {
             Match = match; this.hub = hub; seats = kept; using (var r = RandomNumberGenerator.Create()) r.GetBytes(secret); match.Drive = Drive; match.LagOf = id => Find(id)?.Lag ?? 0; match.Ticked += AfterTick;
+            match.CrustDid += (who, at, kind) => { if (who >= 0) ToAll(w => { w.U8(Wire.CrustDid); w.U8(who); w.Place(at); w.U8((int)kind); }); };
             match.Spawned += f => ToAll(w => PutSpawn(w, f)); match.Killed += (k, v, info, head) => ToAll(w => { w.U8(Wire.Kill); w.U8(k != null ? k.Id : 255); w.U8(v.Id); w.U8(Wire.IndexOf(info?.Id)); w.U8(head ? 1 : 0); var d = v.LastHit.Direction; w.I8(Mathf.RoundToInt(d.x * 127f)); w.I8(Mathf.RoundToInt(d.y * 127f)); w.I8(Mathf.RoundToInt(d.z * 127f)); });
             match.Hurt += (f, h, d) => { SendHurt(Find(f.Id), f, h, d); if (h.Attacker != f.Id) SendHurt(Find(h.Attacker), f, h, d); };
             match.Winding += f => ToAll(w => { w.U8(Wire.Wind); w.U8(f.Id); w.U8((int)f.Shooter.ThrowKind); });
@@ -69,7 +70,7 @@ namespace Brassfall.Net
         {
             bool Free(int i) => !Match.Human[i] && (Match.Me == null || Match.Me.Id != i); if (seats.TryGetValue((a, b), out int own) && own < Match.All.Count && Free(own)) return own;
             if (Match.Config.Solo) { foreach (var f in Match.All) if (Free(f.Id)) return f.Id; return -1; }
-            int best = -1, fewest = 99; for (int t = 0; t < (Match.Config.Waves ? 1 : 2); t++) { int people = 0, open = -1; foreach (var f in Match.All) if (f.Team == t) { if (Free(f.Id)) { if (open < 0) open = f.Id; } else people++; } if (open >= 0 && people < fewest) { fewest = people; best = open; } } return best;
+            int best = -1, fewest = 99; for (int t = 0; t < (Match.Config.Waves || Match.Config.Infects ? 1 : 2); t++) { int people = 0, open = -1; foreach (var f in Match.All) if (f.Team == t) { if (Free(f.Id)) { if (open < 0) open = f.Id; } else people++; } if (open >= 0 && people < fewest) { fewest = people; best = open; } } return best;
         }
 
         void Admit(ulong a, ulong b, string name, IPEndPoint from, int seat)
@@ -128,12 +129,15 @@ namespace Brassfall.Net
             int team = Match.TeamOf(g.Id); w.I8(team == r.Attackers ? r.Carrier : -1); w.I8(r.Worker); w.U8(Mathf.RoundToInt(r.WorkDone * 25f)); if (r.Planted || Match.ChargeLoose) { w.Place(Match.Charge); w.U8(Mathf.CeilToInt(r.ChargeLeft * 5f)); }
             if (Match.Config.Mode == GameMode.Colours) for (int t = 0; t < 2; t++) { bool down = !r.FlagHome[t] && r.FlagBy[t] < 0; w.U8(r.FlagHome[t] ? 255 : down ? 254 : r.FlagBy[t]); if (down) w.Place(Match.FlagAt(t)); }
             if (Match.Config.Mode == GameMode.Holdpoints) for (int z = 0; z < 3; z++) { w.I8(r.Owner[z]); w.I8(Mathf.RoundToInt(r.Turned[z] * 100f)); }
+            if (Match.Config.Infects) foreach (var p in r.Cards) w.U8((int)p.Crust);
+            if (Match.Config.Mode == GameMode.Convoy) { w.U16(Mathf.RoundToInt(r.Progress * 65535f)); w.U8(r.Rolling + 1 | (r.Blocked ? 4 : 0)); }
+            if (Match.Config.Mode == GameMode.Recovery) { w.U8((r.CrateOut ? 1 : 0) | (r.CrateMovedYet ? 2 : 0) | Mathf.Max(0, r.CrateSpot) << 2); w.I8(r.CrateBy); if (r.CrateOut && r.CrateBy < 0) w.Place(Match.CrateAt); }
             var me = Match.All[g.Id]; var c = r.Cards[g.Id]; w.U8((me.Alive ? 1 : 0) | (me.Helmet ? 2 : 0) | (c.Kit ? 4 : 0) | (me.Shooter.Active << 3) | (c.Helmet ? 16 : 0)); w.U16(c.Money); w.U8(Wire.IndexOf(c.Primary)); w.U8(Wire.IndexOf(c.Sidearm)); w.U8(Wire.IndexOf(me.Shooter.Slot(0)?.Id)); w.U8(Wire.IndexOf(me.Shooter.Slot(1)?.Id)); w.U8(c.Armor); w.U8(c.Throwables[0] | c.Throwables[1] << 2 | c.Throwables[2] << 4);
             if (me.Alive) { w.U16(Mathf.CeilToInt(me.Health * 100f)); w.U8(Mathf.CeilToInt(me.Armor)); Wire.Put(w, me.State); Wire.Put(w, me.Shooter.State); var other = me.Shooter.Stowed; w.U16(other.Ammo); w.U16(other.Reserve); } else w.U8(Mathf.Clamp(Mathf.CeilToInt(c.RespawnIn * 10f), 0, 255));
             foreach (var f in Match.All)
             {
                 if (f.Id == g.Id) continue; var s = f.State; w.U8((f.Alive ? 1 : 0) | (s.Grounded ? 2 : 0) | (f.Shooter.Aim01 > 0.5f ? 4 : 0) | (f.Shooter.State.Phase == WeaponPhase.Reloading ? 8 : 0) | (Mathf.Clamp(Wire.IndexOf(f.Shooter.Info.Id), 0, 15) << 4)); if (!f.Alive) continue;
-                w.Place(s.Position); w.Angle(f.Input.Yaw); w.I8(Mathf.RoundToInt(f.Input.Pitch * 1.4f)); w.U8(Mathf.RoundToInt(s.Height * 100f)); w.I8(Mathf.RoundToInt(s.Lean * 100f)); w.U8(shots[f.Id]); if (f.Team == team) { w.U8(Mathf.CeilToInt(f.Health)); w.U8(Mathf.CeilToInt(f.Armor)); }
+                w.Place(s.Position); w.Angle(f.Input.Yaw); w.I8(Mathf.RoundToInt(f.Input.Pitch * 1.4f)); w.U8(Mathf.RoundToInt(s.Height * 100f)); w.I8(Mathf.RoundToInt(s.Lean * 100f)); w.U8(shots[f.Id]); if (f.Team == team) { w.U8(Mathf.Min(255, Mathf.CeilToInt(f.Health))); w.U8(Mathf.CeilToInt(f.Armor)); }
             }
         }
         public void Dispose() { foreach (var g in Guests) { packet.Clear(); packet.U32(Wire.Magic); packet.U8(Wire.Bye); packet.U32(g.Key); hub.Send(packet.Data, packet.Length, g.At, now); } hub.Dispose(); }

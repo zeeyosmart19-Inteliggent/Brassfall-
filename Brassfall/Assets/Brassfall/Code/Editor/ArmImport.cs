@@ -37,7 +37,7 @@ namespace Brassfall.Editor
         /// <summary>Imports all first-person arms again. Batch: ArmImport.Run</summary>
         public static void Run()
         {
-            foreach (var g in Brassfall.Characters.GunRig.All) foreach (var side in new[] { "L", "R" })
+            foreach (var g in Brassfall.Characters.GunRig.All.GroupBy(x => x.Model).Select(x => x.First())) foreach (var side in new[] { "L", "R" })
             {
                 string p = $"{Dir}{g.Model}/{g.Model}_Arm{side}.fbx"; AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate); var a = AssetDatabase.LoadAssetAtPath<GameObject>(p); var fore = a != null ? a.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Fore") : null;
                 Debug.Log($"FOREARM {g.Model} {side} {(fore == null ? "MISSING" : "ok " + string.Join(" ", a.GetComponentsInChildren<SkinnedMeshRenderer>().Select(r => $"{r.name} {r.sharedMesh.boneWeights.Count(w => w.boneIndex0 == r.bones.Length - 1 || w.boneIndex1 == r.bones.Length - 1 && w.weight1 > 0f)}/{r.sharedMesh.vertexCount}")))}");

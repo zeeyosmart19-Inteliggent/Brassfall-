@@ -17,12 +17,12 @@ namespace Brassfall.Editor
         public override uint GetVersion() => 3;
         void OnPreprocessTexture()
         {
-            if (!assetPath.Contains("/Art/Characters/Fighters/")) return; var t = (TextureImporter)assetImporter; t.maxTextureSize = 4096; t.streamingMipmaps = true; t.anisoLevel = 4; t.mipmapEnabled = true; t.textureCompression = TextureImporterCompression.CompressedHQ;
+            if (!assetPath.Contains("/Art/Characters/")) return; var t = (TextureImporter)assetImporter; t.maxTextureSize = 4096; t.streamingMipmaps = true; t.anisoLevel = 4; t.mipmapEnabled = true; t.textureCompression = TextureImporterCompression.CompressedHQ;
             if (assetPath.EndsWith("_Normal.png")) t.textureType = TextureImporterType.NormalMap; else { t.sRGBTexture = assetPath.EndsWith("_BaseColor.png"); t.alphaSource = TextureImporterAlphaSource.FromInput; t.alphaIsTransparency = false; }
         }
         void OnPreprocessModel()
         {
-            if (!assetPath.Contains("/Art/Characters/Fighters/")) return; var m = (ModelImporter)assetImporter; m.materialImportMode = ModelImporterMaterialImportMode.None; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.importAnimation = false; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.NoAvatar; m.isReadable = false; m.optimizeGameObjects = false;
+            if (!assetPath.Contains("/Art/Characters/")) return; var m = (ModelImporter)assetImporter; m.materialImportMode = ModelImporterMaterialImportMode.None; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.importAnimation = false; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.NoAvatar; m.isReadable = false; m.optimizeGameObjects = false;
         }
     }
 
@@ -40,13 +40,13 @@ namespace Brassfall.Editor
         /// <summary>A light gun for other players' hands. It reuses the materials of the full first-person gun.</summary>
         public static GameObject WorldGun(string weapon)
         {
-            string d = $"Assets/Brassfall/Art/Weapons/{weapon}/"; var model = AssetDatabase.LoadAssetAtPath<GameObject>(d + weapon + "_World.fbx") ?? throw new FileNotFoundException(weapon + "_World"); var g = new GameObject(weapon + "_World"); var inner = (GameObject)PrefabUtility.InstantiatePrefab(model); inner.transform.SetParent(g.transform, false); inner.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * inner.transform.localRotation;
+            string d = $"Assets/Brassfall/Art/Weapons/{weapon}/"; if (Brassfall.Characters.GunRig.All.Any(r => r.Model == weapon && r.Bare)) { var none = new GameObject(weapon + "_World"); var empty = PrefabUtility.SaveAsPrefabAsset(none, d + weapon + "_World.prefab"); UnityEngine.Object.DestroyImmediate(none); return empty; } var model = AssetDatabase.LoadAssetAtPath<GameObject>(d + weapon + "_World.fbx") ?? throw new FileNotFoundException(weapon + "_World"); var g = new GameObject(weapon + "_World"); var inner = (GameObject)PrefabUtility.InstantiatePrefab(model); inner.transform.SetParent(g.transform, false); inner.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * inner.transform.localRotation;
             var all = g.GetComponentsInChildren<MeshRenderer>(); foreach (var r in all) r.sharedMaterials = Enumerable.Repeat(AssetDatabase.LoadAssetAtPath<Material>($"{d}{weapon}_{(r.name.EndsWith("_B") ? "B" : "A")}.mat"), r.sharedMaterials.Length).ToArray();
             Levels(g, all, 0.10f, 0.03f, 0.004f); var p = PrefabUtility.SaveAsPrefabAsset(g, d + weapon + "_World.prefab"); UnityEngine.Object.DestroyImmediate(g); return p;
         }
 
         /// <summary>Batch step: builds the light version of every gun again.</summary>
-        public static void WorldGuns() { AssetDatabase.Refresh(); foreach (var r in Brassfall.Characters.GunRig.All) WorldGun(r.Model); AssetDatabase.SaveAssets(); Debug.Log("WORLD_GUNS_OK " + Brassfall.Characters.GunRig.All.Length); }
+        public static void WorldGuns() { AssetDatabase.Refresh(); foreach (var n in Brassfall.Characters.GunRig.All.Select(r => r.Model).Distinct()) WorldGun(n); AssetDatabase.SaveAssets(); Debug.Log("WORLD_GUNS_OK " + Brassfall.Characters.GunRig.All.Length); }
 
         static void Levels(GameObject g, Renderer[] all, float a, float b, float c)
         {

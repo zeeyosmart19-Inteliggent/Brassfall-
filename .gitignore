@@ -37,3 +37,9 @@ docs/duels/
 # Gun recordings, see ArtSource/Audio/SOURCES.md
 ArtSource/Audio/raw/
 docs/holdout/
+ArtSource/**/export/**/*.png
+# Results of test scripts
+docs/mode_*.txt
+docs/lan_*.txt
+docs/trials_*.txt
+docs/trace_*.txt

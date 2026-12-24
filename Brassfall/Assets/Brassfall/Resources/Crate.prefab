@@ -1,0 +1,258 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1008269883173033405
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 163045501648812751}
+  m_Layer: 0
+  m_Name: old_military_crate
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &163045501648812751
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1008269883173033405}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.49580735, y: 0.000014051795, z: 0.039057434}
+  m_LocalScale: {x: 0.98113066, y: 0.98113066, z: 0.98113066}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4497626125129842202}
+  m_Father: {fileID: 2301235889588183584}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1155276115496902528
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2301235889588183584}
+  m_Layer: 0
+  m_Name: Crate
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2301235889588183584
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1155276115496902528}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 163045501648812751}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &4170472192277748209
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 163045501648812751}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.00000004371139
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1269839847975682966, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8ca58d25fde8246f1b50203515606b83, type: 2}
+    - target: {fileID: -860735674638330414, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8ca58d25fde8246f1b50203515606b83, type: 2}
+    - target: {fileID: 919132149155446097, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: m_Name
+      value: old_military_crate
+      objectReference: {fileID: 0}
+    - target: {fileID: 970275950187540136, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8ca58d25fde8246f1b50203515606b83, type: 2}
+    - target: {fileID: 1632608888307003072, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8ca58d25fde8246f1b50203515606b83, type: 2}
+    - target: {fileID: 9196560505676573476, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8ca58d25fde8246f1b50203515606b83, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: 5622052820176843459, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+    - {fileID: -1145123196556878653, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+    - {fileID: -7483884090321651028, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+    - {fileID: -7239872093010016081, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+    - {fileID: -843364156241671897, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -1916618138365224114, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2320055084305874305}
+    - targetCorrespondingSourceObject: {fileID: -2704133260535441393, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3976153516626401585}
+    - targetCorrespondingSourceObject: {fileID: 441422896812392696, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7377212013118984110}
+    - targetCorrespondingSourceObject: {fileID: 5837989917680821291, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2273367750428599939}
+    - targetCorrespondingSourceObject: {fileID: 2844837309123838201, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8769149135253475668}
+  m_SourcePrefab: {fileID: 100100000, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+--- !u!1 &2205244468842912008 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2844837309123838201, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+  m_PrefabInstance: {fileID: 4170472192277748209}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8769149135253475668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2205244468842912008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60b19b81cbbce4820ab9ae369dccbaf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Brassfall.World::Brassfall.World.Surface
+  Kind: 2
+--- !u!4 &4497626125129842202 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+  m_PrefabInstance: {fileID: 4170472192277748209}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &4593743732123506953 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 441422896812392696, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+  m_PrefabInstance: {fileID: 4170472192277748209}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7377212013118984110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4593743732123506953}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60b19b81cbbce4820ab9ae369dccbaf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Brassfall.World::Brassfall.World.Surface
+  Kind: 2
+--- !u!1 &6667213840741532351 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -1916618138365224114, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+  m_PrefabInstance: {fileID: 4170472192277748209}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2320055084305874305
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6667213840741532351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60b19b81cbbce4820ab9ae369dccbaf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Brassfall.World::Brassfall.World.Surface
+  Kind: 2
+--- !u!1 &7176630577803248126 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -2704133260535441393, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+  m_PrefabInstance: {fileID: 4170472192277748209}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &3976153516626401585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7176630577803248126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60b19b81cbbce4820ab9ae369dccbaf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Brassfall.World::Brassfall.World.Surface
+  Kind: 2
+--- !u!1 &7558388978939952602 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5837989917680821291, guid: 5185d2e077f59483a83e9e8a9d68df57, type: 3}
+  m_PrefabInstance: {fileID: 4170472192277748209}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2273367750428599939
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7558388978939952602}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60b19b81cbbce4820ab9ae369dccbaf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Brassfall.World::Brassfall.World.Surface
+  Kind: 2

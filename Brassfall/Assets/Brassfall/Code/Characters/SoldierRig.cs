@@ -12,7 +12,7 @@ namespace Brassfall.Characters
     /// MotionLibrary. The body is then fitted to what the simulation says: a foot stays where it was put down, chest and gun follow the aim,
     /// and the head is as high as the player's eye.
     /// </summary>
-    public sealed class SoldierRig : MonoBehaviour
+    public sealed partial class SoldierRig : MonoBehaviour
     {
         const int N = MotionLibrary.Bones, Pelvis = 0, Spine1 = 1, Spine3 = 3, Neck = 4, Head = 5, ClavL = 6, UpperL = 7, LowerL = 8, HandL = 9, ClavR = 10, UpperR = 11, LowerR = 12, HandR = 13, ThighL = 14, ThighR = 18;
         sealed class Bone { public Transform T; public Quaternion Rest; public Vector3 At; }
@@ -83,8 +83,8 @@ namespace Brassfall.Characters
 
         public void Bind(Fighter f)
         {
-            Init(); Fighter = f; f.Shooter.Fired += () => { sinceShot = 0f; flinchSpeed += new Vector3(-55f, Random.Range(-12f, 12f), 0f); if (Effects != null && Gun != null && visible) Effects.Muzzle(Gun.TransformPoint(Hold.Muzzle), Gun.forward, 1f); };
-            f.Hurt += (_, hit, d) => Struck(hit, d);
+            Init(); Fighter = f; f.Shooter.Fired += () => { if (!isActiveAndEnabled) return; sinceShot = 0f; flinchSpeed += new Vector3(-55f, Random.Range(-12f, 12f), 0f); if (Effects != null && Gun != null && visible) Effects.Muzzle(Gun.TransformPoint(Hold.Muzzle), Gun.forward, 1f); };
+            f.Hurt += (_, hit, d) => { if (isActiveAndEnabled) Struck(hit, d); };
             Place(f.State);
         }
 
@@ -323,7 +323,7 @@ namespace Brassfall.Characters
             }
             Sway(ref struck, ref struckSpeed, dt); Sway(ref struckHead, ref struckHeadSpeed, dt); if (struck.sqrMagnitude > 1e-7f) for (int i = Pelvis; i <= Spine3; i++) q[i] = Rot(struck * (i == Pelvis ? 0.12f : i == Spine1 ? 0.3f : i == Spine3 ? 1f : 0.65f)) * q[i];
             // The head looks where the player looks, cheek towards the stock.
-            var gaze = Quaternion.Euler(pitch, yaw, 0f); q[Neck] = Quaternion.Slerp(q[Spine3], gaze, Mathf.Lerp(0.5f, 0.62f, prone)); q[Head] = gaze * Quaternion.Euler(flinch.x * 0.4f + 3f + 4f * aim, 0f, -side * 6f - Mathf.Lerp(2f, 9f, aim)); if (load > 0f) { q[Neck] = Quaternion.Slerp(q[Neck], loadTurn * loadPose[Neck], load * 0.9f); q[Head] = Quaternion.Slerp(q[Head], loadTurn * loadPose[Head], load * 0.9f); } q[Head] = Rot(struckHead - struck * 0.3f) * q[Head];
+            var gaze = Quaternion.Euler(pitch, yaw, 0f); q[Neck] = Quaternion.Slerp(q[Spine3], gaze, Mathf.Lerp(0.5f, 0.62f, prone)); q[Head] = gaze * Quaternion.Euler(flinch.x * 0.4f + 3f + 4f * aim, 0f, -side * 6f - Mathf.Lerp(2f, 9f, aim)); if (load > 0f) { q[Neck] = Quaternion.Slerp(q[Neck], loadTurn * loadPose[Neck], load * 0.9f); q[Head] = Quaternion.Slerp(q[Head], loadTurn * loadPose[Head], load * 0.9f); } BareTrunk(yaw, pitch, speed, dt); q[Head] = Rot(struckHead - struck * 0.3f) * q[Head];
         }
 
         /// <summary>Brings the head to the height and the place of the player's eye. The hips give way, and the knees bend.</summary>
@@ -400,7 +400,7 @@ namespace Brassfall.Characters
 
         void Arms(float yaw, float pitch, float speed, MotionKind kind, float dt)
         {
-            var shooter = Fighter != null ? Fighter.Shooter : null; if (next != null && (shooter == null || shooter.Swap01 < 0.62f)) Take(next, nextHold);
+            var shooter = Fighter != null ? Fighter.Shooter : null; if (next != null && (shooter == null || shooter.Swap01 < 0.62f || shooter.Info.Melee)) Take(next, nextHold); if (Bare) { BareArms(); return; }
             var chest = q[Spine3]; var gaze = Quaternion.Euler(pitch, yaw, 0f); var shoulder = p[Spine3] + chest * (body[UpperR].At - body[Spine3].At); float l = Mathf.SmoothStep(0f, 1f, low), c = Mathf.SmoothStep(0f, 1f, carry), kick = Mathf.Exp(-sinceShot * 16f) * Mathf.Clamp01(sinceShot * 60f), facing = YawOf(chest);
             float r = Mathf.SmoothStep(0f, 1f, reload), flat = prone * r; if (loading && shells && workWas < 0.86f && work >= 0.86f) { joltSpeed += new Vector3(-35f, 0f, 15f); pushSpeed += new Vector3(0f, 0.25f, 0.2f); }
             // Loading is recorded: the gun, both arms and the fingers. The left hand is moved a little so that it really touches this gun.

@@ -6,10 +6,10 @@ import struct, sys; from pathlib import Path; sys.path.insert(0, str(Path(__file
 from concurrent.futures import ProcessPoolExecutor
 from fit import *
 
-STAND, CROUCH, PRONE, AIR, FALL, HIT, THROW, SLIDE, RELOAD = range(9); LOOP, NOFLIP, ONLYFLIP, FIRST = 1, 2, 4, 8; OUT_HZ = 30
+STAND, CROUCH, PRONE, AIR, FALL, HIT, THROW, SLIDE, RELOAD, STRIKE, READY = range(11); LOOP, NOFLIP, ONLYFLIP, FIRST = 1, 2, 4, 8; OUT_HZ = 30
 LIST = []
-def add(tag, names, a=None, b=None, flags=0, marks=(0, 0), loop=None, pace=1.0):
-    for n in names.split(): LIST.append(dict(name=n, tag=tag, a=a, b=b, flags=flags, marks=marks, loop=loop, pace=pace))
+def add(tag, names, a=None, b=None, flags=0, marks=(0, 0), loop=None, pace=1.0, called=None):
+    for n in names.split(): LIST.append(dict(name=n, called=called or n, tag=tag, a=a, b=b, flags=flags, marks=marks, loop=loop, pace=pace))
 
 # Moving with a rifle: the heart of it. Seconds into the recording; None = the valid part given by the publisher.
 add(STAND, "Swat_TR1", flags=NOFLIP); add(STAND, "Swat_FW Swat_BW Swat_FR Swat_BR Swat_SW Swat_SR", None, 48, NOFLIP); add(STAND, "Swat_ID", None, 12, NOFLIP, loop=(6, 11))
@@ -33,6 +33,13 @@ add(STAND, "Given_Running", flags=LOOP | FIRST, loop=(0, 0)); add(STAND, "Given_
 # He steps to the left with the right shoulder back, as a right-handed rifleman stands. Played backwards it is a step to the right.
 add(STAND, "Given_Strafe Given_Strafe_Back", flags=LOOP | FIRST | NOFLIP, loop=(0, 0)); add(STAND, "Given_Strafe Given_Strafe_Back", flags=LOOP | FIRST | NOFLIP, loop=(0, 0), pace=1.25)
 add(FALL, "Given_Dying", marks=(0.12, 2.45)); add(RELOAD, "Given_Reloading", flags=NOFLIP, marks=(0.05, 2.65))
+# Strokes with a blade, a claw or both fists. Mark: the moment at which the hand is fastest, a blink before it meets something.
+def stroke(called, name, peak, before=0.55, after=0.75): add(STRIKE, name, peak - before, before + after, marks=(before + 0.03, 0), called=called)
+stroke("Slash1", "86_04", 43.15); stroke("Slash2", "86_05", 55.70); stroke("Slash3", "86_05", 58.05); stroke("Stab", "86_04", 72.17); stroke("Claw", "86_04", 45.45); stroke("Rip", "56_04", 16.40)
+stroke("Slam1", "79_01", 1.03, 0.70, 0.8); stroke("Slam2", "79_01", 2.85, 0.75, 0.9); stroke("Burst", "56_04", 51.22, 0.65, 0.8); stroke("Howl", "86_05", 22.63, 0.6, 0.9)
+# How the arms are held between strokes, as endless cycles: a fighter with raised hands, and five ways in which people played the walking dead.
+def ready(called, name, a, length, loop): add(READY, name, a, length, LOOP, loop=loop, called=called)
+ready("Guard", "143_23", 11.95, 1.6, (0.5, 1.3)); ready("Runner", "Zombie_FR", 6, 20, (0.8, 2.6)); ready("Brute", "120_22", 5.9, 3.0, (0.9, 2.4)); ready("Spitter", "104_41", 6.4, 4.6, (0.9, 2.6)); ready("Burster", "120_22", 2.4, 3.6, (0.9, 2.6)); ready("Howler", "WildArms_FR", 6, 40, (0.6, 2.4))
 GIVEN = Path(__file__).parent / "given"
 
 def cuts(raw):
@@ -90,7 +97,7 @@ def one(job):
 def short(x): return np.clip(np.round(x), -32767, 32767).astype("<i2").tobytes()
 def pack(clips, path):
     n = sum(len(c["yaw"]) for c in clips); o = [b"BFMO", struct.pack("<iiii", 4, len(SOLDIER), len(clips), n)]; s = 0
-    for c in clips: k = len(c["yaw"]); fl = (c["flags"] & 14) | (1 if c["flags"] & LOOP or c["loop"] else 0); o.append(struct.pack("<32siiiifff", c["name"].encode()[:31], s, k, c["tag"], fl, *map(float, c["marks"]), float(c["pace"]))); s += k
+    for c in clips: k = len(c["yaw"]); fl = (c["flags"] & 14) | (1 if c["flags"] & LOOP or c["loop"] else 0); o.append(struct.pack("<32siiiifff", c["called"].encode()[:31], s, k, c["tag"], fl, *map(float, c["marks"]), float(c["pace"]))); s += k
     J = lambda k: np.concatenate([c[k] for c in clips]); r = np.concatenate([c["root"][:, [0, 2]] - c["root"][:1, [0, 2]] for c in clips]); o += [r.astype("<f4").tobytes(), J("yaw").astype("<f4").tobytes(), short(J("hips") * 10000), short(J("balls") * 10000), (J("down")[:, 0] + 2 * J("down")[:, 1]).astype(np.uint8).tobytes(), short(J("turn") * 32767)]; data = b"".join(o); Path(path).write_bytes(data); return n, len(data)
 
 def reload_hands(path):

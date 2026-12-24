@@ -50,7 +50,18 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - [ ] Look scores below 4, see LOOK_SCORES.md
 - [ ] Killcam, gamepad-only check, 40 m readability check, other lighting setups
 - [ ] A person has not yet judged feel, sound or readability
-- [ ] 42 of 48 guns, 11 of 12 maps, 5 of 14 modes (Blades, Outbreak, Convoy, Recovery, Proving Ground), factions, progression, release build
+- [ ] 42 of 48 guns, 4 of 12 maps, factions, progression, release build
+
+## The last five modes (2026-12-24)
+- Blades: knives only, two strokes and a stab, all three recorded. Model Ostrand Fang.
+- Outbreak: one of eight turns into one of the Crusted, whoever falls turns too. Five kinds (Runner, Brute, Spitter, Burster, Howler) with their own crystals. Fewer Crusted are tougher and come back sooner (`MatchRules.CrustHealth`, tested).
+- Convoy: a hauler rolls along a way through the map while attackers stand at it. Recovery: crates to find and carry home. Proving Ground: lesson and a timed course of 12 steel plates on any real map, best time kept for each map.
+- `docs/tour.sh -bfTourMode <Mode>` takes pictures of each, `docs/trials.sh` plays them with bots, `docs/lan.sh` online (LAN_ROUND = short rounds).
+- Big bakes one after the other: three at 4096 at once ran out of graphics memory and left blank pictures without an error. `crust.sh` now stops when that happens.
+
+## Slow frames (2026-12-24)
+- Cause of most frames over 33 ms: the engine's own timer. A frame that needs 17 ms waits for the next beat and is shown after 33. `FramePace` starts late frames at once and catches up in the next.
+- Cause of the half-second stop in the first run after a build: the graphics chip had no program yet for something new on screen. `docs/trace.sh` records the programs of all maps and modes, `RangeScene.Pipelines` joins them, `Warmup.Pictures` prepares them while the map loads.
 
 ## Real gun sounds, Esc shop, finer guns (2026-12-23)
 - Every gun has its own recorded shot, distant shot, reload and handling sounds, cut by ArtSource/Audio/guns.py. Sources and the real gun behind each: ArtSource/Audio/SOURCES.md. No free recording of a belt-fed machine gun was found, so the Anvil is an AK-47 tuned 10% deeper.

@@ -24,9 +24,25 @@ namespace Brassfall.Tests
             }
         }
 
+        /// <summary>A frame that is a little late must not cost a whole beat, and a long stop must not be followed by a burst.</summary>
+        [Test] public void ALateFrameIsCaughtUpInTheNext()
+        {
+            var p = new Brassfall.UI.FramePace(); double t = p.Next(100.0); t = p.Next(t + 0.001); /* the first frame has no beat yet */ for (int i = 0; i < 5; i++) { double n = p.Next(t + 0.010); Assert.AreEqual(Brassfall.UI.FramePace.Beat, n - t, 1e-6); t = n; }
+            double late = t + 0.019; Assert.AreEqual(late, p.Next(late), 1e-9, "starts at once"); double after = p.Next(late + 0.010); Assert.AreEqual(2 * Brassfall.UI.FramePace.Beat, after - t, 1e-6, "back on the beat");
+            double stop = after + 0.5; Assert.AreEqual(stop, p.Next(stop), 1e-9); double one = p.Next(stop + 0.001), two = p.Next(one + 0.001); Assert.Greater(one - stop, 0.008); Assert.AreEqual(Brassfall.UI.FramePace.Beat, two - one, 1e-6);
+        }
+
+        /// <summary>The Crusted are real models too: crystals for each kind that hang on the bones, and strokes that were recorded.</summary>
+        [Test] public void EveryKindOfTheCrustedHasItsBody()
+        {
+            var p = Resources.Load<GameObject>("Crusted"); Assert.NotNull(p); var b = p.GetComponent<CrustBody>(); Assert.AreEqual(5, b.Crystals.Length); foreach (var c in b.Crystals) { Assert.NotNull(c.sharedMesh); Assert.Greater(c.sharedMesh.vertexCount, 1000, c.name); Assert.IsTrue(c.bones.All(t => t != null), c.name); Assert.AreEqual(c.bones.Length, c.sharedMesh.bindposes.Length, c.name); }
+            foreach (Crust k in System.Enum.GetValues(typeof(Crust))) if (k != Crust.None) { var w = WeaponCatalog.Get(MatchRules.CrustWeapon(k)); Assert.IsTrue(w.Melee, w.Id); Assert.IsTrue(GunRig.Of(w.Id).Bare, w.Id); }
+        }
+        [Test] public void TheThingsOfTheNewModesExist() { foreach (var n in new[] { "Hauler", "Crate", "SteelTarget" }) { var p = Resources.Load<GameObject>(n); Assert.NotNull(p, n); foreach (var r in p.GetComponentsInChildren<Renderer>()) Assert.IsTrue(r.sharedMaterials.All(m => m != null), n + " " + r.name); } }
+
         [Test] public void EverySoundTheCodeAsksForExists()
         {
-            var have = new HashSet<string>(Directory.GetFiles("Assets/Brassfall/Audio", "*.wav").Select(f => Regex.Replace(Path.GetFileNameWithoutExtension(f), @"_\d$", ""))); foreach (var w in WeaponCatalog.All) Assert.IsTrue(have.Contains("shot_" + w.Id), w.Id);
+            var have = new HashSet<string>(Directory.GetFiles("Assets/Brassfall/Audio", "*.wav").Select(f => Regex.Replace(Path.GetFileNameWithoutExtension(f), @"_\d$", ""))); foreach (var w in WeaponCatalog.All) if (!w.Melee) Assert.IsTrue(have.Contains("shot_" + w.Id), w.Id);
             var code = File.ReadAllText("Assets/Brassfall/Code/Audio/GameAudio.cs"); foreach (Match m in Regex.Matches(code, "(?:Play|Flat|Bed|Later|Handling)\\((?:\\w+, )?\"([a-z_]+)\"")) if (!m.Groups[1].Value.EndsWith("_")) Assert.IsTrue(have.Contains(m.Groups[1].Value), m.Groups[1].Value);
         }
 

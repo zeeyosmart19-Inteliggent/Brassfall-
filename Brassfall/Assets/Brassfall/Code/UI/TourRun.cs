@@ -46,6 +46,7 @@ namespace Brassfall.UI
         IEnumerator Mode(GameUi ui, GameMode mode, Func<string, IEnumerator> take)
         {
             yield return new WaitForSecondsRealtime(4f); ui.Play(mode, 5); var match = ui.Match; float yaw = ui.Player.State.Yaw; ui.Player.Script = () => new PlayerInput { Yaw = yaw }; yield return new WaitForSeconds(1.5f); yield return take(mode + "_start"); if (match.Config.FixedGuns) { ui.Show(GameUi.Page.Buy); yield return null; ui.Show(GameUi.Page.None); }
+            if (mode >= GameMode.Blades) { yield return Fresh(ui, mode, take); yield break; }
             if (mode == GameMode.Holdout)
             {   // The shop in the break, raiders in the first wave, then the next break with its money.
                 ui.Show(GameUi.Page.Buy); yield return null; yield return take("Holdout_shop"); ui.Show(GameUi.Page.None); int cleared = 0; match.Rules.WaveCleared += _ => cleared++; match.Me.Puppet = true; while (match.Rules.Phase == MatchPhase.Buying) yield return null; yield return new WaitForSeconds(0.5f); yield return take("Holdout_begins");
@@ -69,6 +70,38 @@ namespace Brassfall.UI
                 yield return take(mode + "_" + n);
             }
             ui.Show(GameUi.Page.Results); yield return new WaitForSeconds(0.4f); yield return take(mode + "_board");
+        }
+
+        /// <summary>The modes without the usual fight: blades, the Crusted, the hauler, the crate and the Proving Ground. The photographer is not hurt and is put where there is something to see.</summary>
+        IEnumerator Fresh(GameUi ui, GameMode mode, Func<string, IEnumerator> take)
+        {
+            var match = ui.Match; float yaw = ui.Player.State.Yaw, pitch = 0f; Buttons press = 0; Vector2 walk = default; ui.Player.Script = () => new PlayerInput { Yaw = yaw, Pitch = pitch, Buttons = press, Move = walk }; Fighter Me() => match.Me;
+            void Look(Vector3 at) { var d = at - Me().Eye; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; pitch = -Mathf.Asin(d.normalized.y) * Mathf.Rad2Deg; }
+            bool Near(Vector3 at, float far, float over = 0.9f) { for (int a = 0; a < 24; a++) { var p = at + Quaternion.Euler(0f, a * 105f, 0f) * Vector3.forward * far; if (!UnityEngine.AI.NavMesh.SamplePosition(p, out var h, 0.8f, -1) || Physics.Linecast(h.position + Vector3.up * 1.6f, at + Vector3.up * over, 1)) continue; ui.Player.Place(h.position, yaw); return true; } return false; }
+            Fighter Find(Func<Fighter, bool> which) { Fighter best = null; float d = 1e9f; foreach (var f in match.All) if (f != Me() && f.Alive && which(f)) { float x = (f.State.Position - Me().State.Position).sqrMagnitude; if (x < d) { d = x; best = f; } } return best; }
+            IEnumerator Beside(Fighter f, float far, string name) { if (f == null || !Near(f.State.Position, far)) { Debug.Log("TOUR nothing to see for " + name); yield break; } for (float t = 0f; t < 0.35f; t += Time.deltaTime) { Look(f.Chest); yield return null; } yield return take(name); }
+            IEnumerator Strike(string name) { press = Buttons.Fire; yield return new WaitForSeconds(0.05f); press = 0; for (int k = 0; k < 4; k++) { yield return take(name + "_" + k); yield return new WaitForSeconds(0.09f); } yield return new WaitForSeconds(0.8f); }
+            while (match.Rules.Phase == MatchPhase.Buying) yield return null; yield return new WaitForSeconds(0.6f); string m = mode.ToString();
+            if (mode == GameMode.Blades) { Me().Puppet = true; yield return take(m + "_ready"); for (int k = 0; k < 3; k++) yield return Strike(m + "_stroke" + k); for (int k = 0; k < 4; k++) { yield return Beside(Find(f => f.Shooter.StrikeTime >= 0f) ?? Find(f => f.Team != Me().Team), 2.4f, m + "_foe" + k); yield return new WaitForSeconds(1.5f); } }
+            if (mode == GameMode.Outbreak)
+            {
+                Me().Puppet = true; yield return take(m + "_begins"); var seen = new System.Collections.Generic.HashSet<Crust>();
+                for (float t = 0f; t < 45f && seen.Count < 5; t += 0.5f) { var f = Find(x => match.Rules.Cards[x.Id].Crust != Crust.None && !seen.Contains(match.Rules.Cards[x.Id].Crust)); if (f == null) { yield return new WaitForSeconds(0.5f); continue; } var kind = match.Rules.Cards[f.Id].Crust; yield return Beside(f, 2.6f, m + "_" + kind); if (match.Rules.Cards[f.Id].Crust == kind) seen.Add(kind); }
+                Debug.Log("TOUR kinds seen " + string.Join(",", seen)); Me().Puppet = false; if (match.Rules.Cards[Me().Id].Crust == Crust.None) { Me().Damage(9999f, new Brassfall.World.HitInfo { Weapon = WeaponCatalog.Get("crust_claws").Stats, Attacker = Find(x => x.Team == 1)?.Id ?? -1, Direction = Vector3.forward, Point = Me().Chest }); yield return new WaitForSeconds(1.2f); yield return take(m + "_fallen"); } while (!Me().Alive) yield return null; Me().Puppet = true; yield return new WaitForSeconds(1.2f); yield return take(m + "_turned"); yield return Strike(m + "_claws");
+            }
+            if (mode == GameMode.Convoy) { Me().Puppet = true; for (int k = 0; k < 5; k++) { if (Near(match.HaulNow, 4.2f, 2.2f)) { yield return new WaitForSeconds(0.2f); Look(match.HaulNow + Vector3.up * 0.8f); yield return new WaitForSeconds(0.2f); } yield return take(m + "_" + k); Debug.Log($"TOUR hauler at {match.Rules.Progress:P0}, rolling {match.Rules.Rolling}"); yield return new WaitForSeconds(6f); } }
+            if (mode == GameMode.Recovery)
+            {
+                Me().Puppet = true; for (float t = 0f; t < 12f && !match.Rules.CrateOut; t += Time.deltaTime) yield return null; if (Near(match.CrateAt, 2.6f)) { yield return new WaitForSeconds(0.2f); Look(match.CrateAt); yield return new WaitForSeconds(0.3f); } yield return take(m + "_crate");
+                for (float t = 0f; t < 40f; t += 0.25f) { int by = match.Rules.CrateBy; if (by >= 0 && by != Me().Id) { yield return Beside(match.All[by], 2.6f, m + "_carrier"); break; } yield return new WaitForSeconds(0.25f); } for (float t = 0f; t < 30f && (match.Rules.CrateBy >= 0 || !match.Rules.CrateOut); t += Time.deltaTime) yield return null; ui.Player.Place(match.CrateAt, yaw); yield return new WaitForSeconds(0.6f); yield return take(m + "_mine");
+            }
+            if (mode == GameMode.Range)
+            {
+                var d = match.Drill; Debug.Log($"TOUR course of {d.Count} plates"); d.Again(); yield return new WaitForSeconds(0.4f); yield return take(m + "_lesson"); walk = Vector2.up; yield return new WaitForSeconds(2.4f); press = Buttons.Sprint; yield return new WaitForSeconds(2.2f); walk = default; press = Buttons.Jump; yield return new WaitForSeconds(0.2f); press = 0; yield return new WaitForSeconds(1f); press = Buttons.Crouch; yield return new WaitForSeconds(1.2f); press = 0; yield return new WaitForSeconds(0.6f); Debug.Log("TOUR lesson " + d.Now); if (d.Next is { } p) Look(p + Vector3.up); yield return new WaitForSeconds(0.3f); yield return take(m + "_plate");
+                d.Begin(); yield return new WaitForSeconds(0.4f); for (int k = 0; k < d.Count && d.Going; k++) { if (d.Next is not { } q) break; if (Near(q, 5f, 2.2f)) { yield return new WaitForSeconds(0.1f); Look(q + Vector3.up); yield return new WaitForSeconds(0.25f); if (k < 2) yield return take(m + "_course" + k); } for (int s = 0; s < 6 && d.Next is { } r && (r - q).sqrMagnitude < 0.1f; s++) { Look(q + Vector3.up); press = Buttons.Fire; yield return new WaitForSeconds(0.12f); press = 0; yield return new WaitForSeconds(0.2f); } if (k == 0) yield return take(m + "_down"); }
+                yield return new WaitForSeconds(0.5f); Debug.Log($"TOUR course: {d.Down} of {d.Count} down in {d.Last:F1} s, going {d.Going}"); yield return take(m + "_done");
+            }
+            ui.Show(GameUi.Page.Results); yield return new WaitForSeconds(0.4f); yield return take(m + "_board");
         }
 
         /// <summary>Changes keys on the real page with real key events, then checks that the new key works in a match and the old one does not.</summary>

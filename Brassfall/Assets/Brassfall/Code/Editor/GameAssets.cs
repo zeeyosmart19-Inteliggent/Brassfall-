@@ -32,7 +32,7 @@ namespace Brassfall.Editor
             try
             {
                 AssetDatabase.Refresh(); WeaponImport.BuildPrefab("Shell12");
-                foreach (var r in GunRig.All) { if (!File.Exists($"Assets/Brassfall/Art/Weapons/{r.Model}/{r.Model}_World.fbx")) { Debug.LogWarning("GUN_MISSING " + r.Model); continue; } WeaponImport.BuildPrefab(r.Model); SoldierImport.WorldGun(r.Model); }
+                foreach (var r in GunRig.All.GroupBy(x => x.Model).Select(x => x.First())) { if (!r.Bare && !File.Exists($"Assets/Brassfall/Art/Weapons/{r.Model}/{r.Model}_World.fbx")) { Debug.LogWarning("GUN_MISSING " + r.Model); continue; } WeaponImport.BuildPrefab(r.Model); SoldierImport.WorldGun(r.Model); }
                 foreach (var n in new[] { "Frag", "Flash", "Smoke", "Charge" }) Small(n); AssetDatabase.SaveAssets(); Debug.Log("GUNS_OK");
             }
             catch (Exception e) { Debug.LogException(e); code = 3; }

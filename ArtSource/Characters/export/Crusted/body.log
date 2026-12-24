@@ -1,0 +1,63 @@
+FBX version: 7400
+GREW Runner 193
+GREW Brute 605
+GREW Spitter 279
+GREW Burster 491
+GREW Howler 348
+CRYSTAL TRIS {'Spitter': 10998, 'Brute': 23666, 'Burster': 19358, 'Howler': 13677, 'Runner': 7759} height 1.8949648141860962
+/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/crust.py:11: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; L = nt.links.new; N = lambda k, **kw: [n := nt.nodes.new(k), [setattr(n, a, b) for a, b in kw.items()]][0]; b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/export/Crusted/crystals.fbx'
+export finished in 0.5562 sec.
+Warning: Mesh 'Brute__clavicle_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__clavicle_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__hand_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__hand_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__head.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__lowerarm_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__lowerarm_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__spine_02.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__spine_03.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__thigh_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__upperarm_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Brute__upperarm_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Burster__clavicle_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Burster__head.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Burster__pelvis.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Burster__spine_01.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Burster__spine_02.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Burster__spine_03.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Burster__thigh_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Howler__clavicle_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Howler__clavicle_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Howler__head.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Howler__lowerarm_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Howler__lowerarm_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Howler__neck_01.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Howler__spine_03.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Runner__calf_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Runner__clavicle_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Runner__hand_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Runner__hand_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Runner__head.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Runner__lowerarm_l.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Runner__lowerarm_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Runner__spine_03.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Spitter__hand_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Spitter__head.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Spitter__lowerarm_r.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Spitter__neck_01.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Spitter__spine_03.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Gear base 8s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Gear mr 15s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Gear normal 24s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Gear ao 34s
+CRUST_OK body ferrymen
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

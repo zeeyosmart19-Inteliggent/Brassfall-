@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace Brassfall.Sim
 {
-    public enum GameMode : byte { LastUnit, Crossfire, BreachCharge, Longshot, ArmoryClimb, Holdpoints, LoneWolf, Colours, Holdout }
+    public enum GameMode : byte { LastUnit, Crossfire, BreachCharge, Longshot, ArmoryClimb, Holdpoints, LoneWolf, Colours, Holdout, Blades, Outbreak, Convoy, Recovery, Range }
     public enum FlagEvent : byte { Taken, Dropped, Returned, Captured }
     public enum MatchPhase : byte { Buying, Live, RoundOver, Finished }
-    public enum RoundEnd : byte { None, Eliminated, TimeUp, ChargeBlown, ChargeDefused }
+    public enum RoundEnd : byte { None, Eliminated, TimeUp, ChargeBlown, ChargeDefused, Delivered }
     public enum Throwable : byte { Frag, Flash, Smoke }
 
     [Serializable]
@@ -17,6 +17,12 @@ namespace Brassfall.Sim
         public float BuyTime = 12f, RoundTime = 105f, OverTime = 5f, MatchTime = 480f, Respawn = 4f;
         public float ChargeTime = 38f, PlantTime = 3.2f, DefuseTime = 7f, KitDefuseTime = 4f;
         public bool Rounds => Mode is GameMode.LastUnit or GameMode.BreachCharge;
+        /// <summary>For what is left to chance: who turns first, where a crate lies. CratePlaces: how many hiding places the map has.</summary>
+        public int Seed = 1, CratePlaces = 3;
+        /// <summary>One player alone with targets. Nothing ends it.</summary>
+        public bool Practice => Mode == GameMode.Range;
+        /// <summary>Everybody starts as a survivor, and whoever dies changes sides.</summary>
+        public bool Infects => Mode == GameMode.Outbreak;
         /// <summary>Holdout: how many players stand together against the waves. KillsToWin is the number of waves there.</summary>
         public int Defenders = 4;
         public bool Waves => Mode == GameMode.Holdout;
@@ -25,9 +31,9 @@ namespace Brassfall.Sim
         /// <summary>Everyone for themselves: every player is a team of one.</summary>
         public bool Solo => Mode == GameMode.LoneWolf;
         /// <summary>Modes that hand out the guns themselves. Nothing can be bought there.</summary>
-        public bool FixedGuns => Mode is GameMode.Longshot or GameMode.ArmoryClimb;
+        public bool FixedGuns => Mode is GameMode.Longshot or GameMode.ArmoryClimb or GameMode.Blades;
         /// <summary>A sensible target for each mode without rounds.</summary>
-        public static int Target(GameMode m, int perTeam) => m switch { GameMode.ArmoryClimb => MatchRules.Ladder.Length * MatchRules.KillsPerGun, GameMode.Holdpoints => 150, GameMode.LoneWolf => 20, GameMode.Colours => 3, GameMode.Holdout => 20, _ => 10 * perTeam };
+        public static int Target(GameMode m, int perTeam) => m switch { GameMode.ArmoryClimb => MatchRules.Ladder.Length * MatchRules.KillsPerGun, GameMode.Holdpoints => 150, GameMode.LoneWolf => 20, GameMode.Colours => 3, GameMode.Holdout => 20, GameMode.Blades => 6 * perTeam, GameMode.Recovery => 3, GameMode.Convoy => 101, _ => 10 * perTeam };
     }
 
     /// <summary>All money rules in one place.</summary>
@@ -45,6 +51,8 @@ namespace Brassfall.Sim
     {
         public int Id, Team, Money = Economy.Start, Kills, Deaths, Assists, Heads, Armor;
         public bool Alive = true, Helmet, Kit; public float RespawnIn;
+        /// <summary>Outbreak: what this player has become, how often it was first, and whether it was killed since.</summary>
+        public Crust Crust; public int FirstTurned; public bool Killed;
         /// <summary>Seconds since this player last came into the match.</summary>
         public float Fresh { get => fresh; set { if (value < fresh) Swapped = 0f; fresh = value; } } float fresh;
         /// <summary>When, on the same clock, the last gun was changed in the middle of a fight. 0 if none was.</summary>
@@ -56,7 +64,7 @@ namespace Brassfall.Sim
     }
 
     /// <summary>Rounds, money, scoring and the charge. No scenes, no physics, so every rule can be tested directly.</summary>
-    public sealed class MatchRules
+    public sealed partial class MatchRules
     {
         public readonly MatchConfig Config; public readonly PlayerCard[] Cards;
         public MatchPhase Phase { get; private set; } = MatchPhase.Buying;
@@ -149,7 +157,7 @@ namespace Brassfall.Sim
             for (int i = 0; i < teams.Length; i++) Cards[i] = new PlayerCard { Id = i, Team = teams[i] };
         }
 
-        public void Begin() { Phase = MatchPhase.Buying; Clock = Config.Waves ? Break : Config.Rounds ? Config.BuyTime : 3f; ResetCharge(); if (Config.Waves) { Score[Raiders] = Waiting = WaveSize(Round, Config.Defenders); foreach (var c in Cards) if (c.Team == Raiders) c.Alive = false; else c.Money = 2600; } RoundBegan?.Invoke(); }
+        public void Begin() { Phase = MatchPhase.Buying; Clock = Config.Waves ? Break : Config.Infects ? 15f : Config.Mode == GameMode.Convoy ? 10f : Config.Practice ? 0.1f : Config.Rounds ? Config.BuyTime : 3f; ResetCharge(); if (Config.Waves) { Score[Raiders] = Waiting = WaveSize(Round, Config.Defenders); foreach (var c in Cards) if (c.Team == Raiders) c.Alive = false; else c.Money = 2600; } RoundBegan?.Invoke(); }
         public int Living(int team) { int n = 0; foreach (var c in Cards) if (c.Team == team && c.Alive) n++; return n; }
         void ResetCharge() { Planted = false; Site = null; Worker = Carrier = -1; WorkDone = 0f; }
 
@@ -157,23 +165,24 @@ namespace Brassfall.Sim
         {
             if (Phase is MatchPhase.Finished or MatchPhase.Buying) return;
             var v = Cards[victim]; if (!v.Alive) return;
-            v.Alive = false; v.Deaths++; DropFlag(victim);
+            v.Alive = false; v.Deaths++; DropFlag(victim); DropCrate(victim);
             if (!Config.Rounds) v.RespawnIn = Config.Waves ? 2f : Config.Respawn * (Config.Mode == GameMode.Colours ? 1.75f : 1f) * (Cornered(v.Team) ? 0.4f : 1f);
             if (attacker >= 0 && attacker != victim && Cards[attacker].Team != v.Team)
             {
                 var a = Cards[attacker]; a.Kills++; if (head) a.Heads++;
                 if (Phase == MatchPhase.Live)
                 {
-                    if (Config.Mode is GameMode.Crossfire or GameMode.Longshot or GameMode.LoneWolf) Score[a.Team]++;
+                    if (Config.Mode is GameMode.Crossfire or GameMode.Longshot or GameMode.LoneWolf or GameMode.Blades) Score[a.Team]++;
                     else if (Config.Mode == GameMode.ArmoryClimb) { Score[a.Team] = Mathf.Max(Score[a.Team], a.Kills); if (a.Kills % KillsPerGun == 0 && a.Kills < Ladder.Length * KillsPerGun) { Issue(attacker); Climbed?.Invoke(attacker); } }
                 }
             }
+            if (Config.Infects && Phase == MatchPhase.Live) { if (v.Crust == Crust.None) { Turn(victim); v.RespawnIn = TurnDelay; Infected?.Invoke(victim); } else { v.Killed = true; v.RespawnIn = CrustBack(People, Cards.Length - People); } }
             if (assist >= 0 && assist != attacker && assist != victim) { Cards[assist].Assists++; Cards[assist].Earn(100); }
         }
         /// <summary>Gives a player the guns this mode wants them to have.</summary>
         public void Issue(int player)
         {
-            var c = Cards[player]; if (!Config.FixedGuns) return; string gun = Config.Mode == GameMode.Longshot ? "ostrand_horizon" : Ladder[Rung(c)]; bool pistol = WeaponCatalog.Get(gun).Sidearm; c.Primary = pistol ? null : gun; c.Sidearm = pistol ? gun : null; c.Armor = 100;
+            var c = Cards[player]; if (c.Crust != Crust.None) { c.Primary = null; c.Sidearm = CrustWeapon(c.Crust); c.Armor = 0; return; } if (!Config.FixedGuns) return; if (Config.Mode == GameMode.Blades) { c.Primary = null; c.Sidearm = WeaponCatalog.Knife; c.Armor = 0; return; } string gun = Config.Mode == GameMode.Longshot ? "ostrand_horizon" : Ladder[Rung(c)]; bool pistol = WeaponCatalog.Get(gun).Sidearm; c.Primary = pistol ? null : gun; c.Sidearm = pistol ? gun : null; c.Armor = 100;
         }
 
         /// <summary>How many of each team stand in an area this tick. Two turn it twice as fast as one. With both teams inside it waits.</summary>
@@ -191,9 +200,9 @@ namespace Brassfall.Sim
 
         /// <summary>Where everything is free, armor and grenades only come right after spawning, and a gun can be changed every few seconds. Otherwise a swap would be an instant reload.</summary>
         public const float FreshTime = 12f, SwapWait = 10f;
-        bool Trading(int player) => !Config.FixedGuns && Cards[player].Alive && Phase is (MatchPhase.Buying or MatchPhase.Live);
+        bool Trading(int player) => !Config.FixedGuns && Cards[player].Crust == Crust.None && Cards[player].Alive && Phase is (MatchPhase.Buying or MatchPhase.Live);
         /// <summary>Armor, grenades and the kit. In modes with money they can be bought at any time.</summary>
-        public bool CanBuy(int player) => Trading(player) && (Config.Money || Phase == MatchPhase.Buying || Cards[player].Fresh < FreshTime);
+        public bool CanBuy(int player) => Trading(player) && (Config.Money || Config.Practice || Phase == MatchPhase.Buying || Cards[player].Fresh < FreshTime);
         public bool CanBuyGun(int player) => CanBuy(player) || Trading(player) && WaitForGun(player) <= 0f;
         /// <summary>Seconds until the next free gun.</summary>
         public float WaitForGun(int player) { var c = Cards[player]; return c.Swapped > 0f ? Mathf.Max(0f, SwapWait - (c.Fresh - c.Swapped)) : 0f; }
@@ -201,8 +210,8 @@ namespace Brassfall.Sim
         public bool Buy(int player, string weapon)
         {
             var w = WeaponCatalog.Get(weapon); var c = Cards[player];
-            if (w == null || !CanBuyGun(player) || (w.Sidearm ? c.Sidearm : c.Primary) == weapon || !Pay(c, w.Price)) return false;
-            if (w.Sidearm) c.Sidearm = weapon; else c.Primary = weapon; if (!Config.Money && c.Fresh >= FreshTime) c.Swapped = c.Fresh;
+            if (w == null || w.Melee || !CanBuyGun(player) || (w.Sidearm ? c.Sidearm : c.Primary) == weapon || !Pay(c, w.Price)) return false;
+            if (w.Sidearm) c.Sidearm = weapon; else c.Primary = weapon; if (!Config.Money && !Config.Practice && c.Fresh >= FreshTime) c.Swapped = c.Fresh;
             return true;
         }
         public bool BuyArmor(int player)
@@ -240,8 +249,9 @@ namespace Brassfall.Sim
             if (Phase == MatchPhase.Finished) return;
             Clock -= dt;
             if (Worker >= 0) { idle += dt; if (idle > dt * 2.5f || !Cards[Worker].Alive) { Worker = -1; WorkDone = 0f; } else if (idle < 0f) idle = 0f; }
-            if (Phase == MatchPhase.Buying && Clock <= 0f) { Phase = MatchPhase.Live; Clock = Config.Waves ? WaveTime : Config.Rounds ? Config.RoundTime : Config.MatchTime; RoundLive?.Invoke(); return; }
+            if (Phase == MatchPhase.Buying && Clock <= 0f) { Phase = MatchPhase.Live; Clock = Config.Waves ? WaveTime : Config.Rounds || Config.Infects || Config.Mode == GameMode.Convoy ? Config.RoundTime : Config.MatchTime; if (Config.Infects) BreakOut(); RoundLive?.Invoke(); return; }
             if (Phase == MatchPhase.RoundOver) { if (Clock <= 0f) NextRound(); return; }
+            if (Config.Practice) { Clock = 0f; StepRespawns(dt); return; } if (Config.Infects) { if (Phase == MatchPhase.Live) StepOutbreak(dt); return; } if (Config.Mode == GameMode.Convoy) { StepConvoy(dt); return; } if (Config.Mode == GameMode.Recovery) StepCrate(dt);
             if (Config.Waves) { StepWave(dt); return; }
             if (Config.Mode == GameMode.Holdpoints && Phase == MatchPhase.Live && (pointIn -= dt) <= 0f) { pointIn += PointEvery; foreach (int o in Owner) if (o >= 0 && Score[o] < Config.KillsToWin) Score[o]++; }
             if (Config.Mode == GameMode.Colours && Phase == MatchPhase.Live) for (int t = 0; t < 2; t++) if (!FlagHome[t] && FlagBy[t] < 0 && (flagLeft[t] -= dt) <= 0f) SendHome(t, -1);
@@ -271,7 +281,7 @@ namespace Brassfall.Sim
                 bool won = t == winner; Streak[t] = won || winner < 0 ? 0 : Streak[t] + 1; if (won) Score[t]++;
                 int pay = won ? Economy.Win : winner < 0 ? Economy.LossBase : Economy.Loss(Streak[t]);
                 if (!won && Planted && t == Attackers) pay += Economy.PlantedLoss;
-                foreach (var c in Cards) if (c.Team == t) c.Earn(pay);
+                if (Config.Money) foreach (var c in Cards) if (c.Team == t) c.Earn(pay);
             }
             RoundEnded?.Invoke(winner, how);
             if (winner >= 0 && Score[winner] >= Config.RoundsToWin) Finish(winner);
@@ -280,7 +290,7 @@ namespace Brassfall.Sim
 
         void NextRound()
         {
-            Round++;
+            Round++; if (Config.Infects) Heal(); if (Config.Mode == GameMode.Convoy) { Swapped = true; Progress = 0f; alone = 0f; Rolling = 0; Blocked = false; }
             foreach (var c in Cards) { if (!c.Alive) c.LoseEquipment(); c.Alive = true; }
             if (Config.Rounds && !Swapped && Round > Config.SwapAfter)
             {   // Teams trade ends (and roles, where there are any) once, so no map favours a team. Everyone starts fresh so nobody carries an advantage over.
@@ -295,7 +305,7 @@ namespace Brassfall.Sim
         {
             var was = Phase; bool planted = Planted; int round = Round; Phase = c.Phase; Clock = c.Clock; Round = c.Round; if (Config.Solo) foreach (var p in Cards) Score[p.Team] = p.Kills; else { Score[0] = c.West; Score[1] = c.East; } Swapped = c.Swapped; Planted = c.Planted; Site = c.Site; ChargeLeft = c.ChargeLeft; Carrier = c.Carrier; Worker = c.Worker; WorkDone = c.WorkDone; LastWinner = c.LastWinner; LastEnd = c.LastEnd; Winner = c.Winner;
             if (was != MatchPhase.Buying && Phase == MatchPhase.Buying || round != Round) RoundBegan?.Invoke(); if (was != MatchPhase.Live && Phase == MatchPhase.Live) RoundLive?.Invoke(); if (!planted && Planted) ChargePlanted?.Invoke();
-            if (Config.Rounds && was != MatchPhase.RoundOver && (Phase == MatchPhase.RoundOver || Phase == MatchPhase.Finished && was != MatchPhase.Finished)) RoundEnded?.Invoke(LastWinner, LastEnd); if (was != MatchPhase.Finished && Phase == MatchPhase.Finished) Finished?.Invoke(Winner);
+            if ((Config.Rounds || Config.Infects || Config.Mode == GameMode.Convoy) && was != MatchPhase.RoundOver && (Phase == MatchPhase.RoundOver || Phase == MatchPhase.Finished && was != MatchPhase.Finished)) RoundEnded?.Invoke(LastWinner, LastEnd); if (was != MatchPhase.Finished && Phase == MatchPhase.Finished) Finished?.Invoke(Winner);
         }
         void Finish(int winner) { Phase = MatchPhase.Finished; Winner = winner; Finished?.Invoke(winner); }
     }

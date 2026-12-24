@@ -86,7 +86,7 @@ namespace Brassfall.Characters
             }
 
             transform.localPosition = Vector3.Lerp(Rig.Hip, Rig.Aim, aim) + bob * hip + kick + new Vector3(-sway.x * 0.0025f, sway.y * 0.0025f, 0f) * hip + lift + new Vector3(0f, push * 0.005f, push * 0.006f) + new Vector3(0.04f, -0.42f, -0.06f) * away + new Vector3(0.05f, -0.09f, -0.03f) * swing + new Vector3(0f, -0.02f, -0.01f) * sprint;
-            transform.localRotation = Quaternion.Euler(twist + roll * hip + new Vector3(sway.y * 0.7f, -sway.x * 0.9f, -sway.x * 0.8f) * hip + new Vector3(12f, -22f, 6f) * sprint + new Vector3(0f, -2.5f, 0f) * hip + new Vector3(38f, -12f, 8f) * away + new Vector3(16f, 10f, -14f) * swing) * tilt;
+            transform.localRotation = Quaternion.Euler(twist + roll * hip + new Vector3(sway.y * 0.7f, -sway.x * 0.9f, -sway.x * 0.8f) * hip + new Vector3(12f, -22f, 6f) * sprint + new Vector3(0f, -2.5f, 0f) * hip + new Vector3(38f, -12f, 8f) * away + new Vector3(16f, 10f, -14f) * swing) * tilt * Quaternion.Euler(Rig.Turn); bool bare = Shooter.Info.Melee && Arms != null && Owner != null && Owner.isActiveAndEnabled && Owner.Bare; if (bare) BareRight(away);
 
             float pump = 0f, bolt = 0f, turn = 0f, eject = 0.03f;
             switch (Rig.Action)
@@ -99,7 +99,7 @@ namespace Brassfall.Characters
             if (Arms != null)
             {
                 var view = Quaternion.Inverse(transform.localRotation); var task = new WeaponArms.Task { Aim = aim, Pump = Rig.Travel * pump, Load = load, A = recA, B = recB, K = recK, Shells = shells, Slide = slide, Magazine = shells ? new Vector3(0.002f, -0.036f, 0.06f) : MagazineBase, Bolt = Rig.Charge, View = view, Head = view * (Head - transform.localPosition), Knob = BoltKnob, Reach = turn, Back = Rig.Action == GunAction.Bolt ? bolt * Rig.Travel : 0f };
-                if (swing > 0f) Throw(ref task, view, swing, thrown); loose = Arms.Pose(task, dt); Hold(swing > 0.3f && thrown < Shooter.ThrowRelease, task);
+                if (bare) BareLeft(ref task, view, away); else if (swing > 0f) Throw(ref task, view, swing, thrown); loose = Arms.Pose(task, dt); Hold(swing > 0.3f && thrown < Shooter.ThrowRelease, task);
             }
             if (!slide) bolt = Mathf.Max(bolt, loose.Bolt * 0.05f / Mathf.Max(Rig.Travel, 0.05f)); else if (dry && reloading && progress >= HandWork.RackEnd) bolt = 1f - Mathf.Clamp01((progress - HandWork.RackEnd) * 18f);
 
@@ -129,6 +129,26 @@ namespace Brassfall.Characters
         {
             Vector3 hand = Owner.BoneOf("hand_l").position, along = Owner.BoneOf("middle_01_l").position - hand, across = Owner.BoneOf("index_01_l").position - Owner.BoneOf("pinky_01_l").position; var eye = transform.parent; Vector3 Seen(Vector3 way) => view * eye.InverseTransformDirection(way);
             task.Free = swing; task.FreeWrist = view * (Head + eye.InverseTransformDirection(hand - Owner.BoneOf("head").position) + ThrowShift - transform.localPosition); task.FreeLook = Quaternion.LookRotation(Seen(along), Seen(Vector3.Cross(across, along))); task.FreeWay = Seen(Owner.BoneOf("lowerarm_l").position - hand).normalized; task.Open = Mathf.InverseLerp(Shooter.ThrowRelease - 0.04f, Shooter.ThrowRelease + 0.03f, time);
+        }
+        /// <summary>A picture shows less than two eyes do, so hands without a gun are shown a little higher and further away.</summary>
+        static readonly Vector3 BareShift = new(0.01f, 0.27f, 0.12f);
+        /// <summary>Recorded hands swing far out. This keeps them inside the picture without ever stopping them hard.</summary>
+        static float Soft(float v, float most) => most * (float)Math.Tanh(v / most);
+        void Seen(bool left, out Vector3 wrist, out Quaternion look, out Vector3 fore)
+        {
+            string s = left ? "_l" : "_r"; var eye = transform.parent; Vector3 hand = Owner.BoneOf("hand" + s).position, along = eye.InverseTransformDirection(Owner.BoneOf("middle_01" + s).position - hand), across = eye.InverseTransformDirection(Owner.BoneOf("index_01" + s).position - Owner.BoneOf("pinky_01" + s).position);
+            wrist = Head + eye.InverseTransformDirection(hand - Owner.BoneOf("head").position) + BareShift; wrist.z = Mathf.Max(wrist.z, 0.27f); wrist.x = Soft(wrist.x, wrist.z * 0.66f); wrist.y = Soft(wrist.y + wrist.z * 0.08f, wrist.z * 0.36f) - wrist.z * 0.08f; look = Quaternion.LookRotation(along, Vector3.Cross(across, along) * (left ? 1f : -1f)); fore = eye.InverseTransformDirection(Owner.BoneOf("lowerarm" + s).position - hand).normalized;
+        }
+        /// <summary>The blade goes where the recorded right hand goes. At the ready it rests in the corner of the picture, and the Crusted always show the recorded hands.</summary>
+        void BareRight(float away)
+        {
+            Seen(false, out var wrist, out var look, out _); var turn = look * Quaternion.Inverse(Arms.GripLook); float k = Rig.Bare ? 1f : Owner.Blow; var at = wrist - turn * Arms.GripWrist + new Vector3(0.04f, -0.42f, -0.06f) * away;
+            transform.localPosition = Vector3.Lerp(transform.localPosition, at, k); transform.localRotation = Quaternion.Slerp(transform.localRotation, turn, k);
+        }
+        void BareLeft(ref WeaponArms.Task task, Quaternion view, float away)
+        {
+            Seen(true, out var wrist, out var look, out var fore); wrist += Rig.Bare ? new Vector3(0f, -0.4f, 0f) * away : new Vector3(-0.05f, -0.62f + 0.50f * Mathf.SmoothStep(0f, 1f, Owner.Blow) - 0.3f * away, 0.10f); task.Free = 1f; task.FreeWrist = view * (wrist - transform.localPosition); task.FreeLook = view * look; task.FreeWay = view * fore; task.Open = Rig.Bare ? Owner.Open * 1.4f : 0.15f;
+            Seen(false, out _, out _, out var right); task.RightWay = view * right; task.RightFree = Rig.Bare ? 1f : Owner.Blow; task.RightOpen = Rig.Bare ? Owner.Open * 1.4f : 0f; task.Fist = !Rig.Bare;
         }
         void Hold(bool on, in WeaponArms.Task task)
         {

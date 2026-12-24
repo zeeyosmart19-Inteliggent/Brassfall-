@@ -1,0 +1,40 @@
+FBX version: 7400
+GROUPS {'Sleeve_R': ['Hand'], 'Glove_R': ['Hand', 'index_1', 'index_2', 'index_3', 'middle_1', 'middle_2', 'middle_3', 'ring_1', 'ring_2', 'ring_3', 'little_1', 'little_2', 'little_3', 'thumb_1', 'thumb_2', 'thumb_3']}
+GREW Crystal 68
+GREW Crystal 91
+CRYSTAL TRIS {'Crystal': 6324} height 0.032360583543777466
+/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/crust.py:11: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; L = nt.links.new; N = lambda k, **kw: [n := nt.nodes.new(k), [setattr(n, a, b) for a, b in kw.items()]][0]; b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/export/Crusted/arm/crystals_R.fbx'
+export finished in 0.0469 sec.
+Warning: Mesh 'Crystal__Hand.002' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Crystal__Hand.003' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Crystal__index_1.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Crystal__little_1.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Crystal__middle_1.001' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove base 2s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove mr 3s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove normal 5s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Glove ao 11s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve base 14s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve mr 16s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve normal 19s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED Sleeve ao 26s
+CRUST_OK arm R
+/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/crust.py:111: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  def final(m, files): m.use_nodes = True; nt = m.node_tree; b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); L = nt.links.new; L(tex(m, "b", files + "_BaseColor.png", True).outputs[0], b.inputs["Base Color"]); q = tex(m, "m", files + "_Mask.png", False); iv = nt.nodes.new("ShaderNodeInvert"); L(q.outputs["Alpha"], iv.inputs["Color"]); L(iv.outputs[0], b.inputs["Roughness"]); nm = nt.nodes.new("ShaderNodeNormalMap"); L(tex(m, "n", files + "_Normal.png", False).outputs[0], nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
+/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Characters/crust.py:115: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w = bpy.data.worlds.new("W"); scene.world = w; w.use_nodes = True; nt = w.node_tree; bg = next(n for n in nt.nodes if n.type == "BACKGROUND"); e = nt.nodes.new("ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(os.path.dirname(HERE) + "/HDRI/belfast_sunset.hdr"); nt.links.new(e.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 1.2
+00:36.765  render           | Saved: '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/captures/crust/arm_Crystal.png'
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit
