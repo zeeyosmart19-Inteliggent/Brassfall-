@@ -40,7 +40,8 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - Cause of the 30 frames: screen sync on macOS in Low Power Mode, not the graphics. Drydock, full screen 3024x1964: with sync 33.3 ms, with the game's own timing 16.7 ms (p99 17.6). A smaller picture changed nothing under sync.
 - `FrameKeeper` sets 60 without screen sync and trims the inner size to 72% at the least when graphics are too slow (`FrameBudget`, tested). Settings: "Steady 60 frames"; Off goes back to screen sync.
 - Measured on a mostly quiet Mac: Drydock Nine 60 (no slow frame), Kiln Street 60 (3 of 356 frames slow, other programs used the processor).
-- [ ] Repeat `docs/map-speed.sh` for TurbineHall Sanatorium MonsoonMarket ColdLedger Line6Terminus RedQuarry: another game used up to 100% of the graphics during those runs
+- All eight maps run at 60 (median 16.7 ms). Frames over 33 ms in 6 seconds: Drydock, Turbine Hall, Sanatorium and Line 6 none, Kiln Street 3, Cold Ledger 8, Monsoon Market 9, Red Quarry 13.
+- [ ] Find the slow frames on Monsoon Market (Mac was quiet) and repeat Cold Ledger and Red Quarry (other programs were busy, so theirs may not be the game's fault)
 - [ ] Without screen sync the picture could tear. Pictures cannot show that, a person has to look
 - Holdout: 1 to 4 players, 20 waves, shop between waves, raiders get stronger. Played online with a host and two guests. `docs/holdout.sh`: Regular bots alone reach wave 4 to 9.
 - [ ] Nobody has reached wave 20 in the real game yet, so speed and difficulty of late waves are only known from the rules test
