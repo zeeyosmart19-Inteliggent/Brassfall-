@@ -6,10 +6,21 @@ namespace Brassfall.Editor
         /// <summary>Batch: -executeMethod Brassfall.Editor.BuildTool.MacDevelopment</summary>
         public static void MacDevelopment() => Build(BuildTarget.StandaloneOSX, "../Builds/Mac/Brassfall.app", BuildOptions.Development);
         public static void MacRelease() => Build(BuildTarget.StandaloneOSX, "../Builds/MacRelease/Brassfall.app", BuildOptions.None);
+        /// <summary>Tells macOS that this is a game that may have the processor and the graphics first while it fills the screen.</summary>
+        [UnityEditor.Callbacks.PostProcessBuild]
+        static void GameMode(BuildTarget target, string path)
+        {
+            if (target != BuildTarget.StandaloneOSX) return; string file = path + "/Contents/Info.plist"; string text = System.IO.File.ReadAllText(file); if (text.Contains("LSSupportsGameMode")) return; int end = text.LastIndexOf("</dict>", System.StringComparison.Ordinal);
+            if (end > 0) System.IO.File.WriteAllText(file, text.Insert(end, "<key>LSSupportsGameMode</key><true/>\n<key>GCSupportsGameMode</key><true/>\n"));
+        }
+        /// <summary>Batch step: which choices the physics thread setting has.</summary>
+        public static void PhysicsThreads() { var p = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/DynamicsManager.asset")[0]).FindProperty("m_ThreadingMode"); Debug.Log("PHYSICS_OK " + p.propertyType + " " + string.Join(",", p.propertyType == SerializedPropertyType.Enum ? p.enumNames : new string[0]) + " now " + p.intValue); }
         static void Build(BuildTarget target, string path, BuildOptions options)
         {
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = path, target = target, options = options });
+            // The note about Game Mode changes a signed file, so the local signature is made again.
+            if (target == BuildTarget.StandaloneOSX && report.summary.result == BuildResult.Succeeded) { using var sign = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/codesign", $"--force --deep --sign - \"{System.IO.Path.GetFullPath(path)}\"") { UseShellExecute = false }); sign.WaitForExit(); if (sign.ExitCode != 0) Debug.LogError("Signing failed"); }
             Debug.Log($"BUILD_{report.summary.result} errors={report.summary.totalErrors} bytes={report.summary.totalSize} time={report.summary.totalTime}");
             Batch.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 4);
         }

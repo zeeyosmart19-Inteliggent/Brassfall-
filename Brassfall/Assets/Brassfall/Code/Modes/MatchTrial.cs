@@ -17,8 +17,18 @@ namespace Brassfall.Modes
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() { if (Application.isEditor || !Wanted) return; UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, _) => { if (Brassfall.Core.MapList.Find(s.name) >= 0) new GameObject("MatchTrial").AddComponent<MatchTrial>(); }; }
 
+        /// <summary>Tries another layout or defence without a new build: "-bfHome w,e" and "-bfAhead w,e" move the starts away from the middle, "-bfZoneShift a,b,c" moves the zones along x, "-bfDefend range,count,spares,probes".</summary>
+        static void Tune()
+        {
+            float[] Numbers(string key) { string s = Arg(key, ""); return s == "" ? null : s.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); }
+            var home = Numbers("-bfHome"); var ahead = Numbers("-bfAhead"); foreach (var s in FindObjectsByType<Brassfall.World.SpawnPoint>()) { var by = s.Forward ? ahead : home; if (by != null) s.transform.position += Vector3.right * (s.Team == 0 ? -by[0] : by[1]); }
+            var zones = Numbers("-bfZoneShift"); if (zones != null) { int i = 0; foreach (var z in FindObjectsByType<Brassfall.World.ObjectiveZone>().OrderBy(z => z.Label)) z.transform.position += Vector3.right * zones[i++]; }
+            var d = Numbers("-bfDefend"); if (d != null) { BotBrain.ThreatRange = d[0]; BotBrain.ThreatCount = (int)d[1]; BotBrain.Spares = (int)d[2]; BotBrain.Probes = (int)d[3]; if (d.Length > 4) BotSenses.HoldEdge = d[4]; if (d.Length > 5) BotBrain.Nooks = (int)d[5]; if (d.Length > 6) BotBrain.TryHold = d[6]; }
+        }
+
         void Start()
         {
+            Tune();
             left = int.Parse(Arg("-bfTrial", "1")); seed = int.Parse(Arg("-bfSeed", "1")); mode = Enum.Parse<GameMode>(Arg("-bfMode", "LastUnit")); level = Enum.Parse<BotLevel>(Arg("-bfLevel", "Regular")); toWin = int.Parse(Arg("-bfRounds", "9"));
             foreach (var p in FindObjectsByType<LocalPlayer>()) p.gameObject.SetActive(false); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; Application.runInBackground = true; Next();
         }

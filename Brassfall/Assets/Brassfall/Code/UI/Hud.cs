@@ -38,7 +38,7 @@ namespace Brassfall.UI
 
             note = Kit.Label(root, "Note", Mid, new Vector2(0f, 190f), new Vector2(1200f, 60f), "", 42f, Kit.Paper, TextAlignmentOptions.Center, true); Shade(note); hint = Kit.Label(root, "Hint", new Vector2(0.5f, 0f), new Vector2(0f, 190f), new Vector2(1200f, 40f), "", 25f, Kit.Paper, TextAlignmentOptions.Center, true); Shade(hint); watching = Kit.Label(root, "Watching", new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(900f, 44f), "", 30f, Kit.Paper, TextAlignmentOptions.Center, true); Shade(watching);
             progressBox = Kit.Box(root, "Progress", Mid, new Vector2(0f, -120f), new Vector2(360f, 14f)); progress = Meter(progressBox, "Bar", Vector2.zero, new Vector2(360f, 14f), Kit.Brass); progressBox.gameObject.SetActive(false);
-            for (int i = 0; i < 6; i++) { var b = Kit.Box(root, "Feed", Vector2.one, new Vector2(-42f, -24f - i * 42f), new Vector2(560f, 36f)); var plate = Kit.Paint(b, Color.clear); var t = Kit.Text(b, "Text", "", 22f, Kit.Paper, TextAlignmentOptions.Right, true); t.margin = new Vector4(14f, 0f, 14f, 0f); feed.Add(new Line { Box = b, Text = t, Plate = plate }); }
+            for (int i = 0; i < 6; i++) { var b = Kit.Box(root, "Feed", Vector2.one, new Vector2(-42f, -24f - i * 42f), new Vector2(560f, 36f)); var plate = Kit.Paint(b, Color.clear); var t = Kit.Text(b, "Text", "", 22f, Kit.Paper, TextAlignmentOptions.Right, true); t.margin = new Vector4(14f, 0f, 14f, 0f); feed.Add(new Line { Box = b, Text = t, Plate = plate }); Ready(t, "<color=#FFFFFF>Brannel</color>  <size=80%>[Corvane AR-1  HEAD]</size>  <color=#FFFFFF>Dunmore</color>"); } Ready(note, "Half-time. The teams trade ends. Stop them"); Ready(watching, "Watching Brannel Dunmore");
             for (int z = 0; z < 3; z++)
             {   // Holdpoints: one plate per area under the clock, and a marker floating over each area.
                 areas[z] = Kit.Box(root, "Area", new Vector2(0.5f, 1f), new Vector2((z - 1) * 64f, -104f), new Vector2(54f, 40f)); Kit.Paint(areas[z], Kit.Ink); areaFill[z] = Kit.Paint(Kit.Box(areas[z], "Fill", Vector2.zero, Vector2.one, new Vector2(0f, 0f), Vector2.zero, Vector2.zero), Color.clear); areaName[z] = Kit.Label(areas[z], "Name", Mid, Vector2.zero, new Vector2(54f, 40f), "ABC"[z].ToString(), 27f, Kit.Paper, TextAlignmentOptions.Center, true);
@@ -99,6 +99,8 @@ namespace Brassfall.UI
             hurt = 0f; var r = Match.Rules; if (!Match.Config.Rounds) return; bool half = r.Swapped && r.Round == Match.Config.SwapAfter + 1;
             Say(half ? L.T("Half-time. The teams trade ends.") : L.T("Round") + " " + r.Round, half ? 5f : 2.5f);
         }
+        /// <summary>Lays a text out once while loading, so that its first real use in a fight costs nothing.</summary>
+        static void Ready(TextMeshProUGUI t, string sample) { string was = t.text; t.text = sample; t.GetPreferredValues(sample, 2000f, 36f); t.ForceMeshUpdate(true, true); t.text = was; }
         public void Say(string text, float seconds) { note.text = text; noteLeft = seconds; }
 
         void Feed(Fighter killer, Fighter victim, WeaponInfo w, bool head)

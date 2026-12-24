@@ -176,3 +176,17 @@ Credits|Créditos|Créditos|Crédits|Mitwirkende|Crediti|Autorzy|Emeği geçenle
 Recorded movement|Movimiento grabado|Movimento gravado|Mouvements enregistrés|Aufgezeichnete Bewegungen|Movimenti registrati|Nagrany ruch|Kaydedilmiş hareketler|Записанные движения|Записані рухи|Opgenomen bewegingen|Gerakan rekaman
 Surfaces, props and sky|Superficies, objetos y cielo|Superfícies, objetos e céu|Surfaces, objets et ciel|Oberflächen, Objekte und Himmel|Superfici, oggetti e cielo|Powierzchnie, obiekty i niebo|Yüzeyler, nesneler ve gökyüzü|Поверхности, предметы и небо|Поверхні, предмети та небо|Oppervlakken, voorwerpen en lucht|Permukaan, benda, dan langit
 Bodies|Cuerpos|Corpos|Corps|Körper|Corpi|Ciała|Bedenler|Тела|Тіла|Lichamen|Tubuh
+Sound|Sonido|Som|Son|Ton|Audio|Dźwięk|Ses|Звук|Звук|Geluid|Suara
+All sound|Todo el sonido|Todo o som|Tous les sons|Alle Töne|Tutto l'audio|Wszystkie dźwięki|Tüm sesler|Весь звук|Увесь звук|Al het geluid|Semua suara
+Music|Música|Música|Musique|Musik|Musica|Muzyka|Müzik|Музыка|Музика|Muziek|Musik
+Gunfire|Disparos|Tiros|Tirs|Schüsse|Spari|Strzały|Silah sesleri|Выстрелы|Постріли|Geweervuur|Tembakan
+Explosions|Explosiones|Explosões|Explosions|Explosionen|Esplosioni|Wybuchy|Patlamalar|Взрывы|Вибухи|Explosies|Ledakan
+Footsteps|Pasos|Passos|Pas|Schritte|Passi|Kroki|Ayak sesleri|Шаги|Кроки|Voetstappen|Langkah kaki
+Weapon handling|Manejo de armas|Manuseio de armas|Manipulation des armes|Waffenhandhabung|Uso delle armi|Obsługa broni|Silah kullanımı|Звуки оружия|Звуки зброї|Wapenbediening|Penanganan senjata
+Hits and impacts|Impactos|Impactos|Impacts|Treffer|Colpi e impatti|Trafienia|İsabetler|Попадания|Влучання|Treffers|Kena dan benturan
+Surroundings|Entorno|Ambiente|Environnement|Umgebung|Ambiente|Otoczenie|Çevre|Окружение|Довкілля|Omgeving|Lingkungan
+Signals and radio|Señales y radio|Sinais e rádio|Signaux et radio|Signale und Funk|Segnali e radio|Sygnały i radio|Sinyaller ve telsiz|Сигналы и рация|Сигнали та рація|Signalen en radio|Sinyal dan radio
+Menu clicks|Clics del menú|Cliques do menu|Clics du menu|Menüklicks|Clic del menu|Kliknięcia w menu|Menü tıklamaları|Щелчки меню|Клацання меню|Menuklikken|Klik menu
+Mute all sound|Silenciar todo|Silenciar tudo|Couper le son|Ton aus/an|Disattiva audio|Wycisz wszystko|Tüm sesi kapat|Выключить звук|Вимкнути звук|Alles dempen|Bisukan semua
+Sound on|Sonido activado|Som ligado|Son activé|Ton an|Audio attivo|Dźwięk włączony|Ses açık|Звук включён|Звук увімкнено|Geluid aan|Suara nyala
+Sound off|Sonido desactivado|Som desligado|Son coupé|Ton aus|Audio disattivato|Dźwięk wyłączony|Ses kapalı|Звук выключен|Звук вимкнено|Geluid uit|Suara mati

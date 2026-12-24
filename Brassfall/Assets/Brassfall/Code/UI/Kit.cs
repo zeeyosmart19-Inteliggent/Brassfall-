@@ -40,11 +40,11 @@ namespace Brassfall.UI
 
         public static Button Button(Transform parent, string label, float height, Action click, bool strong = false)
         {
-            var r = Box(parent, label, new Vector2(0f, 1f), Vector2.zero, new Vector2(0f, height)); var b = r.gameObject.AddComponent<Button>(); var i = Paint(r, Color.white, true); b.targetGraphic = i; b.colors = States(strong ? new Color(0.70f, 0.49f, 0.18f, 1f) : Slate); b.onClick.AddListener(() => { Clicked?.Invoke(); click(); });
+            var r = Box(parent, label, new Vector2(0f, 1f), Vector2.zero, new Vector2(0f, height)); var b = r.gameObject.AddComponent<Button>(); var i = Paint(r, Color.white, true); b.targetGraphic = i; b.colors = States(strong ? new Color(0.70f, 0.49f, 0.18f, 1f) : Slate); b.onClick.AddListener(() => { Click(); click(); });
             var e = r.gameObject.AddComponent<LayoutElement>(); e.preferredHeight = e.minHeight = height; var t = Text(r, "Label", label, strong ? 30f : 24f, Paper, TextAlignmentOptions.Left, strong); t.margin = new Vector4(22f, 0f, 22f, 0f); r.gameObject.AddComponent<Tint>().Text = t; return b;
         }
         /// <summary>Any button press, for the interface sound.</summary>
-        public static event Action Clicked; public static void Click() => Clicked?.Invoke();
+        public static void Click() => SoundGroups.Click();
 
         /// <summary>A line with a name and a value. Left and right change it, on keyboard, mouse and gamepad alike.</summary>
         public static Stepper Step(Transform parent, string label, Func<string> value, Action<int> change)

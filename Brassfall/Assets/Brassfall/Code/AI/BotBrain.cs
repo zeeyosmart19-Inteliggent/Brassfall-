@@ -17,6 +17,8 @@ namespace Brassfall.AI
         public float WorstStuck { get; private set; }
         public Vector3 StuckAt { get; private set; }
         public int Lane;
+        /// <summary>Breach Charge defence: how close to a site an enemy counts as a threat, how many it takes, and how many defenders wait in the middle. Trials can try other values.</summary>
+        public static float ThreatRange = 17f; public static int ThreatCount = 2, Spares = 2, Probes = 2, Nooks = 8; public static float? TryHold; readonly float HoldBack = TryHold ?? Core.MapList.All[Core.MapList.Now].Hold;
         readonly IBotWorld world; readonly System.Random rng; readonly NavMeshPath path = new(); readonly Vector3[] corners = new Vector3[48];
         int cornerCount, corner, target = -1; Vector3 destination, wantAt, lastSpot, lookAt; bool moving, run, arrived, hasLook, crouch;
         float yaw, pitch, look, decide, repath, stuck, stuckCheck, sidestep, holdUntil, strafeUntil, burstUntil, restUntil, toldAt, coverUntil, grenadeAt, zoneSince; int strafe, tries; Vector2 error, errorGoal, kick; Throwable? throwing; float throwUntil; Vector3 throwAim; int zoneIndex = -1; bool swapPressed;
@@ -31,7 +33,7 @@ namespace Brassfall.AI
         float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
         public void Reset()
         {
-            Senses.Forget(); target = -1; Goal = BotGoal.Idle; moving = false; hasLook = false; stuck = 0f; tries = 0; kick = error = default; throwing = null; holdUntil = coverUntil = burstUntil = restUntil = 0f; zoneIndex = -1; helping = -1; way = -1; rotateAt = 0f; yaw = Me.State.Yaw; pitch = 0f; lastSpot = Me.State.Position; grenadeAt = world.Now + R(3f, 9f);
+            Senses.Forget(); target = -1; Goal = BotGoal.Idle; moving = false; hasLook = false; stuck = 0f; tries = 0; kick = error = default; throwing = null; holdUntil = coverUntil = burstUntil = restUntil = 0f; zoneIndex = -1; helping = -1; way = -1; rotateAt = 0f; behindOf = new Vector3(1e6f, 0f, 0f); yaw = Me.State.Yaw; pitch = 0f; lastSpot = Me.State.Position; grenadeAt = world.Now + R(3f, 9f);
         }
 
         public PlayerInput Think(float dt)
@@ -110,12 +112,12 @@ namespace Brassfall.AI
                 if (attack && world.ChargeLoose && Closest(world.Charge)) { Goal = BotGoal.FetchCharge; GoTo(world.Charge, true); return; }
                 int post = attack ? Lane / 97 % world.Sites.Count : Lane % world.Sites.Count;
                 // Two attackers probe the other site. Two defenders wait in the middle, ready to go either way.
-                bool spare = Skill.Teamwork > 0.3f && Me.Id % 8 >= 6; if (attack && spare && rules.Carrier != Me.Id && rules.Clock > 60f) post = (post + 1) % world.Sites.Count;
+                bool spare = Skill.Teamwork > 0.3f && Me.Id % 8 >= 8 - (attack ? Probes : Spares); if (attack && spare && rules.Carrier != Me.Id && rules.Clock > 60f) post = (post + 1) % world.Sites.Count;
                 if (!attack && now > rotateAt) { rotateAt = now + R(0.6f, 1.6f); int danger = Threatened(helping >= 0 ? helping : spare ? -1 : post, now); if (danger >= 0) post = helping = danger; } else if (!attack && helping >= 0) post = helping;
-                if (!attack && spare && helping < 0 && world.Zones.Count > 2) { HoldNear(world.Zones[1].transform.position, 5f); return; }
+                if (!attack && spare && helping < 0 && world.Zones.Count > 2) { HoldNear(Behind(world.Zones[1].transform.position), 5f, world.Zones[1].transform.position); return; }
                 var site = world.Sites[post];
                 if (rules.Carrier == Me.Id) { if (Flat(here, site.transform.position) < 1.6f) { Goal = BotGoal.Plant; moving = false; arrived = true; } else { Goal = BotGoal.Plant; GoTo(site.transform.position, true); } return; }
-                HoldNear(site.transform.position, attack ? 5.5f : 6.5f); return;
+                if (attack) HoldNear(site.transform.position, 5.5f); else HoldNear(Behind(site.transform.position), 6.5f, site.transform.position); return;
             }
             if (rules.Config.Mode == GameMode.Holdpoints && world.Zones.Count > 2)
             {   // Go where an area is not ours yet, the nearer the better, but spread out. Guard a taken one only for a while.
@@ -163,24 +165,50 @@ namespace Brassfall.AI
         /// <summary>The site where at least two enemies were seen or called out lately, or this bot's own site.</summary>
         int Threatened(int own, float now)
         {
-            int best = own, most = 1; for (int s = 0; s < world.Sites.Count; s++) { int n = 0; foreach (var m in Senses.Of) if (m.Known && now - m.NotedAt < 9f && Flat(m.Position, world.Sites[s].transform.position) < 17f) n++; if (n > most || n == most && n > 1 && s == own) { most = n; best = s; } }
+            int best = own, most = ThreatCount - 1; for (int s = 0; s < world.Sites.Count; s++) { int n = 0; foreach (var m in Senses.Of) if (m.Known && now - m.NotedAt < 9f && Flat(m.Position, world.Sites[s].transform.position) < ThreatRange) n++; if (n > most || n == most && n >= ThreatCount && s == own) { most = n; best = s; } }
             return rng.NextDouble() < 0.35 + Skill.Teamwork ? best : own;
         }
 
-        void HoldNear(Vector3 centre, float radius)
+        /// <summary>Where to wait when defending a spot: HoldBack metres from it on the way home, or below zero on the way the enemy comes. See MapList.</summary>
+        Vector3 Behind(Vector3 spot)
+        {
+            if (HoldBack == 0f) return spot; if (Flat(spot, behindOf) < 0.1f) return behind; behindOf = behind = spot;
+            if (!NavMesh.CalculatePath(spot, world.SpawnCentre(HoldBack > 0f ? Me.Team : 1 - Me.Team), -1, path)) return spot; int n = path.GetCornersNonAlloc(corners); cornerCount = 0; float left = Mathf.Abs(HoldBack);
+            for (int c = 1; c < n; c++) { float d = Vector3.Distance(corners[c - 1], corners[c]); if (d >= left) { behind = Vector3.Lerp(corners[c - 1], corners[c], left / d); break; } left -= d; }
+            return behind;
+        }
+        Vector3 behindOf = new(1e6f, 0f, 0f), behind;
+
+        void HoldNear(Vector3 centre, float radius, Vector3? watch = null)
         {
             float now = world.Now;
             if (Goal == BotGoal.Hold && now < holdUntil && Flat(Me.State.Position, centre) < radius + 2f) return;
             if (Goal == BotGoal.Travel && moving && Flat(destination, centre) < radius + 1f) { if (!arrived) return; }
             else
             {
-                Goal = BotGoal.Travel; for (int k = 0; k < 5; k++) { float a = R(0f, 6.28f), r = Mathf.Sqrt(R(0.05f, 1f)) * radius; if (NavMesh.SamplePosition(centre + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r), out var h, 1.5f, -1) && Mathf.Abs(h.position.y - centre.y) < 1.2f) { GoTo(h.position, true); return; } }
+                Goal = BotGoal.Travel; if (radius > 6f && Skill.Teamwork > 0.3f && Nook(centre, radius, out var nook)) { GoTo(nook, true); return; }
+                for (int k = 0; k < 5; k++) { float a = R(0f, 6.28f), r = Mathf.Sqrt(R(0.05f, 1f)) * radius; if (NavMesh.SamplePosition(centre + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r), out var h, 1.5f, -1) && Mathf.Abs(h.position.y - centre.y) < 1.2f) { GoTo(h.position, true); return; } }
                 GoTo(centre, true); return;
             }
             Goal = BotGoal.Hold; moving = false; holdUntil = now + R(4f, 9f); crouch = rng.Next(3) == 0;
             // Watch the way an enemy would most likely come in.
             if (NavMesh.CalculatePath(Me.State.Position, world.SpawnCentre(1 - Me.Team), -1, path) && path.GetCornersNonAlloc(corners) is int n and > 1) { int c = 1; float walked = Flat(corners[0], corners[1]); while (c < n - 1 && walked < 5f) { walked += Flat(corners[c], corners[c + 1]); c++; } lookAt = corners[c] + Vector3.up * 1.4f; hasLook = true; }
+            if (HoldBack > 0f && watch is Vector3 w && world.Clear(Me.Eye, w + Vector3.up * 1.2f)) { lookAt = w + Vector3.up * 1.4f; hasLook = true; }
             cornerCount = 0;
+        }
+
+        /// <summary>A place to wait near a site with walls or cover around it, instead of one in the open. No two friends pick the same.</summary>
+        bool Nook(Vector3 centre, float radius, out Vector3 spot)
+        {
+            spot = default; float best = 1.5f;
+            for (int k = 0; k < Nooks; k++)
+            {
+                float a = R(0f, 6.28f), r = Mathf.Sqrt(R(0.05f, 1f)) * radius; if (!NavMesh.SamplePosition(centre + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r), out var h, 1.5f, -1) || Mathf.Abs(h.position.y - centre.y) > 1.2f) continue;
+                int shut = 0; for (int i = 0; i < 8; i++) if (Physics.Raycast(h.position + Vector3.up * 1.1f, Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward, 2.2f, 1, QueryTriggerInteraction.Ignore)) shut++;
+                float worth = shut > 6 ? 0f : shut; foreach (var f in world.Fighters) if (f.Alive && f != Me && f.Team == Me.Team && Flat(f.State.Position, h.position) < 2.2f) worth -= 3f;
+                if (worth > best) { best = worth; spot = h.position; }
+            }
+            return best > 1.5f;
         }
 
         bool MateBehind(Vector3 p, float mine) { foreach (var f in world.Fighters) if (f.Alive && f != Me && f.Team == Me.Team && Flat(f.State.Position, p) > mine + 5f) return true; return false; }

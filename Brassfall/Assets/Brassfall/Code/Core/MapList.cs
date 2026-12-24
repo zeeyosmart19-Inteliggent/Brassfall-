@@ -7,8 +7,9 @@ namespace Brassfall.Core
     /// <summary>Every map that can be picked. The place in this list is what travels over the network, so only add at the end.</summary>
     public static class MapList
     {
-        public readonly struct Entry { public readonly string Scene, Name; public Entry(string scene, string name) { Scene = scene; Name = name; } }
-        public static readonly Entry[] All = { new("DrydockNine", "Drydock Nine"), new("KilnStreet", "Kiln Street"), new("Line6Terminus", "Line 6 Terminus"), new("ColdLedger", "Cold Ledger"), new("TurbineHall", "Turbine Hall"), new("RedQuarry", "Red Quarry"), new("MonsoonMarket", "Monsoon Market"), new("Sanatorium", "Sanatorium") };
+        public readonly struct Entry { public readonly string Scene, Name; public readonly float Hold; public Entry(string scene, string name, float hold) { Scene = scene; Name = name; Hold = hold; } }
+        // Hold: where bots wait when they defend a site in Breach Charge, metres from it towards their own end. Below zero they meet the attack in front of it. Set by trials so that both sides win about half.
+        public static readonly Entry[] All = { new("DrydockNine", "Drydock Nine", -8f), new("KilnStreet", "Kiln Street", -10f), new("Line6Terminus", "Line 6 Terminus", -9f), new("ColdLedger", "Cold Ledger", -5f), new("TurbineHall", "Turbine Hall", -3f), new("RedQuarry", "Red Quarry", -5f), new("MonsoonMarket", "Monsoon Market", 2f), new("Sanatorium", "Sanatorium", -8f) };
         const string Key = "bf.map";
         /// <summary>The map that is open.</summary>
         public static int Now { get { int i = Find(SceneManager.GetActiveScene().name); return i >= 0 ? i : now; } set => now = value; }

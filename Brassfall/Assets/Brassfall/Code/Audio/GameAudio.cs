@@ -14,8 +14,8 @@ namespace Brassfall.Audio
     public sealed class GameAudio : MonoBehaviour
     {
         public Match Match; public CombatEffects Effects; public AudioClip[] Clips = Array.Empty<AudioClip>();
-        sealed class Voice { public AudioSource Source; public AudioLowPassFilter Muffle; public float Until; public int Weight; }
-        readonly Dictionary<string, List<AudioClip>> bank = new(); readonly List<Voice> voices = new(); AudioSource ambience, calm, tense; Transform ear; float beep, tension, impactBudget; bool hooked; int beeps;
+        sealed class Voice { public AudioSource Source; public AudioLowPassFilter Muffle; public float Until; public int Weight; public SoundGroup Group; }
+        readonly Dictionary<string, List<AudioClip>> bank = new(); readonly List<Voice> voices = new(); AudioSource ambience, calm, tense, tick; bool pulled; Transform ear; float beep, tension, impactBudget; bool hooked; int beeps;
         /// <summary>Sounds that found no free voice, for the performance report.</summary>
         public int Dropped { get; private set; }
 
@@ -24,8 +24,24 @@ namespace Brassfall.Audio
             foreach (var c in Clips) { if (c == null) continue; string n = c.name; int cut = n.LastIndexOf('_'); if (cut > 0 && cut == n.Length - 2 && char.IsDigit(n[^1])) n = n[..cut]; if (!bank.TryGetValue(n, out var l)) bank[n] = l = new List<AudioClip>(); l.Add(c); }
             for (int i = 0; i < 44; i++) { var g = new GameObject("Voice"); g.transform.SetParent(transform, false); var s = g.AddComponent<AudioSource>(); s.playOnAwake = false; s.dopplerLevel = 0f; s.rolloffMode = AudioRolloffMode.Custom; s.maxDistance = 160f; s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, new AnimationCurve(new Keyframe(0f, 1f, 0f, -14f), new Keyframe(0.03f, 0.62f, -9f, -9f), new Keyframe(0.12f, 0.24f, -1.6f, -1.6f), new Keyframe(0.4f, 0.06f, -0.12f, -0.12f), new Keyframe(1f, 0f, 0f, 0f))); s.SetCustomCurve(AudioSourceCurveType.Spread, AnimationCurve.EaseInOut(0f, 70f, 0.1f, 12f)); voices.Add(new Voice { Source = s, Muffle = g.AddComponent<AudioLowPassFilter>() }); }
             AudioSource Bed(string n) { var s = gameObject.AddComponent<AudioSource>(); s.clip = Pick(n); s.loop = true; s.spatialBlend = 0f; s.volume = 0f; s.ignoreListenerPause = n.StartsWith("music"); if (s.clip != null) s.Play(); return s; }
-            ambience = Bed("ambience"); calm = Bed("music_menu"); tense = Bed("music_tension"); if (Effects != null) Effects.Struck += Struck;
+            ambience = Bed("ambience"); calm = Bed("music_menu"); tense = Bed("music_tension"); tick = gameObject.AddComponent<AudioSource>(); tick.playOnAwake = false; tick.spatialBlend = 0f; tick.ignoreListenerPause = true; SoundGroups.Clicked += Tick; SoundGroups.Test = Mutes; if (Effects != null) Effects.Struck += Struck;
         }
+
+        /// <summary>Plays one real sound of every kind, twice: with its switch on it must be open, with its switch off it must be mute, and nothing else may change.</summary>
+        System.Collections.IEnumerator Mutes(Action<bool, string> check)
+        {
+            string Plain(string n) => System.Text.RegularExpressions.Regex.Replace(n, "_\\d$", "");
+            foreach (SoundGroup g in Enum.GetValues(typeof(SoundGroup)))
+            {
+                var clip = Array.Find(Clips, c => c != null && SoundGroups.Of(Plain(c.name)) == g && c.length > 0.2f) ?? Array.Find(Clips, c => c != null && SoundGroups.Of(Plain(c.name)) == g); bool was = SoundGroups.On(g);
+                (int on, int off) Count() { int on = 0, off = 0; foreach (var v in GetComponentsInChildren<AudioSource>()) if (v.isPlaying && v.clip != null && SoundGroups.Of(Plain(v.clip.name)) == g) { if (v.mute) off++; else on++; } return (on, off); }
+                SoundGroups.Set(g, true); Flat(Plain(clip.name), 0.3f, 9); yield return null; var heard = Count(); Flat(Plain(clip.name), 0.3f, 9); SoundGroups.Set(g, false); yield return null; var silent = Count(); SoundGroups.Set(g, was);
+                check(heard.on > 0 && heard.off == 0 && silent.on == 0 && silent.off > 0, $"{g}: {clip.name}, {heard.on} heard with the switch on, {silent.on} heard and {silent.off} silent with it off");
+            }
+        }
+
+        void OnDestroy() => SoundGroups.Clicked -= Tick;
+        void Tick() { var c = Pick("click"); if (c != null && SoundGroups.On(SoundGroup.Menu)) tick.PlayOneShot(c, 0.35f); }
 
         AudioClip Pick(string n) => bank.TryGetValue(n, out var l) ? l[Random.Range(0, l.Count)] : null;
         Transform Ear { get { if (ear == null) { var l = FindAnyObjectByType<AudioListener>(); ear = l != null ? l.transform : transform; } return ear; } }
@@ -35,7 +51,7 @@ namespace Brassfall.Audio
         {
             var clip = Pick(name); if (clip == null || volume <= 0f) return; float d = mine ? 0f : Vector3.Distance(at, Ear.position); if (d > reach) return;
             Voice v = null; foreach (var x in voices) if (Time.unscaledTime >= x.Until) { v = x; break; } if (v == null) { foreach (var x in voices) if (x.Weight < weight && (v == null || x.Weight < v.Weight || x.Weight == v.Weight && x.Until < v.Until)) v = x; if (v == null) { Dropped++; return; } }
-            var s = v.Source; s.Stop(); s.transform.position = mine ? Ear.position : at; s.clip = clip; s.volume = volume; s.pitch = pitch * Random.Range(0.97f, 1.03f); s.spatialBlend = mine ? 0f : 1f; s.maxDistance = reach; s.priority = 200 - weight * 20;
+            var s = v.Source; s.Stop(); s.transform.position = mine ? Ear.position : at; s.clip = clip; s.volume = volume; s.pitch = pitch * Random.Range(0.97f, 1.03f); s.spatialBlend = mine ? 0f : 1f; s.maxDistance = reach; s.priority = 200 - weight * 20; v.Group = SoundGroups.Of(name) ?? SoundGroup.Signals; s.mute = !SoundGroups.On(v.Group);
             float open = 22000f; if (!mine) { open = Mathf.Lerp(22000f, 3200f, Mathf.Clamp01(d / 110f)); if (Physics.Linecast(at + Vector3.up * 0.1f, Ear.position, 1, QueryTriggerInteraction.Ignore)) { open = Mathf.Min(open, 1500f); s.volume *= 0.72f; } } v.Muffle.enabled = open < 21000f; v.Muffle.cutoffFrequency = open;
             float delay = d > 18f ? d / 343f : 0f; v.Weight = weight; v.Until = Time.unscaledTime + delay + clip.length / s.pitch; if (delay > 0f) s.PlayDelayed(delay); else s.Play();
         }
@@ -46,7 +62,7 @@ namespace Brassfall.Audio
             hooked = true; Match.Noise += OnNoise; Match.Burst += g => { float d = Vector3.Distance(g.Position, Ear.position); if (g.Kind == Throwable.Frag) { Play("explosion", g.Position, 1f, 9, 160f); if (d > 30f) Play("explosion_far", g.Position, 0.9f, 8, 260f); } else if (g.Kind == Throwable.Flash) { Play("flash_pop", g.Position, 1f, 8); if (Match.Me != null && Match.Me.BlindUntil > Match.Now + 0.8f) Flat("tinnitus", 0.4f); } else Play("smoke_hiss", g.Position, 0.7f, 5, 60f); };
             Match.Hurt += (f, h, d) => { if (Match.Me == null) return; if (h.Attacker == Match.Me.Id && f != Match.Me) Flat(f.Health <= 0.01f ? "kill" : "hit", 0.42f); if (f == Match.Me) Flat("impact_flesh", 0.75f); }; Match.Killed += (_, v, _, _) => Play("body_fall", v.State.Position, 0.8f, 4, 40f);
             var r = Match.Rules; r.RoundLive += () => Flat("sting_round", 0.4f * GameOptions.Music); r.ChargePlanted += () => { Flat("planted", 0.5f); beep = 0f; }; r.FlagMoved += (t, what, _) => { bool own = Match.Me != null && Match.Me.Team == t; if (what == FlagEvent.Captured) Flat(own ? "sting_lose" : "sting_win", 0.7f * GameOptions.Music, 9); else if (what == FlagEvent.Taken) Flat(own ? "planted" : "radio", 0.45f); else if (what == FlagEvent.Returned && own) Flat("defused", 0.45f); }; r.AreaTaken += (_, t) => { if (Match.Me != null && t >= 0) Flat(t == Match.Me.Team ? "defused" : "radio", 0.35f); }; r.Climbed += id => { if (Match.Me != null && id == Match.Me.Id) Flat("rack", 0.5f); }; r.RoundEnded += (w, how) => { if (how == RoundEnd.ChargeDefused) Flat("defused", 0.5f); }; r.Finished += w => { if (Match.Me != null) Flat(w == Match.Me.Team ? "sting_win" : "sting_lose", 0.9f * GameOptions.Music, 9); };
-            foreach (var f in Match.All) { var who = f; f.Shooter.Changed += () => { if (who.Alive) Handling(who, "swap", 0.35f); }; f.Shooter.Fired += () => { if (who != Match.Eyes) return; var a = who.Shooter.Info.Stats.Mode; if (a == FireMode.Pump) StartCoroutine(Later("pump", 0.18f, 0.5f)); else if (a == FireMode.Bolt) StartCoroutine(Later("bolt", 0.30f, 0.5f)); }; }
+            foreach (var f in Match.All) { var who = f; f.Shooter.Changed += () => { if (who.Alive) Handling(who, "swap", 0.35f); }; f.Shooter.Fired += () => { if (who != Match.Eyes) return; var a = who.Shooter.Info.Stats.Mode; if (a == FireMode.Pump) StartCoroutine(Later("pump", 0.18f, 0.5f)); else if (a == FireMode.Bolt) StartCoroutine(Later("bolt", 0.30f, 0.5f)); else StartCoroutine(Later("brass", Random.Range(0.45f, 0.6f), 0.13f)); }; }
         }
         System.Collections.IEnumerator Later(string n, float wait, float volume) { yield return new WaitForSeconds(wait); Flat(n, volume); }
         void Handling(Fighter f, string n, float v) => Play(n, f.Eye, v, 3, 25f, f == Match.Eyes);
@@ -79,9 +95,13 @@ namespace Brassfall.Audio
 
         void Update()
         {
-            if (Match == null) return; if (!hooked && Match.Running) Hook(); impactBudget = Mathf.Max(0f, impactBudget - Time.deltaTime * 60f); AudioListener.volume = GameOptions.Volume; float dt = Time.unscaledDeltaTime; ambience.volume = Mathf.MoveTowards(ambience.volume, 0.30f, dt * 0.2f); var r = Match.Running ? Match.Rules : null;
+            AudioListener.volume = SoundGroups.Sound ? GameOptions.Volume : 0f; foreach (var v in voices) v.Source.mute = !SoundGroups.On(v.Group); calm.mute = tense.mute = !SoundGroups.On(SoundGroup.Music); ambience.mute = !SoundGroups.On(SoundGroup.Surroundings);
+            if (Match == null) return; if (!hooked && Match.Running) Hook(); impactBudget = Mathf.Max(0f, impactBudget - Time.deltaTime * 60f); float dt = Time.unscaledDeltaTime; ambience.volume = Mathf.MoveTowards(ambience.volume, 0.30f, dt * 0.2f); var r = Match.Running ? Match.Rules : null;
             bool menu = r == null || r.Phase == MatchPhase.Finished, hot = r != null && r.Phase == MatchPhase.Live && (r.Planted || Match.Config.Rounds && (r.Living(0) <= 1 || r.Living(1) <= 1) || !Match.Config.Rounds && r.Clock < 45f); tension = Mathf.MoveTowards(tension, hot ? 1f : 0f, dt * 0.4f);
-            calm.volume = Mathf.MoveTowards(calm.volume, menu ? 0.75f * GameOptions.Music : 0f, dt * 0.35f); tense.volume = tension * 0.45f * GameOptions.Music; if (r == null || !r.Planted) return; beep -= Time.deltaTime; if (beep > 0f) return; beep = r.ChargeLeft > 10f ? 1f : r.ChargeLeft > 4f ? 0.5f : 0.22f; Play("beep", Match.Charge + Vector3.up * 0.2f, 0.9f, 7, 60f);
+            calm.volume = Mathf.MoveTowards(calm.volume, menu ? 0.75f * GameOptions.Music : 0f, dt * 0.35f); tense.volume = tension * 0.45f * GameOptions.Music;
+            // The empty click of the player's own gun.
+            var me = Match.Running ? Match.Eyes : null; if (me != null) { bool pull = (me.Input.Buttons & Buttons.Fire) != 0; if (pull && !pulled && me.Alive && me.Shooter.State.Ammo == 0 && me.Shooter.State.Phase == WeaponPhase.Ready) Flat("dry", 0.5f, 4); pulled = pull; }
+            if (r == null || !r.Planted) return; beep -= Time.deltaTime; if (beep > 0f) return; beep = r.ChargeLeft > 10f ? 1f : r.ChargeLeft > 4f ? 0.5f : 0.22f; Play("beep", Match.Charge + Vector3.up * 0.2f, 0.9f, 7, 60f);
         }
     }
 }

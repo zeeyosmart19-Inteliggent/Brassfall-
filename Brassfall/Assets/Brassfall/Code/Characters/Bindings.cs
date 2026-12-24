@@ -6,7 +6,7 @@ using UnityEngine.InputSystem.Controls;
 namespace Brassfall.Characters
 {
     /// <summary>Everything a player can put on a key or a mouse button.</summary>
-    public enum Act { Forward, Backward, Left, Right, Jump, Crouch, Prone, Sprint, Walk, LeanLeft, LeanRight, Fire, Aim, Reload, Use, Swap, First, Second, Frag, Flash, Smoke, Shop, Scores, Chat, TeamChat }
+    public enum Act { Forward, Backward, Left, Right, Jump, Crouch, Prone, Sprint, Walk, LeanLeft, LeanRight, Fire, Aim, Reload, Use, Swap, First, Second, Frag, Flash, Smoke, Shop, Scores, Chat, TeamChat, Mute }
 
     /// <summary>Which key or mouse button does what. Kept between sessions. A key does one thing only, so taking a used one swaps the two.</summary>
     public static class Bindings
@@ -15,7 +15,7 @@ namespace Brassfall.Characters
         public const int Mouse0 = 1000; const int MouseButtons = 5;
         static readonly int[] standard =
         {
-            (int)Key.W, (int)Key.S, (int)Key.A, (int)Key.D, (int)Key.Space, (int)Key.LeftCtrl, (int)Key.Z, (int)Key.LeftShift, (int)Key.LeftAlt, (int)Key.Q, (int)Key.E, Mouse0, Mouse0 + 1, (int)Key.R, (int)Key.F, (int)Key.X, (int)Key.Digit1, (int)Key.Digit2, (int)Key.G, (int)Key.T, (int)Key.V, (int)Key.B, (int)Key.Tab, (int)Key.Y, (int)Key.U
+            (int)Key.W, (int)Key.S, (int)Key.A, (int)Key.D, (int)Key.Space, (int)Key.LeftCtrl, (int)Key.Z, (int)Key.LeftShift, (int)Key.LeftAlt, (int)Key.Q, (int)Key.E, Mouse0, Mouse0 + 1, (int)Key.R, (int)Key.F, (int)Key.X, (int)Key.Digit1, (int)Key.Digit2, (int)Key.G, (int)Key.T, (int)Key.V, (int)Key.B, (int)Key.Tab, (int)Key.Y, (int)Key.U, (int)Key.M
         };
         public static int Count => standard.Length;
         static int[] codes;
@@ -26,6 +26,8 @@ namespace Brassfall.Characters
         public static void Load()
         {
             codes = new int[Count]; for (int i = 0; i < Count; i++) codes[i] = PlayerPrefs.GetInt(Slot(i), standard[i]);
+            // The mute key came later. If somebody already uses it for something else, take a free one instead of undoing their choices.
+            int mute = (int)Act.Mute; if (!PlayerPrefs.HasKey(Slot(mute))) foreach (var k in new[] { Key.M, Key.N, Key.K, Key.L, Key.O, Key.P, Key.F9, Key.F10 }) { codes[mute] = (int)k; if (Array.IndexOf(codes, (int)k) == mute) break; }
             for (int i = 0; i < Count; i++) if (!Usable(codes[i]) || Array.IndexOf(codes, codes[i]) != i) { codes = (int[])standard.Clone(); return; }
         }
         public static bool Usable(int code) => code >= Mouse0 && code < Mouse0 + MouseButtons || code > 0 && code != (int)Key.Escape && code < (int)Key.IMESelected;

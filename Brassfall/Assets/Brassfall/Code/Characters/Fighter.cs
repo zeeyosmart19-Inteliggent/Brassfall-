@@ -87,6 +87,8 @@ namespace Brassfall.Characters
         {
             if (body != null) return;
             body = new GameObject("Zones").transform; body.SetParent(null); body.gameObject.layer = BodyLayer; DontSave(body);
+            // One moving body for all zones. Without it the engine takes them for scenery and sorts the whole map again whenever somebody moves.
+            var r0 = body.gameObject.AddComponent<Rigidbody>(); r0.isKinematic = true; r0.useGravity = false; r0.interpolation = RigidbodyInterpolation.None; r0.automaticCenterOfMass = false; r0.automaticInertiaTensor = false;
             (HitZone zone, float r)[] parts = { (HitZone.Head, 0.115f), (HitZone.Chest, 0.185f), (HitZone.Stomach, 0.165f), (HitZone.Leg, 0.095f), (HitZone.Leg, 0.095f), (HitZone.Leg, 0.075f), (HitZone.Leg, 0.075f), (HitZone.Arm, 0.06f), (HitZone.Arm, 0.06f) };
             for (int i = 0; i < parts.Length; i++)
             {

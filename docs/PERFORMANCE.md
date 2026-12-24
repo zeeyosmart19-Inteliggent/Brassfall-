@@ -28,3 +28,22 @@ Apple M5, 24 GB. Real build, full screen 3024x1964, High preset, 16-bot fight (`
 
 - So the long freezes came from full memory. Not covered: long matches, and the first seconds after a cold start.
 - `SMOKE_BUILD=New docs/smoke.sh` measures `Builds/New`.
+
+## Stutters, 2026-12-23, evening
+Causes found with the profiler: the physics step waited up to 85 ms for helper threads macOS had paused, code used for the first time in a fight (first kill 30 to 52 ms), and the first drawing of the score texts. Fixes: physics on one thread, one body per fighter for the hit zones, all game code prepared while a map opens (about 1 s longer), texts prepared early.
+
+`SMOKE_TIME=15 docs/map-smoke.sh`, High, 3024x1964, on battery, Low Power Mode on, other programs using about one core:
+
+| Map | Median | Slowest 1% | Frames over 33 ms after the start |
+|---|---|---|---|
+| Drydock Nine | 15.4 ms | 25.4 ms | 6, one of 498 ms (others at 240%) |
+| Kiln Street | 13.7 ms | 17.4 ms | 2 |
+| Line 6 Terminus | 15.2 ms | 19.2 ms | 0 |
+| Cold Ledger | 13.1 ms | 15.6 ms | 0 |
+| Turbine Hall | 14.1 ms | 21.2 ms | 4 |
+| Red Quarry | 11.4 ms | 20.6 ms | 7, one of 506 ms |
+| Monsoon Market | 13.9 ms | 17.1 ms | 0 |
+| Sanatorium | 13.5 ms | 16.0 ms | 0 |
+
+- The two half-second frames have no known cause yet. No garbage collection in one of them.
+- In the first seconds after a map opens there are still a few long frames.

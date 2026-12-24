@@ -42,6 +42,26 @@ namespace Brassfall.Tests
             finally { Bindings.Reset(); for (int i = 0; i < kept.Length; i++) Bindings.Set((Act)i, kept[i]); }
         }
 
+        /// <summary>A new sound that nobody sorts into a group could not be switched off by itself.</summary>
+        [Test] public void EverySoundBelongsToASwitch()
+        {
+            var clips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Brassfall" }).Select(g => Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(g))).ToArray(); Assert.Greater(clips.Length, 40); var used = new HashSet<SoundGroup>();
+            foreach (var c in clips) { string n = c.Length > 2 && c[^2] == '_' && char.IsDigit(c[^1]) ? c[..^2] : c; var g = SoundGroups.Of(n); Assert.IsTrue(g.HasValue, "no switch for " + c); used.Add(g.Value); }
+            Assert.AreEqual(SoundGroups.Count, used.Count, "a switch without sounds");
+        }
+
+        [Test] public void SwitchesWorkOneByOneAndKeepTheVolume()
+        {
+            bool sound = SoundGroups.Sound; float volume = GameOptions.Volume; var kept = System.Enum.GetValues(typeof(SoundGroup)).Cast<SoundGroup>().ToDictionary(g => g, SoundGroups.On);
+            try
+            {
+                foreach (var g in kept.Keys) SoundGroups.Set(g, true);
+                foreach (var g in kept.Keys) { SoundGroups.Set(g, false); foreach (var o in kept.Keys) Assert.AreEqual(o != g, SoundGroups.On(o), $"{g} off, {o}"); SoundGroups.Set(g, true); Assert.IsTrue(SoundGroups.On(g)); }
+                SoundGroups.Sound = false; Assert.IsFalse(SoundGroups.Sound); Assert.AreEqual(volume, GameOptions.Volume); SoundGroups.Sound = true; Assert.IsTrue(SoundGroups.Sound);
+            }
+            finally { SoundGroups.Sound = sound; foreach (var k in kept) SoundGroups.Set(k.Key, k.Value); }
+        }
+
         [Test] public void EveryTextIsTranslatedAndDrawable()
         {
             var keys = new HashSet<string>(L.Keys); Assert.AreEqual(12, L.Codes.Count);

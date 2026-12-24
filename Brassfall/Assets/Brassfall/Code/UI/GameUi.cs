@@ -19,14 +19,14 @@ namespace Brassfall.UI
     /// <summary>The whole interface and its flow: menu, match, pause, settings, results and back to the menu.</summary>
     public sealed class GameUi : MonoBehaviour
     {
-        public enum Page { None, Menu, Settings, Pause, Buy, Results, Online, People, Controls, Credits }
+        public enum Page { None, Menu, Settings, Pause, Buy, Results, Online, People, Controls, Credits, Sound }
         public LocalPlayer Player; public FirstPerson First; public Match Match; public MatchView View;
         public Page Now { get; private set; }
         /// <summary>Where the menu camera stands and what it looks at.</summary>
         public Vector3 MenuSpot = new(-34f, 0.02f, -15f); public float MenuYaw = 180f;
         // Choices survive the scene reload between matches.
         static GameMode mode = GameMode.BreachCharge; static int picked = -1; static BotLevel level = BotLevel.Regular; static int size = 5, side; static bool again, hosting; static string news; OnlinePage online; RectTransform onlinePage, people; ChatBox chat; bool joining;
-        Canvas canvas; Hud hud; BuyMenu buy; Scoreboard board; RectTransform menu, settings, controls, credits, pause, results; KeysPage keys; Page before; TextMeshProUGUI verdict, summary; bool fast;
+        Canvas canvas; Hud hud; BuyMenu buy; Scoreboard board; RectTransform menu, settings, controls, sound, credits, pause, results; KeysPage keys; Page before; TextMeshProUGUI verdict, summary; bool fast;
         static string[] Args => Environment.GetCommandLineArgs(); static bool Has(string a) => Array.IndexOf(Args, a) >= 0; static string Arg(string key, string fallback) { int i = Array.IndexOf(Args, key); return i >= 0 && i + 1 < Args.Length ? Args[i + 1] : fallback; }
 
         void Start()
@@ -49,7 +49,7 @@ namespace Brassfall.UI
             hud = Kit.Fill(root, "Hud").gameObject.AddComponent<Hud>(); hud.Match = Match; hud.View = View; hud.First = First; hud.Build(); if (Match != null && Match.Running) hud.Hook();
             board = Kit.Fill(root, "Scoreboard").gameObject.AddComponent<Scoreboard>(); board.Match = Match; board.Build(); board.gameObject.SetActive(false);
             if (Match != null) { buy = Kit.Fill(root, "Buy").gameObject.AddComponent<BuyMenu>(); buy.Match = Match; buy.gameObject.SetActive(false); if (Match.Running && Match.Me != null) buy.Build(); }
-            menu = MainMenu(root); settings = SettingsPage(root); controls = ControlsPage(root); credits = CreditsPage(root); pause = PausePage(root); results = ResultsPage(root); onlinePage = OnlineSheet(root); people = null; chat = Kit.Fill(root, "Chat").gameObject.AddComponent<ChatBox>(); chat.Build();
+            menu = MainMenu(root); settings = SettingsPage(root); controls = ControlsPage(root); sound = SoundPage(root); credits = CreditsPage(root); pause = PausePage(root); results = ResultsPage(root); onlinePage = OnlineSheet(root); people = null; chat = Kit.Fill(root, "Chat").gameObject.AddComponent<ChatBox>(); chat.Build();
         }
 
         RectTransform Sheet(Transform root, string name, string title, float width)
@@ -71,12 +71,21 @@ namespace Brassfall.UI
             Gap(list, 14f); Kit.Button(list, L.T("PLAY"), 72f, () => { hosting = false; Play(); }, true); Kit.Button(list, L.T("Multiplayer"), 52f, () => Show(Page.Online)); Kit.Button(list, L.T("Settings"), 52f, () => { before = Page.Menu; Show(Page.Settings); }); Kit.Button(list, L.T("Quit"), 52f, Application.Quit); return PageOf(list);
         }
 
+        static readonly string[] groupNames = { "Music", "Gunfire", "Explosions", "Footsteps", "Weapon handling", "Hits and impacts", "Surroundings", "Signals and radio", "Menu clicks" };
+        /// <summary>One switch for everything, one for the music, and one for each kind of sound.</summary>
+        RectTransform SoundPage(Transform root)
+        {
+            var list = Sheet(root, "Sound", L.T("Sound"), 760f); string Yes(bool b) => L.T(b ? "On" : "Off"); string Percent(float f) => Mathf.RoundToInt(f * 100f) + "%"; void Switch(SoundGroup g) => Kit.Step(list, L.T(groupNames[(int)g]), () => Yes(SoundGroups.On(g)), _ => SoundGroups.Set(g, !SoundGroups.On(g)));
+            Kit.Step(list, L.T("All sound"), () => Yes(SoundGroups.Sound), _ => SoundGroups.Sound = !SoundGroups.Sound); Kit.Step(list, L.T("Sound volume"), () => Percent(GameOptions.Volume), d => GameOptions.Volume += d * 0.05f); Switch(SoundGroup.Music); Kit.Step(list, L.T("Music volume"), () => Percent(GameOptions.Music), d => GameOptions.Music += d * 0.05f);
+            Gap(list, 6f); for (int i = 1; i < SoundGroups.Count; i++) Switch((SoundGroup)i); Gap(list, 6f); Kit.Button(list, L.T("Back"), 52f, () => { PlayerPrefs.Save(); Show(Page.Settings); }); return PageOf(list);
+        }
+
         RectTransform SettingsPage(Transform root)
         {
             var list = Sheet(root, "Settings", L.T("Settings"), 760f); string Yes(bool b) => L.T(b ? "On" : "Off"); string Percent(float f) => Mathf.RoundToInt(f * 100f) + "%";
             Kit.Step(list, L.T("Graphics"), () => QualitySettings.names[QualitySettings.GetQualityLevel()], d => { int q = Wrap(QualitySettings.GetQualityLevel() + d, QualitySettings.names.Length); QualitySettings.SetQualityLevel(q, true); PlayerPrefs.SetInt(QualityBoot.Key, q); });
             Kit.Step(list, L.T("Field of view"), () => Mathf.RoundToInt(GameOptions.FieldOfView).ToString(), d => GameOptions.FieldOfView += d); Kit.Step(list, L.T("Mouse sensitivity"), () => GameOptions.Sensitivity.ToString("0.00"), d => GameOptions.Sensitivity += d * 0.05f); Kit.Step(list, L.T("Invert look"), () => Yes(GameOptions.InvertY), _ => GameOptions.InvertY = !GameOptions.InvertY); Kit.Step(list, L.T("Aim"), () => L.T(GameOptions.ToggleAim ? "Toggle" : "Hold"), _ => GameOptions.ToggleAim = !GameOptions.ToggleAim);
-            Kit.Step(list, L.T("Sound volume"), () => Percent(GameOptions.Volume), d => GameOptions.Volume += d * 0.05f); Kit.Step(list, L.T("Music volume"), () => Percent(GameOptions.Music), d => GameOptions.Music += d * 0.05f); Kit.Step(list, L.T("Subtitles"), () => Yes(GameOptions.Subtitles), _ => GameOptions.Subtitles = !GameOptions.Subtitles);
+            Kit.Button(list, L.T("Sound"), 48f, () => Show(Page.Sound)); Kit.Step(list, L.T("Subtitles"), () => Yes(GameOptions.Subtitles), _ => GameOptions.Subtitles = !GameOptions.Subtitles);
             Kit.Step(list, L.T("Language"), () => L.Labels[Mathf.Max(0, L.Codes.ToList().IndexOf(GameOptions.Language))], d => { GameOptions.Language = L.Codes[Wrap(L.Codes.ToList().IndexOf(GameOptions.Language) + d, L.Codes.Count)]; Rebuild(); }); Kit.Step(list, L.T("Text size"), () => Percent(GameOptions.TextScale), d => { GameOptions.TextScale += d * 0.1f; Rebuild(); }); Kit.Step(list, L.T("Team colors"), () => L.T(GameOptions.Colors == 0 ? "Standard" : GameOptions.Colors == 1 ? "Red-green safe" : "Blue-yellow safe"), d => { GameOptions.Colors += d; Rebuild(); });
             Kit.Step(list, L.T("Reduced flashing"), () => Yes(GameOptions.ReducedFlash), _ => GameOptions.ReducedFlash = !GameOptions.ReducedFlash); Kit.Step(list, L.T("Reduced shake"), () => Yes(GameOptions.ReducedShake), _ => GameOptions.ReducedShake = !GameOptions.ReducedShake); Kit.Step(list, L.T("Blood"), () => Yes(GameOptions.Blood), _ => GameOptions.Blood = !GameOptions.Blood); Gap(list, 6f); var row = Kit.Grid(list, new Vector2(218f, 52f)); row.GetComponent<GridLayoutGroup>().constraintCount = 3; Kit.Button(row, L.T("Controls"), 52f, () => Show(Page.Controls)); Kit.Button(row, L.T("Credits"), 52f, () => Show(Page.Credits)); Kit.Button(row, L.T("Back"), 52f, () => { PlayerPrefs.Save(); Show(before); }); return PageOf(list);
         }
@@ -95,11 +104,12 @@ namespace Brassfall.UI
             Part("Bodies", "MakeHuman Community, MPFB, CC0");
             Kit.Button(list, L.T("Back"), 52f, () => Show(Page.Settings)); return PageOf(list);
         }
+        void ToggleSound() { SoundGroups.Sound = !SoundGroups.Sound; PlayerPrefs.Save(); foreach (var s in canvas.GetComponentsInChildren<Stepper>()) s.Refresh(); if (Now is Page.None or Page.Buy) hud.Say(L.T(SoundGroups.Sound ? "Sound on" : "Sound off"), 1.4f); }
         void Rebuild() { var on = before; Build(); before = on; Show(Page.Settings); }
 
         RectTransform PausePage(Transform root)
         {
-            var list = Sheet(root, "Pause", L.T("Paused"), 560f); Kit.Button(list, L.T("Resume"), 64f, () => Show(Page.None), true); Kit.Button(list, L.T("Settings"), 52f, () => { before = Page.Pause; Show(Page.Settings); }); if (NetSession.Online) Kit.Button(list, L.T("Players"), 52f, () => Show(Page.People)); Kit.Button(list, L.T("Leave match"), 52f, () => Leave(false)); return PageOf(list);
+            var list = Sheet(root, "Pause", L.T("Paused"), 560f); Kit.Button(list, L.T("Resume"), 64f, () => Show(Page.None), true); Kit.Button(list, L.T("Settings"), 52f, () => { before = Page.Pause; Show(Page.Settings); }); Kit.Step(list, L.T("All sound"), () => L.T(SoundGroups.Sound ? "On" : "Off"), _ => { SoundGroups.Sound = !SoundGroups.Sound; PlayerPrefs.Save(); }); if (NetSession.Online) Kit.Button(list, L.T("Players"), 52f, () => Show(Page.People)); Kit.Button(list, L.T("Leave match"), 52f, () => Leave(false)); return PageOf(list);
         }
         RectTransform ResultsPage(Transform root)
         {
@@ -144,20 +154,22 @@ namespace Brassfall.UI
 
         public void Show(Page p)
         {
-            Now = p; menu.gameObject.SetActive(p == Page.Menu); settings.gameObject.SetActive(p == Page.Settings); controls.gameObject.SetActive(p == Page.Controls); credits.gameObject.SetActive(p == Page.Credits); pause.gameObject.SetActive(p == Page.Pause); results.gameObject.SetActive(p == Page.Results); onlinePage.gameObject.SetActive(p == Page.Online); if (people != null) Destroy(people.gameObject); people = null; if (p == Page.People) { var rows = Sheet(canvas.transform, "People", L.T("Players"), 640f); PeopleList.Fill(rows, Match, t => hud.Say(t, 2f)); Kit.Button(rows, L.T("Back"), 52f, () => Show(Page.Pause)); people = PageOf(rows); } board.gameObject.SetActive(p == Page.Results); if (buy != null) buy.Open(p == Page.Buy && Match.Me != null); hud.gameObject.SetActive(p is Page.None or Page.Buy);
-            bool stop = !NetSession.Online && (p == Page.Pause || p is Page.Settings or Page.Controls or Page.Credits && before == Page.Pause); Time.timeScale = stop ? 0f : 1f; AudioListener.pause = stop; if (Player != null) { Player.Menu = p != Page.None; if (p == Page.Results) Player.Locked = true; } if (!Application.isBatchMode) { Cursor.lockState = p == Page.None ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = p != Page.None; }
-            var list = p switch { Page.Menu => menu, Page.Settings => settings, Page.Controls => controls, Page.Credits => credits, Page.Pause => pause, Page.Results => results, Page.Online => onlinePage, Page.People => people, _ => null }; if (list != null && EventSystem.current != null) { var first = list.GetComponentsInChildren<Selectable>().FirstOrDefault(s => s is Button && p == Page.Menu) ?? list.GetComponentInChildren<Selectable>(); EventSystem.current.SetSelectedGameObject(Gamepad.current != null && first != null ? first.gameObject : null); }
+            Now = p; menu.gameObject.SetActive(p == Page.Menu); settings.gameObject.SetActive(p == Page.Settings); controls.gameObject.SetActive(p == Page.Controls); sound.gameObject.SetActive(p == Page.Sound); credits.gameObject.SetActive(p == Page.Credits); pause.gameObject.SetActive(p == Page.Pause); results.gameObject.SetActive(p == Page.Results); onlinePage.gameObject.SetActive(p == Page.Online); if (people != null) Destroy(people.gameObject); people = null; if (p == Page.People) { var rows = Sheet(canvas.transform, "People", L.T("Players"), 640f); PeopleList.Fill(rows, Match, t => hud.Say(t, 2f)); Kit.Button(rows, L.T("Back"), 52f, () => Show(Page.Pause)); people = PageOf(rows); } board.gameObject.SetActive(p == Page.Results); if (buy != null) buy.Open(p == Page.Buy && Match.Me != null); hud.gameObject.SetActive(p is Page.None or Page.Buy);
+            bool stop = !NetSession.Online && (p == Page.Pause || p is Page.Settings or Page.Controls or Page.Credits or Page.Sound && before == Page.Pause); Time.timeScale = stop ? 0f : 1f; AudioListener.pause = stop; if (Player != null) { Player.Menu = p != Page.None; if (p == Page.Results) Player.Locked = true; } if (!Application.isBatchMode) { Cursor.lockState = p == Page.None ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = p != Page.None; }
+            var list = p switch { Page.Menu => menu, Page.Settings => settings, Page.Controls => controls, Page.Sound => sound, Page.Credits => credits, Page.Pause => pause, Page.Results => results, Page.Online => onlinePage, Page.People => people, _ => null }; if (list != null) foreach (var s in list.GetComponentsInChildren<Stepper>()) s.Refresh(); if (list != null && EventSystem.current != null) { var first = list.GetComponentsInChildren<Selectable>().FirstOrDefault(s => s is Button && p == Page.Menu) ?? list.GetComponentInChildren<Selectable>(); EventSystem.current.SetSelectedGameObject(Gamepad.current != null && first != null ? first.gameObject : null); }
         }
 
         void Update()
         {
             if (joining) Answer(); var net = NetSession.Get.Client; if (net != null && !joining && Match.Running && net.State is NetClient.Stage.Lost or NetClient.Stage.Refused) { if (net.State == NetClient.Stage.Lost && !NetSession.Get.Rejoin) NetSession.Get.Rejoin = true; else if (net.State == NetClient.Stage.Refused) { news = Failure(net); NetSession.Get.Close(); } Reload(); return; }
             if (Match != null && Match.Running && NetSession.Online) { bool was = chat.Typing; chat.Tick(Now is Page.None or Page.Results); if (was != chat.Typing && Now == Page.None) Player.Menu = chat.Typing; if (chat.Busy) return; }
-            if (Now == Page.Credits) { if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame) Show(Page.Settings); return; }
+            if (Now is Page.None or Page.Buy or Page.Menu or Page.Pause or Page.Results or Page.Sound && Bindings.Pressed(Act.Mute)) ToggleSound();
+            if (Now is Page.Credits or Page.Sound) { if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame) Show(Page.Settings); return; }
             if (Now == Page.Controls) { if (!keys.Listening && (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)) { PlayerPrefs.Save(); Show(Page.Settings); } return; }
             var k = Keyboard.current; var g = Gamepad.current; bool Key(Func<Keyboard, bool> f) => k != null && f(k); bool Pad(Func<Gamepad, bool> f) => g != null && f(g); if (Match == null || !Match.Running) { if (Match != null && (Now == Page.Settings && Key(x => x.escapeKey.wasPressedThisFrame))) Show(before); return; }
             if (Key(x => x.escapeKey.wasPressedThisFrame) || Pad(x => x.startButton.wasPressedThisFrame)) { if (Now is Page.None) Show(Page.Pause); else if (Now is Page.Pause or Page.Buy) Show(Page.None); else if (Now == Page.Settings) Show(before); else if (Now == Page.People) Show(Page.Pause); }
-            if (Now is not (Page.None or Page.Buy)) return; if (Match.Me != null && (Bindings.Pressed(Act.Shop) || Pad(x => x.dpad.up.wasPressedThisFrame))) { if (Now == Page.Buy) Show(Page.None); else if (Match.Rules.CanBuy(Match.Me.Id)) Show(Page.Buy); else hud.Say(L.T(Match.Config.FixedGuns ? "This mode hands out the guns" : Match.Config.Rounds ? "You can only buy before the round starts" : "You can only change weapons right after you spawn"), 1.6f); }
+            if (Now is not (Page.None or Page.Buy)) return;
+            if (Match.Me != null && (Bindings.Pressed(Act.Shop) || Pad(x => x.dpad.up.wasPressedThisFrame))) { if (Now == Page.Buy) Show(Page.None); else if (Match.Rules.CanBuy(Match.Me.Id)) Show(Page.Buy); else hud.Say(L.T(Match.Config.FixedGuns ? "This mode hands out the guns" : Match.Config.Rounds ? "You can only buy before the round starts" : "You can only change weapons right after you spawn"), 1.6f); }
             if (Now == Page.Buy && Pad(x => x.buttonEast.wasPressedThisFrame)) Show(Page.None); bool list = Now == Page.None && (Bindings.Held(Act.Scores) || Pad(x => x.selectButton.isPressed)); if (board.gameObject.activeSelf != list) board.gameObject.SetActive(list);
             if ((Match.Me == null || !Match.Me.Alive) && Now == Page.None && (Bindings.Pressed(Act.Jump) || Bindings.Pressed(Act.Fire) || Pad(x => x.buttonSouth.wasPressedThisFrame))) View.Next(1);
         }

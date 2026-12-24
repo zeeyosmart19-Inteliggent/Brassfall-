@@ -28,3 +28,8 @@ ArtSource/Motion/raw/
 
 # Generated map geometry, 350 MB, rebuilt by docs/maps.sh
 Brassfall/Assets/Brassfall/Maps/*_Meshes.asset
+
+# Bot trial logs
+docs/sweep/
+docs/mt_*/
+docs/duels/

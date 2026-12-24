@@ -31,11 +31,10 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - [x] Changeable keys
 - [x] One finished map: Drydock Nine
 
-## Balance (docs/balance.sh, Regular bots, equal money)
-- Breach Charge: attackers win about 54% over the last three runs (879 rounds). Single runs swing from 47 to 61%. Map ends 45 to 55%
-- Last Unit: the east end still wins about 60% of rounds. Trading ends at half-time evens it out between the teams (46 to 54% per run). The map itself is not yet inside the guide's 45 to 55%
-
-- 2026-12-23, after the new hit zones: attackers win 218 of 347 rounds (63%). The version from before that wins 112 of 169 (66%) with the same bots and seeds, so the cause is older than the hit zones. Needs work
+## Balance (docs/map-trials.sh, Regular bots, equal money, 2026-12-23)
+- Breach Charge, final build, 10 matches per map: attackers win 590 of 1180 rounds. Per map 42% (Turbine Hall) to 56% (Red Quarry). Before: 58% on seven maps and 35% on Monsoon Market.
+- How: `MapList` holds one number per map, where bots wait when they defend a site. In front of the site helps defenders, behind it helps attackers. Bots also wait in corners instead of in the open.
+- Last Unit: the seven mirrored maps give the east end 1271 of 2481 rounds (51%), Monsoon Market the most with 57%. Drydock Nine is not mirrored and gave it 64%. New starts and zones: 53% (154 of 292). Run to run a map moves by about 5 points.
 
 ## Open
 - [ ] Look scores below 4, see LOOK_SCORES.md

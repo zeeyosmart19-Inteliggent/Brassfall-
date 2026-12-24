@@ -13,6 +13,8 @@ namespace Brassfall.AI
         public readonly Memory[] Of; public float LastNoiseAt = -99f; public Vector3 LastNoise; public int Seen { get; private set; } public int Heard { get; private set; }
         /// <summary>Standing still and watching one way in. Whatever shows up right there is noticed sooner.</summary>
         public bool Holding;
+        /// <summary>How much faster somebody who waits and watches a doorway notices who walks in.</summary>
+        public static float HoldEdge = 1.6f;
         readonly Fighter me; readonly IBotWorld world; readonly BotSkill skill; readonly System.Random rng;
         public BotSenses(Fighter me, IBotWorld world, BotSkill skill, System.Random rng) { this.me = me; this.world = world; this.skill = skill; this.rng = rng; Of = new Memory[32]; }
         public void Forget() { System.Array.Clear(Of, 0, Of.Length); LastNoiseAt = -99f; }
@@ -33,7 +35,7 @@ namespace Brassfall.AI
                 }
                 if (!sees) { m.Visible = false; m.Exposure = Mathf.Max(0f, m.Exposure - dt * 0.7f); continue; }
                 // Far, still and off-centre enemies take longer to notice.
-                float angle = Vector3.Angle(forward, to), ease = Mathf.Lerp(1.25f, 0.55f, Mathf.InverseLerp(8f, 60f, d)) * Mathf.Lerp(1.15f, 0.6f, angle / (skill.ViewAngle * 0.5f)) * (f.State.Velocity.sqrMagnitude > 1f ? 1.15f : 0.85f) * (headOnly ? 0.7f : 1f) * (Holding && angle < 20f ? 1.6f : 1f);
+                float angle = Vector3.Angle(forward, to), ease = Mathf.Lerp(1.25f, 0.55f, Mathf.InverseLerp(8f, 60f, d)) * Mathf.Lerp(1.15f, 0.6f, angle / (skill.ViewAngle * 0.5f)) * (f.State.Velocity.sqrMagnitude > 1f ? 1.15f : 0.85f) * (headOnly ? 0.7f : 1f) * (Holding && angle < 20f ? HoldEdge : 1f);
                 m.Exposure += dt * ease;
                 if (m.Exposure < skill.Reaction && !(m.Known && world.Now - m.SeenAt < 1.5f)) continue;
                 if (!m.Visible) { m.NoticedAt = world.Now; Seen++; }

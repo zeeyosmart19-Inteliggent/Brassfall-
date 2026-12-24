@@ -100,7 +100,7 @@ namespace Brassfall.Editor
             Kit.Piece("GantryCrane", V(2f, 0, -17.6f), 0, g);
             for (int i = 0; i < 9; i++) Kit.Piece("Bollard", V(-42f + i * 10.5f, 0, -26.0f), 0, g);
             for (int i = 0; i < 6; i++) Kit.Prop("concrete_road_barrier", V(-13.6f + i * 5.1f, 0, -9.9f - i % 2 * 0.7f), i % 2 * 24f, 1.15f, g);
-            foreach (var (x, z) in new[] { (-14f, -21.5f), (-13.3f, -21.9f), (-13.7f, -20.8f), (8.4f, -18.2f), (9f, -17.8f), (16.6f, -23.8f), (17.2f, -24.2f), (0.4f, -17.2f) }) Kit.Prop("barrel_03", V(x, 0, z), x * 31, 1, g);
+            foreach (var (x, z) in new[] { (-14f, -21.5f), (-13.3f, -21.9f), (-13.7f, -20.8f), (8.4f, -18.2f), (9f, -17.8f), (16.6f, -23.8f), (17.2f, -24.2f), (2.4f, -19.4f) }) Kit.Prop("barrel_03", V(x, 0, z), x * 31, 1, g);
             foreach (var (x, z, s) in new[] { (0.9f, -19f, 2.2f), (-12.8f, -14.3f, 2.4f), (15.6f, -19.6f, 2.2f), (8.2f, -24.8f, 2.2f) }) Big(V(x, 0, z), x * 13, s, g);
             // Shields the gap the west team comes through, as the containers do for the east.
             foreach (var (x, z, s) in new[] { (-3.6f, -20.6f, 2.5f), (-4.7f, -20.2f, 2.3f), (-0.5f, -20.7f, 2.3f) }) for (int l = 0; l < 3; l++) Big(V(x + l * 0.06f, l * 0.34f * s, z - l * 0.04f), x * 23f + l * 7f, s, g);
@@ -245,10 +245,11 @@ namespace Brassfall.Editor
         static void Markers()
         {
             var g = Group("Markers");
-            for (int t = 0; t < 2; t++) for (int i = 0; i < 8; i++) { var s = new GameObject($"Spawn_{t}_{i}").AddComponent<SpawnPoint>(); s.Team = t; s.transform.SetPositionAndRotation(V(t == 0 ? -42.1f - i / 4 * 2.4f : 43.2f + i / 4 * 2.4f, 0.05f, -8f + i % 4 * 4.4f), Quaternion.Euler(0, t == 0 ? 90 : -90, 0)); s.transform.SetParent(g); }
+            // The two halves of this map differ. These starts and zones bring both ends close to half of the rounds, see "Balance" in PROGRESS.md.
+            for (int t = 0; t < 2; t++) for (int i = 0; i < 8; i++) { var s = new GameObject($"Spawn_{t}_{i}").AddComponent<SpawnPoint>(); s.Team = t; s.transform.SetPositionAndRotation(V(t == 0 ? -43.4f - i / 4 * 2.4f : 40.2f + i / 4 * 2.4f, 0.05f, -8f + i % 4 * 4.4f), Quaternion.Euler(0, t == 0 ? 90 : -90, 0)); s.transform.SetParent(g); }
             for (int t = 0; t < 2; t++) for (int i = 0; i < 8; i++) { var s = new GameObject($"Forward_{t}_{i}").AddComponent<SpawnPoint>(); s.Team = t; s.Forward = true; s.transform.SetPositionAndRotation(V((t == 0 ? -1 : 1) * 28.9f, 0.05f, -9.4f + i * 1.7f), Quaternion.Euler(0, t == 0 ? 90 : -90, 0)); s.transform.SetParent(g); }
             void Zone(string l, Vector3 p, float r) { var z = new GameObject("Zone_" + l).AddComponent<ObjectiveZone>(); z.Label = l; z.Radius = r; z.transform.position = p; z.transform.SetParent(g); }
-            Zone("A", V(0, 0.05f, 20.6f), 4.5f); Zone("B", V(2.5f, 0.05f, 0f), 4.5f); Zone("C", V(-2.6f, 0.05f, -17.4f), 4.5f);
+            Zone("A", V(0, 0.05f, 20.6f), 4.5f); Zone("B", V(0.5f, 0.05f, 0f), 4.5f); Zone("C", V(0.4f, 0.05f, -17.4f), 4.5f);
             RenderSetup.Viewpoint("1_dock", V(-22.5f, 1.7f, 3.5f), V(0, 1.4f, 0), 62); RenderSetup.Viewpoint("2_quay", V(-26f, 1.7f, -19.5f), V(0, 2.6f, -15f), 62); RenderSetup.Viewpoint("3_shed", V(-16.2f, 1.7f, 20f), V(4, 2.0f, 18.4f), 65); RenderSetup.Viewpoint("4_hull", V(-4.6f, 1.7f, -0.8f), V(8, 1.4f, 0.6f), 68); RenderSetup.Viewpoint("5_west", V(-44f, 1.7f, -7f), V(-20, 2.2f, 2f), 62); RenderSetup.Viewpoint("6_air", V(-40f, 26f, -34f), V(4, 0, 2), 50);
         }
     }
