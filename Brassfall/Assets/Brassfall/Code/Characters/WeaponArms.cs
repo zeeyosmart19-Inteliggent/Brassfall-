@@ -36,7 +36,7 @@ namespace Brassfall.Characters
         /// <summary>What the arms have to do in this picture. Moments are those of the recorded reload.</summary>
         public struct Task
         {
-            public float Pump, Load, A, B, K; public bool Shells, Slide; public Vector3 Magazine, Bolt;
+            public float Pump, Load, A, B, K, Aim; public bool Shells, Slide; public Vector3 Magazine, Bolt;
             /// <summary>Turn of the view, seen from the gun, and where the head of the recorded person is, seen from the gun.</summary>
             public Quaternion View; public Vector3 Head;
             /// <summary>A hand that is not at the gun: the throwing arm.</summary>
@@ -76,7 +76,7 @@ namespace Brassfall.Characters
             }
             else if (Shell != null && Shell.gameObject.activeSelf) Shell.gameObject.SetActive(false);
             // The right hand leaves the grip only to work a bolt.
-            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; Set(right, fingertip + to + lift * (right.Wrist - fingertip), lift, Steady(right, task.View));
+            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; Set(right, fingertip + to + lift * (right.Wrist - fingertip), lift, Vector3.Slerp(Steady(right, task.View), task.View * new Vector3(0.22f, -0.86f, -0.46f), task.Aim * 0.8f)); // the elbow hangs down while the gun is at the eye, so the sleeve leaves the view free
             return o;
         }
 

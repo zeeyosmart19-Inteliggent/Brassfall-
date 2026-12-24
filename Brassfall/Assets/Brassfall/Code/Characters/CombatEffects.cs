@@ -188,11 +188,11 @@ namespace Brassfall.Characters
         {
             if (set == null || set.Length == 0 || i.Collider == null) return;
             var d = decals[nextDecal];
-            if (d == null) { d = new GameObject("Hole").AddComponent<DecalProjector>(); d.gameObject.layer = 2; decals[nextDecal] = d; DecalCount++; }
+            if (d == null) { var fresh = new GameObject("Hole"); fresh.SetActive(false); d = fresh.AddComponent<DecalProjector>(); d.gameObject.layer = 2; decals[nextDecal] = d; DecalCount++; }
             nextDecal = (nextDecal + 1) % MaxDecals; float s = size * Mathf.Lerp(0.55f, 1f, power) * Random.Range(0.85f, 1.2f);
             d.transform.SetParent(i.Collider.gameObject.isStatic ? transform : i.Collider.transform, true); d.transform.SetPositionAndRotation(i.Point, Quaternion.LookRotation(-i.Normal) * Quaternion.Euler(0f, 0f, set == WoodHoles ? Random.Range(-12f, 12f) : Random.Range(0f, 360f)));
             d.scaleMode = DecalScaleMode.InheritFromHierarchy; var l = d.transform.lossyScale; d.transform.localScale = Vector3.Scale(d.transform.localScale, new Vector3(1f / l.x, 1f / l.y, 1f / l.z));
-            d.pivot = Vector3.zero; d.size = new Vector3(s, s, 0.06f); d.material = set[Random.Range(0, set.Length)]; d.drawDistance = 45f; d.fadeFactor = 1f;
+            d.pivot = Vector3.zero; d.size = new Vector3(s, s, 0.06f); d.material = set[Random.Range(0, set.Length)]; d.drawDistance = 45f; d.fadeFactor = 1f; d.gameObject.SetActive(true);
         }
     }
 }

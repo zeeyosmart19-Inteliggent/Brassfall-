@@ -4,8 +4,8 @@ namespace Brassfall.Editor
     public static class BuildTool
     {
         /// <summary>Batch: -executeMethod Brassfall.Editor.BuildTool.MacDevelopment</summary>
-        public static void MacDevelopment() => Build(BuildTarget.StandaloneOSX, "../Builds/Mac/Brassfall.app", BuildOptions.Development);
-        public static void MacRelease() => Build(BuildTarget.StandaloneOSX, "../Builds/MacRelease/Brassfall.app", BuildOptions.None);
+        public static void MacDevelopment() { RangeScene.Sounds(); Build(BuildTarget.StandaloneOSX, "../Builds/Mac/Brassfall.app", BuildOptions.Development); }
+        public static void MacRelease() { RangeScene.Sounds(); Build(BuildTarget.StandaloneOSX, "../Builds/MacRelease/Brassfall.app", BuildOptions.None); }
         /// <summary>Tells macOS that this is a game that may have the processor and the graphics first while it fills the screen.</summary>
         [UnityEditor.Callbacks.PostProcessBuild]
         static void GameMode(BuildTarget target, string path)

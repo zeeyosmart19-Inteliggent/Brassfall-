@@ -47,8 +47,7 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - The shop opens only from the Esc menu during a match. In modes with money it works at any time while alive. In free modes a gun can be changed every 10 seconds, armor and grenades only within 12 seconds of spawning. A new gun never refills the other one.
 - All six guns were modelled again on ArtSource/Weapons/kit.py. preview.sh renders them, rebake.sh bakes them without touching the hands.
 
-### Where the work stands (2026-12-24)
-- Done: sounds cut, shop code, six models baked and imported, shop button built after the match starts (GameUi.Launch).
-- To do 1: ViewModel.Magazine/Bolt/Pump/Charging are saved in each map from the old models, so half the magazine stays behind on reload. Read the parts by name (X_A, X_B) in ViewModel.Ready.
-- To do 2: GameAudio.Clips is saved in each map too. Check that the new sounds are in every map, else refresh the list without rebuilding the maps (a rebuild loses the baked light).
-- To do 3: build, tours -bfKeys and -bfClose, pictures of all six guns, EditMode and PlayMode tests, frame time, commit, report.
+### Where the work stands (2026-12-24, 00:27)
+- Done: sounds in all 8 maps (refreshed by every build), Esc shop checked in the real game, six new guns in the game, whole magazine moves on reload, EditMode 149/149, PlayMode 8/8, build.
+- To check: docs/check_all.sh output, captures/close. Sleeve while aiming with the T4 and P12, all pictures of the Horizon and the Anvil. If docs/freeze.txt exists, the tour stood still again after the Horizon aim picture: find out why.
+- Then: frame time with the heavier guns, commit, final report.

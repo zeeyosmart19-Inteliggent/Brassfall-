@@ -31,6 +31,8 @@ namespace Brassfall.Characters
         public void Ready()
         {
             if (parts != null) return;
+            // The names decide, not a saved list: a gun that is modelled again may have more pieces than before.
+            var all = GetComponentsInChildren<MeshRenderer>(true); Transform[] Named(string n) => Array.ConvertAll(Array.FindAll(all, m => m.name == n + "_A" || m.name == n + "_B"), m => m.transform); Pump = Named("Pump"); Bolt = Named("Bolt"); Magazine = Named("Magazine"); Charging = Named("Charging");
             parts = new Transform[Pump.Length + Bolt.Length + Magazine.Length + Charging.Length]; Pump.CopyTo(parts, 0); Bolt.CopyTo(parts, Pump.Length); Magazine.CopyTo(parts, Pump.Length + Bolt.Length); Charging.CopyTo(parts, Pump.Length + Bolt.Length + Magazine.Length);
             rest = Array.ConvertAll(parts, p => transform.InverseTransformPoint(p.position)); restTurn = Array.ConvertAll(parts, p => Quaternion.Inverse(transform.rotation) * p.rotation); looks = GetComponentsInChildren<Renderer>(true);
         }
@@ -96,7 +98,7 @@ namespace Brassfall.Characters
             var loose = new WeaponArms.Loose { Turn = Quaternion.identity };
             if (Arms != null)
             {
-                var view = Quaternion.Inverse(transform.localRotation); var task = new WeaponArms.Task { Pump = Rig.Travel * pump, Load = load, A = recA, B = recB, K = recK, Shells = shells, Slide = slide, Magazine = shells ? new Vector3(0.002f, -0.036f, 0.06f) : MagazineBase, Bolt = Rig.Charge, View = view, Head = view * (Head - transform.localPosition), Knob = BoltKnob, Reach = turn, Back = Rig.Action == GunAction.Bolt ? bolt * Rig.Travel : 0f };
+                var view = Quaternion.Inverse(transform.localRotation); var task = new WeaponArms.Task { Aim = aim, Pump = Rig.Travel * pump, Load = load, A = recA, B = recB, K = recK, Shells = shells, Slide = slide, Magazine = shells ? new Vector3(0.002f, -0.036f, 0.06f) : MagazineBase, Bolt = Rig.Charge, View = view, Head = view * (Head - transform.localPosition), Knob = BoltKnob, Reach = turn, Back = Rig.Action == GunAction.Bolt ? bolt * Rig.Travel : 0f };
                 if (swing > 0f) Throw(ref task, view, swing, thrown); loose = Arms.Pose(task, dt); Hold(swing > 0.3f && thrown < Shooter.ThrowRelease, task);
             }
             if (!slide) bolt = Mathf.Max(bolt, loose.Bolt * 0.05f / Mathf.Max(Rig.Travel, 0.05f)); else if (dry && reloading && progress >= HandWork.RackEnd) bolt = 1f - Mathf.Clamp01((progress - HandWork.RackEnd) * 18f);
