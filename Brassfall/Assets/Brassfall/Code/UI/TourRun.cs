@@ -46,6 +46,16 @@ namespace Brassfall.UI
         IEnumerator Mode(GameUi ui, GameMode mode, Func<string, IEnumerator> take)
         {
             yield return new WaitForSecondsRealtime(4f); ui.Play(mode, 5); var match = ui.Match; float yaw = ui.Player.State.Yaw; ui.Player.Script = () => new PlayerInput { Yaw = yaw }; yield return new WaitForSeconds(1.5f); yield return take(mode + "_start"); if (match.Config.FixedGuns) { ui.Show(GameUi.Page.Buy); yield return null; ui.Show(GameUi.Page.None); }
+            if (mode == GameMode.Holdout)
+            {   // The shop in the break, raiders in the first wave, then the next break with its money.
+                ui.Show(GameUi.Page.Buy); yield return null; yield return take("Holdout_shop"); ui.Show(GameUi.Page.None); int cleared = 0; match.Rules.WaveCleared += _ => cleared++; match.Me.Puppet = true; while (match.Rules.Phase == MatchPhase.Buying) yield return null; yield return new WaitForSeconds(0.5f); yield return take("Holdout_begins");
+                for (int k = 0; k < 4; k++)
+                {
+                    Fighter foe = null; for (float t = 0f; t < 9f && foe == null; t += 0.1f) { foreach (var f in match.All) if (f.Alive && f.Team == 1 && Vector3.Distance(f.Chest, match.Me.Eye) < 40f && !Physics.Linecast(match.Me.Eye, f.Chest, 1)) foe = f; yield return new WaitForSeconds(0.1f); }
+                    if (foe != null) { var d = foe.Chest - match.Me.Eye; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; yield return null; yield return null; yield return take("Holdout_raider"); } yield return new WaitForSeconds(1.5f);
+                }
+                for (float t = 0f; t < 60f && cleared == 0; t += Time.deltaTime) yield return null; yield return new WaitForSeconds(0.5f); yield return take("Holdout_break"); Debug.Log($"TOUR waves cleared {cleared}, money {match.Rules.Cards[match.Me.Id].Money}"); ui.Show(GameUi.Page.Results); yield return new WaitForSeconds(0.4f); yield return take("Holdout_board"); yield break;
+            }
             for (int n = 0; n < 5; n++)
             {
                 yield return new WaitForSeconds(n == 0 ? 6f : 9f); while (!match.Me.Alive) yield return null; yield return new WaitForSeconds(0.3f);

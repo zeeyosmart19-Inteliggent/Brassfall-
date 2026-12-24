@@ -57,7 +57,7 @@ namespace Brassfall.UI
         void Refresh()
         {
             again = 0.25f; var r = Match.Rules; int id = Match.Me.Id; float wait = r.WaitForGun(id); note.text = !r.Cards[id].Alive ? L.T("You can buy again once you are back in the fight") : r.CanBuy(id) || r.Phase != MatchPhase.Live ? "" : wait > 0f ? L.T("Next gun in") + " " + Mathf.CeilToInt(wait) : L.T("Armor and grenades only right after you spawn");
-            money.text = Match.Config.Rounds ? "$" + Mine.Money : L.T("FREE"); for (int c = 0; c < 4; c++) { heads[c].color = c == column ? new Color(0.70f, 0.49f, 0.18f, 1f) : Kit.Slate; foreach (var k in columns[c]) { bool have = k.Owned(); k.Price.text = have ? L.T("OWNED") : Match.Config.Rounds ? "$" + k.Cost() : ""; k.Button.interactable = !have && k.Allowed() && (!Match.Config.Rounds || Mine.Money >= k.Cost()); } }
+            money.text = Match.Config.Money ? "$" + Mine.Money : L.T("FREE"); for (int c = 0; c < 4; c++) { heads[c].color = c == column ? new Color(0.70f, 0.49f, 0.18f, 1f) : Kit.Slate; foreach (var k in columns[c]) { bool have = k.Owned(); k.Price.text = have ? L.T("OWNED") : Match.Config.Money ? "$" + k.Cost() : ""; k.Button.interactable = !have && k.Allowed() && (!Match.Config.Rounds || Mine.Money >= k.Cost()); } }
         }
 
         void Update()

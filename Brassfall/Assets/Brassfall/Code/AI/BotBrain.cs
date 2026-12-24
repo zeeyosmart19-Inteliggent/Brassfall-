@@ -130,6 +130,16 @@ namespace Brassfall.AI
                 HoldNear(world.Zones[zoneIndex].transform.position, 3f); return;
             }
             if (rules.Config.Mode == GameMode.Colours) { Flags(rules); return; }
+            if (rules.Config.Waves && rules.Phase == MatchPhase.Live && Me.Team == 1)
+            {   // Raiders always know roughly where to go: to the nearest defender.
+                float near = float.MaxValue; Vector3 at = here; foreach (var f in world.Fighters) if (f.Alive && f.Team == 0 && Flat(here, f.State.Position) < near) { near = Flat(here, f.State.Position); at = f.State.Position; }
+                if (near > 9f || Mathf.Abs(at.y - here.y) > 2f) { Goal = BotGoal.Travel; GoTo(at, true); } else HoldNear(at, 5f); return;
+            }
+            if (rules.Config.Waves && Me.Team == 0)
+            {   // Friends stay with the first defender who still stands. That one walks the areas.
+                Fighter lead = null; foreach (var f in world.Fighters) if (f.Alive && f.Team == 0) { lead = f; break; }
+                if (lead != null && lead != Me) { var by = lead.State.Position; if (Flat(here, by) > 13f) { Goal = BotGoal.Travel; GoTo(by, true); } else HoldNear(by, 7f); return; }
+            }
             // Patrol: hold a zone for a while, then take another. Late in a round everyone closes on the middle.
             if (world.Zones.Count == 0) { HoldNear(world.SpawnCentre(1 - Me.Team), 8f); return; }
             bool late = rules.Config.Rounds && rules.Phase == MatchPhase.Live && rules.Clock < 40f;

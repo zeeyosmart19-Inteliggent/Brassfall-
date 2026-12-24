@@ -65,13 +65,13 @@ namespace Brassfall.Net
         void Update()
         {
             Host?.Update(Clock); Client?.Update(Clock);
-            if (Host != null && beacon != null && Clock - beaconAt > 1.0) { beaconAt = Clock; int people = Host.Guests.Count + (match.Me != null ? 1 : 0); note.Clear(); note.U32(Wire.Magic); note.U8(Wire.Beacon); note.U16(Wire.Version); note.U16(hub.Port); note.U8((int)match.Config.Mode); note.U8(MapList.Now); note.U8(people); note.U8(match.PerTeam * 2); note.Text(GameOptions.PlayerName, 40); beacon.Send(note.Data, note.Length, new IPEndPoint(IPAddress.Broadcast, Wire.BeaconPort), Clock); }
+            if (Host != null && beacon != null && Clock - beaconAt > 1.0) { beaconAt = Clock; int people = Host.Guests.Count + (match.Me != null ? 1 : 0); note.Clear(); note.U32(Wire.Magic); note.U8(Wire.Beacon); note.U16(Wire.Version); note.U16(hub.Port); note.U8((int)match.Config.Mode); note.U8(MapList.Now); note.U8(people); note.U8(match.Config.Waves ? match.Config.Defenders : match.PerTeam * 2); note.Text(GameOptions.PlayerName, 40); beacon.Send(note.Data, note.Length, new IPEndPoint(IPAddress.Broadcast, Wire.BeaconPort), Clock); }
             if (ear != null)
             {
                 for (int k = 0; k < 50; k++)
                 {
                     int n = ear.Receive(buffer, out var from); if (n < 0) break; var r = new ByteReader(buffer, 0, n); if (r.U32() != Wire.Magic || r.U8() != Wire.Beacon || r.U16() != Wire.Version) continue; int port = r.U16(), mode = r.U8(), map = r.U8(), people = r.U8(), all = r.U8(); string name = Wire.Clean(r.Text(), 16); if (r.Bad || port == 0) continue; var at = new IPEndPoint(from.Address, port);
-                    var f = Games.Find(g => g.At.Equals(at)); if (f == null) { if (Games.Count >= 20) continue; Games.Add(f = new Found { At = at }); } f.Name = name; f.Mode = Mathf.Min(mode, (int)Sim.GameMode.Colours); f.Map = Mathf.Min(map, MapList.All.Length - 1); f.People = people; f.Seats = all; f.Seen = Clock;
+                    var f = Games.Find(g => g.At.Equals(at)); if (f == null) { if (Games.Count >= 20) continue; Games.Add(f = new Found { At = at }); } f.Name = name; f.Mode = Mathf.Min(mode, (int)Sim.GameMode.Holdout); f.Map = Mathf.Min(map, MapList.All.Length - 1); f.People = people; f.Seats = all; f.Seen = Clock;
                 }
                 Games.RemoveAll(g => Clock - g.Seen > 4);
             }

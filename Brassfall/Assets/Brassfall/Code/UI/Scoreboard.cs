@@ -27,7 +27,7 @@ namespace Brassfall.UI
             for (int t = 0; t < 2; t++)
             {
                 bool solo = Match.Config.Solo; totals[t].text = solo ? "" : rules.Score[t].ToString(); var list = rules.Cards.Where(c => solo || c.Team == t).OrderByDescending(c => c.Kills).ThenBy(c => c.Deaths).Skip(solo ? t * 8 : 0).Take(8).ToArray();
-                for (int r = 0; r < 8; r++) { bool on = r < list.Length; for (int c = 0; c < 5; c++) { var x = cells[t, r + 1, c]; if (!on) { x.text = ""; continue; } var p = list[r]; var f = Match.All[p.Id]; bool secret = Match.Me != null && Match.Me.Team != t || !Match.Config.Rounds; x.text = c switch { 0 => f == Match.Me ? L.T("You") : f.DisplayName, 1 => p.Kills.ToString(), 2 => p.Deaths.ToString(), 3 => p.Assists.ToString(), _ => secret ? "" : "$" + p.Money }; x.color = f == Match.Me ? Kit.Brass : p.Alive ? Kit.Paper : new Color(1f, 1f, 1f, 0.35f); } }
+                for (int r = 0; r < 8; r++) { bool on = r < list.Length; for (int c = 0; c < 5; c++) { var x = cells[t, r + 1, c]; if (!on) { x.text = ""; continue; } var p = list[r]; var f = Match.All[p.Id]; bool secret = Match.Me != null && Match.Me.Team != t || !Match.Config.Money; x.text = c switch { 0 => f == Match.Me ? L.T("You") : f.DisplayName, 1 => p.Kills.ToString(), 2 => p.Deaths.ToString(), 3 => p.Assists.ToString(), _ => secret ? "" : "$" + p.Money }; x.color = f == Match.Me ? Kit.Brass : p.Alive ? Kit.Paper : new Color(1f, 1f, 1f, 0.35f); } }
             }
         }
     }

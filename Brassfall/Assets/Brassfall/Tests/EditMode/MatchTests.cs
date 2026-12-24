@@ -16,6 +16,33 @@ namespace Brassfall.Tests.EditMode
         static void Live(MatchRules r) { while (r.Phase is MatchPhase.Buying or MatchPhase.RoundOver) r.Step(Dt); }
         static void WinRound(MatchRules r, int team) { Live(r); foreach (var c in r.Cards) if (c.Team != team) r.Kill(-1, c.Id, -1, false); r.Step(Dt); }
 
+        static MatchRules Holdout(int defenders, int waves)
+        {
+            var teams = new int[16]; for (int i = defenders; i < 16; i++) teams[i] = 1; var r = new MatchRules(new MatchConfig { Mode = GameMode.Holdout, Defenders = defenders, KillsToWin = waves }, teams); r.Begin(); return r;
+        }
+
+        [Test]
+        public void HoldoutRunsTwentyWavesAndGetsHarder()
+        {
+            var r = Holdout(4, 20); int cleared = 0, came = 0, most = 0; r.WaveCleared += _ => cleared++; r.Respawn += id => { if (r.Cards[id].Team == 1) came++; }; Assert.AreEqual(0, r.Living(1)); int due = 0; for (int w = 1; w <= 20; w++) due += MatchRules.WaveSize(w, 4);
+            for (int i = 0; i < 60 * 60 * 40 && r.Phase != MatchPhase.Finished; i++) { r.Step(1f / 60f); most = System.Math.Max(most, r.Living(1)); if (i % 30 == 0 && r.Phase == MatchPhase.Live) for (int e = 4; e < 16; e++) if (r.Cards[e].Alive) { r.Kill(0, e, -1, false); break; } }
+            Assert.AreEqual(MatchPhase.Finished, r.Phase); Assert.AreEqual(0, r.Winner); Assert.AreEqual(20, cleared); Assert.AreEqual(due, came); Assert.LessOrEqual(most, 12); Assert.Greater(MatchRules.WaveSize(20, 4), MatchRules.WaveSize(1, 4) * 3); Assert.Greater(MatchRules.RaiderMoney(15), MatchRules.RaiderMoney(1));
+        }
+
+        [Test]
+        public void HoldoutBringsTheFallenBackAndEndsWhenNobodyStands()
+        {
+            var r = Holdout(2, 20); void Run(float s) { for (int i = 0; i < s * 60; i++) r.Step(1f / 60f); } Assert.IsTrue(r.CanBuyGun(0)); Run(MatchRules.Break + 1f); Assert.AreEqual(MatchPhase.Live, r.Phase); int money = r.Cards[0].Money;
+            r.Kill(2, 1, -1, false); Run(8f); Assert.IsFalse(r.Cards[1].Alive, "nobody returns during a wave"); while (r.Phase == MatchPhase.Live) { for (int e = 2; e < 16; e++) if (r.Cards[e].Alive) r.Kill(0, e, -1, false); r.Step(1f / 60f); }
+            Assert.AreEqual(2, r.Round); Assert.IsTrue(r.Cards[1].Alive); Assert.Greater(r.Cards[0].Money, money); Run(MatchRules.Break + 1f); r.Kill(2, 0, -1, false); r.Kill(2, 1, -1, false); r.Step(1f / 60f); Assert.AreEqual(MatchPhase.Finished, r.Phase); Assert.AreEqual(1, r.Winner);
+        }
+
+        [Test]
+        public void HoldoutWaveEndsWhenItsTimeIsUp()
+        {
+            var r = Holdout(1, 20); r.Withdrawn += () => { for (int e = 1; e < 16; e++) if (r.Cards[e].Alive) r.Kill(-1, e, -1, false); }; for (int i = 0; i < (MatchRules.Break + MatchRules.WaveTime + 2f) * 60; i++) r.Step(1f / 60f); Assert.AreEqual(2, r.Round); Assert.AreEqual(MatchPhase.Buying, r.Phase);
+        }
+
         [Test] public void WinnersEarnMoreThanLosers() { var r = Rules(); WinRound(r, 0); Assert.AreEqual(Economy.Start + Economy.Win, r.Cards[0].Money); Assert.AreEqual(Economy.Start + Economy.LossBase, r.Cards[2].Money); }
 
         [Test] public void LosingStreakPaysMoreUpToALimitAndResetsOnAWin()

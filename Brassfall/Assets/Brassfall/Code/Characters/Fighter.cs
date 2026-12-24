@@ -53,11 +53,13 @@ namespace Brassfall.Characters
             Shooter.Tick(input, State.Eye, dt); PlaceZones();
         }
 
+        /// <summary>How hard somebody hits, 1 for everyone but the raiders of a wave.</summary>
+        public System.Func<int, float> PowerOf;
         public void TakeHit(in HitInfo hit)
         {
             if (Puppet || !Alive || (hit.Attacker != Id && TeamOf(hit.Attacker) == Team)) return;
             float armor = hit.Zone == HitZone.Head && !Helmet ? 0f : Armor, before = armor;
-            float d = Ballistics.Damage(hit.Weapon, hit.Zone, hit.Speed, ref armor); Armor -= before - armor;
+            float d = Ballistics.Damage(hit.Weapon, hit.Zone, hit.Speed, ref armor) * (PowerOf != null ? PowerOf(hit.Attacker) : 1f); Armor -= before - armor;
             Damage(d, hit);
         }
 

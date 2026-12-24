@@ -49,17 +49,19 @@ namespace Brassfall.Modes
         {
             rng = new System.Random(Seed); collision = new PhysicsCollisionWorld(1); zones = FindObjectsByType<ObjectiveZone>().OrderBy(z => z.Label).ToArray(); sites = zones.Length > 2 ? new[] { zones[0], zones[^1] } : zones; spawns = FindObjectsByType<SpawnPoint>().OrderBy(s => s.name, StringComparer.Ordinal).ToArray();
             for (int t = 0; t < 2; t++) { var own = spawns.Where(s => s.Team == t && !s.Forward).ToArray(); centre[t] = own.Length > 0 ? own.Aggregate(Vector3.zero, (a, s) => a + s.transform.position) / own.Length : new Vector3(t == 0 ? -20 : 20, 0, 0); }
-            var teams = Enumerable.Range(0, PerTeam * 2).Select(i => Config.Solo ? i : i < PerTeam ? 0 : 1).ToArray(); if (Config.Solo) Scatter(); if (Config.Mode == GameMode.Colours) for (int t = 0; t < 2; t++) posts[t] = FindPost(t); Rules = new MatchRules(Config, teams); Grenades = new ThrowableSystem(1) { Burst = OnBurst, Bounced = (p, v) => MakeNoise(p, 9f, -1, "bounce") };
+            if (Config.Waves) { PerTeam = 8; PlayerTeam = 0; Config.Defenders = Mathf.Clamp(Config.Defenders, 1, 4); } int ours = Config.Waves ? Config.Defenders : PerTeam; var teams = Enumerable.Range(0, PerTeam * 2).Select(i => Config.Solo ? i : i < ours ? 0 : 1).ToArray(); if (Config.Solo) Scatter(); if (Config.Mode == GameMode.Colours) for (int t = 0; t < 2; t++) posts[t] = FindPost(t); Rules = new MatchRules(Config, teams); Grenades = new ThrowableSystem(1) { Burst = OnBurst, Bounced = (p, v) => MakeNoise(p, 9f, -1, "bounce") };
             Bullets = new BulletSystem(512, 1 | 1 << Fighter.BodyLayer) { SurfaceOf = Surface.Of, OnImpact = OnImpact, Rewind = Rewind, Ignore = (owner, c) => c.TryGetComponent(out Hitbox h) && (h.OwnerId == owner || TeamOf(h.OwnerId) == TeamOf(owner)) };
             Physics.IgnoreLayerCollision(Fighter.BodyLayer, 0, true);
             int mine = Player != null ? MySeat >= 0 ? MySeat : PlayerTeam * PerTeam : -1;
             for (int i = 0; i < teams.Length; i++)
             {
-                bool local = i == mine; var g = local ? Player.gameObject : new GameObject("Fighter"); if (!local) g.transform.SetParent(transform, false); var f = g.GetComponent<Fighter>(); if (f == null) f = g.AddComponent<Fighter>(); f.Setup(i, teams[i], local ? "You" : names[i % names.Length], local); f.TeamOf = TeamOf; f.Shooter.Bullets = Bullets; f.Shooter.Shared = true;
+                bool local = i == mine; var g = local ? Player.gameObject : new GameObject("Fighter"); if (!local) g.transform.SetParent(transform, false); var f = g.GetComponent<Fighter>(); if (f == null) f = g.AddComponent<Fighter>(); f.Setup(i, teams[i], local ? "You" : names[i % names.Length], local); f.TeamOf = TeamOf; if (Config.Waves) f.PowerOf = id => TeamOf(id) == 1 ? MatchRules.RaiderPower(Rules.Round) : 1f; f.Shooter.Bullets = Bullets; f.Shooter.Shared = true;
                 f.Shooter.Fired += () => MakeNoise(f.Eye, 65f, f.Id, "shot"); f.Died += OnDied; f.Hurt += (a, b, c) => Hurt?.Invoke(a, b, c); All.Add(f);
                 if (local) { Me = f; Player.Ticked += (input, dt) => { if (Running) AfterStep(f, input, dt); }; } else if (!Replica) Bots.Add(new BotBrain(f, this, Level, Seed * 1000 + i));
             }
             Rules.Climbed += id => { if (All[id].Alive) Arm(All[id]); }; Rules.FlagMoved += (t, what, who) => { if (Replica) return; if (what == FlagEvent.Dropped) { if (NavMesh.SamplePosition(All[who].State.Position, out var h, 3f, -1)) loose[t] = h.position; else Rules.SendHome(t, -1); } }; Rules.RoundBegan += StartRound; Rules.RoundLive += GoLive; Rules.Respawn += id => { Shop(id); SpawnOne(All[id]); }; Rules.ChargePlanted += () => { ChargeLoose = false; }; Rules.RoundEnded += (_, how) => { if (how == RoundEnd.ChargeBlown) { if (!Replica) Explode(Charge + Vector3.up * 0.3f, -1, 16f, 260f); Burst?.Invoke(new ThrowableSystem.Flying { Kind = Throwable.Frag, Position = Charge, Owner = -1 }); } };
+            Rules.WaveCleared += _ => { foreach (var f in All) if (f.Alive && f.Team == 0) { f.Health = GameInfo.MaxHealth; if (!Human[f.Id]) Shop(f.Id); Arm(f); } }; // wounds, ammunition and better guns for the bots
+            Rules.Withdrawn += () => { foreach (var f in All) if (f.Alive && f.Team == 1) f.Fall(new HitInfo { Weapon = blast, Attacker = -1, Point = f.Chest, Direction = Vector3.down }); };
             Running = true; Rules.Begin();
         }
 
@@ -118,7 +120,7 @@ namespace Brassfall.Modes
         {
             Grenades.Clear(); calls.Clear(); ChargeLoose = false; if (Player != null) Player.Locked = Config.Rounds; if (Replica) return; int lane = rng.Next(1000);
             for (int i = 0; i < Bots.Count; i++) Bots[i].Lane = lane * 97 + Bots[i].Me.Id;
-            foreach (var f in All) { Shop(f.Id); SpawnOne(f); }
+            foreach (var f in All) { if (!Rules.Cards[f.Id].Alive) { f.Gone(); continue; } Shop(f.Id); SpawnOne(f); }
             if (Config.Mode == GameMode.BreachCharge) { var a = All.Where(f => f.Team == Rules.Attackers).ToArray(); Rules.Carrier = a[rng.Next(a.Length)].Id; }
         }
         /// <summary>Equipment is handed over when buying ends, so changing your mind is free.</summary>
@@ -128,6 +130,10 @@ namespace Brassfall.Modes
         void SpawnOne(Fighter f)
         {
             if (Config.Solo && places.Count > 0) { var p = Alone(f); placed[f.Id] = true; Enter(f, p.at, p.yaw); return; }
+            if (Config.Waves && f.Team == 1)
+            {   // Raiders come from both ends, out of sight and well away from everybody.
+                var foes = All.Where(e => e.Alive && e.Team == 0).ToArray(); var from = spawns.OrderByDescending(s => foes.Select(e => Mathf.Min(32f, Vector3.Distance(e.State.Position, s.transform.position)) - (Physics.Linecast(e.Eye, s.transform.position + Vector3.up * 1.5f, 1) ? 0f : 14f)).DefaultIfEmpty(0f).Min() + rng.Next(9)).First().transform; Enter(f, from.position, from.eulerAngles.y); return;
+            }
             bool ahead = Config.Mode == GameMode.BreachCharge && f.Team != Rules.Attackers; int end = End(f.Team); var own = spawns.Where(s => s.Team == end && s.Forward == ahead).ToArray(); if (own.Length == 0) own = spawns.Where(s => s.Team == end).ToArray(); var at = own.Length > 0 ? own[f.Id % own.Length].transform : transform;
             if (!Config.Rounds && Now > 1f)
             {   // Respawn on whichever of your points no enemy is near.
@@ -137,7 +143,7 @@ namespace Brassfall.Modes
         }
         void Enter(Fighter f, Vector3 at, float yaw)
         {
-            Rules.Issue(f.Id); f.Spawn(at, yaw, move); Arm(f); Bots.Find(b => b.Me == f)?.Reset(); Spawned?.Invoke(f);
+            Rules.Issue(f.Id); f.Spawn(at, yaw, move); if (Config.Waves && f.Team == 1) f.Health = MatchRules.RaiderHealth(Rules.Round); Arm(f); Bots.Find(b => b.Me == f)?.Reset(); Spawned?.Invoke(f);
         }
 
         void Update()

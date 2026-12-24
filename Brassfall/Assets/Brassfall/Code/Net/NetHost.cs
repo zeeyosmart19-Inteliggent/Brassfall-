@@ -69,7 +69,7 @@ namespace Brassfall.Net
         {
             bool Free(int i) => !Match.Human[i] && (Match.Me == null || Match.Me.Id != i); if (seats.TryGetValue((a, b), out int own) && own < Match.All.Count && Free(own)) return own;
             if (Match.Config.Solo) { foreach (var f in Match.All) if (Free(f.Id)) return f.Id; return -1; }
-            int best = -1, fewest = 99; for (int t = 0; t < 2; t++) { int people = 0, open = -1; foreach (var f in Match.All) if (f.Team == t) { if (Free(f.Id)) { if (open < 0) open = f.Id; } else people++; } if (open >= 0 && people < fewest) { fewest = people; best = open; } } return best;
+            int best = -1, fewest = 99; for (int t = 0; t < (Match.Config.Waves ? 1 : 2); t++) { int people = 0, open = -1; foreach (var f in Match.All) if (f.Team == t) { if (Free(f.Id)) { if (open < 0) open = f.Id; } else people++; } if (open >= 0 && people < fewest) { fewest = people; best = open; } } return best;
         }
 
         void Admit(ulong a, ulong b, string name, IPEndPoint from, int seat)
@@ -79,7 +79,7 @@ namespace Brassfall.Net
         }
         void SendWelcome(Guest g)
         {
-            var c = Match.Config; packet.Clear(); packet.U32(Wire.Magic); packet.U8(Wire.Welcome); packet.U32(g.Key); packet.U8(g.Id); packet.U8(Match.PerTeam); packet.U8(MapList.Now); packet.U8((int)c.Mode); packet.U8(c.RoundsToWin); packet.U8(c.SwapAfter); packet.U16(c.KillsToWin); packet.F32(c.BuyTime); packet.F32(c.RoundTime); packet.F32(c.Respawn); packet.U32(Match.TickNow); hub.Send(packet.Data, packet.Length, g.At, now);
+            var c = Match.Config; packet.Clear(); packet.U32(Wire.Magic); packet.U8(Wire.Welcome); packet.U32(g.Key); packet.U8(g.Id); packet.U8(Match.PerTeam); packet.U8(MapList.Now); packet.U8((int)c.Mode); packet.U8(c.RoundsToWin); packet.U8(c.SwapAfter); packet.U16(c.KillsToWin); packet.F32(c.BuyTime); packet.F32(c.RoundTime); packet.F32(c.Respawn); packet.U8(c.Defenders); packet.U32(Match.TickNow); hub.Send(packet.Data, packet.Length, g.At, now);
         }
 
         public void Drop(Guest g, string why) { Guests.Remove(g); Match.Seat(g.Id, null); rosterDue = true; if (why != null) Noted?.Invoke(g.Name + " " + why); }
