@@ -76,18 +76,18 @@ namespace Brassfall.Characters
             }
             else if (Shell != null && Shell.gameObject.activeSelf) Shell.gameObject.SetActive(false);
             // The right hand leaves the grip only to work a bolt.
-            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; Set(right, fingertip + to + lift * (right.Wrist - fingertip), lift, Vector3.Slerp(Steady(right, task.View), task.View * new Vector3(0.22f, -0.86f, -0.46f), task.Aim * 0.8f)); // the elbow hangs down while the gun is at the eye, so the sleeve leaves the view free
+            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; Set(right, fingertip + to + lift * (right.Wrist - fingertip), lift, Vector3.Slerp(Steady(right, task.View), task.View * new Vector3(0.22f, -0.86f, -0.46f), task.Aim * 0.9f), 0f, task.Aim); // the elbow hangs down while the gun is at the eye, so the sleeve leaves the view free
             return o;
         }
 
         /// <summary>When the gun turns in the hands, the elbow stays about where it was and the wrist gives way.</summary>
         static Vector3 Steady(Arm a, Quaternion view) => Vector3.Slerp(a.Way, view * a.Way, 0.8f);
 
-        void Set(Arm a, Vector3 wrist, Quaternion turn, Vector3 way, float reach = 0f)
+        void Set(Arm a, Vector3 wrist, Quaternion turn, Vector3 way, float reach = 0f, float aim = 0f)
         {
-            a.Holder.localRotation = turn * a.Turn; a.Holder.localPosition = wrist + turn * (a.At - a.Wrist); if (a.Fore == null) return; var stiff = turn * a.Way; way = Vector3.RotateTowards(turn * a.Look * Vector3.back, way, 1.3f, 0f); // no wrist bends further
+            a.Holder.localRotation = turn * a.Turn; a.Holder.localPosition = wrist + turn * (a.At - a.Wrist); if (a.Fore == null) return; var stiff = turn * a.Way; way = Vector3.RotateTowards(turn * a.Look * Vector3.back, way, 1.3f + 0.45f * aim, 0f); // no wrist bends further
             a.Fore.SetPositionAndRotation(transform.TransformPoint(wrist), transform.rotation * Quaternion.FromToRotation(stiff, way) * turn * a.ForeTurn);
-            a.Fore.localScale = new Vector3(1f, 1f, 1f + 0.4f * reach); // a sleeve that is held up in front of you must not show where it ends
+            a.Fore.localScale = new Vector3(1f - 0.18f * aim, 1f - 0.18f * aim, 1f + 0.4f * reach); // a sleeve that is held up in front of you must not show where it ends
         }
     }
 }

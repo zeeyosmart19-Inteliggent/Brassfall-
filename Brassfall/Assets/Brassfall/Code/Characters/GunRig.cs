@@ -21,8 +21,8 @@ namespace Brassfall.Characters
 
         public static readonly GunRig[] All =
         {
-            new() { Id = "varrow_p12", Model = "VarrowP12", Action = GunAction.Pump, Hip = V(0.12f, -0.15f, 0.30f), Aim = V(0f, -0.0835f, 0.34f), Muzzle = V(0f, 0.034f, 0.62f), Port = V(0.022f, 0.036f, -0.02f), Travel = 0.085f, Kick = 2.6f, Rise = 260f, Hold = SoldierRig.DefaultGrip },
-            Make("tallis_t4", "TallisT4", GunAction.Slide, 0.0418f, 0.46f, V(0.09f, -0.125f, 0.44f), V(0f, 0.016f, 0.115f), V(0.014f, 0.030f, 0.024f), 0.042f, 1.5f, 170f, 0.019f, 0.02f, -0.50f),
+            new() { Id = "varrow_p12", Model = "VarrowP12", Action = GunAction.Pump, Hip = V(0.12f, -0.15f, 0.30f), Aim = V(0f, -0.0835f, 0.42f), Muzzle = V(0f, 0.034f, 0.62f), Port = V(0.022f, 0.036f, -0.02f), Travel = 0.085f, Kick = 2.6f, Rise = 260f, Hold = SoldierRig.DefaultGrip },
+            Make("tallis_t4", "TallisT4", GunAction.Slide, 0.0418f, 0.51f, V(0.09f, -0.125f, 0.44f), V(0f, 0.016f, 0.115f), V(0.014f, 0.030f, 0.024f), 0.042f, 1.5f, 170f, 0.019f, 0.02f, -0.50f),
             Make("tallis_hornet", "TallisHornet", GunAction.Auto, 0.0700f, 0.33f, V(0.11f, -0.150f, 0.30f), V(0f, 0.018f, 0.31f), V(0.020f, 0.022f, 0.035f), 0.050f, 0.55f, 38f, 0.019f, 0.185f, -0.317f, true),
             Make("corvane_ar1", "CorvaneAR1", GunAction.Auto, 0.0770f, 0.34f, V(0.11f, -0.155f, 0.30f), V(0f, 0.016f, 0.535f), V(0.018f, 0.026f, 0.038f), 0.055f, 0.85f, 52f, 0.044f, 0.27f, -0.338f, true),
             Make("ostrand_horizon", "OstrandHorizon", GunAction.Bolt, 0.0860f, 0.34f, V(0.12f, -0.175f, 0.32f), V(0f, 0.026f, 0.712f), V(0.018f, 0.036f, 0.045f), 0.075f, 3.0f, 300f, 0.058f, 0.235f, -0.381f),
