@@ -13,7 +13,7 @@ namespace Brassfall.Editor
     {
         void OnPreprocessAudio()
         {
-            if (!assetPath.Contains("/Brassfall/Audio/")) return; var a = (AudioImporter)assetImporter; bool bed = assetPath.Contains("/music_") || assetPath.Contains("/ambience"), stereo = bed || assetPath.Contains("/sting_"); a.forceToMono = !stereo; var s = a.defaultSampleSettings; s.loadType = bed ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad; s.compressionFormat = bed ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM; s.quality = 0.8f; a.defaultSampleSettings = s;
+            if (!assetPath.Contains("/Brassfall/Audio/")) return; var a = (AudioImporter)assetImporter; bool bed = assetPath.Contains("/music_") || assetPath.Contains("/ambience"), stereo = bed || assetPath.Contains("/sting_") || assetPath.Contains("/own_"); a.forceToMono = !stereo; var s = a.defaultSampleSettings; s.loadType = bed ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad; s.compressionFormat = bed ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM; s.quality = 0.8f; a.defaultSampleSettings = s;
         }
     }
 

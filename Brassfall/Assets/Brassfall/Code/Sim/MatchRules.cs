@@ -41,7 +41,9 @@ namespace Brassfall.Sim
         public int Id, Team, Money = Economy.Start, Kills, Deaths, Assists, Heads, Armor;
         public bool Alive = true, Helmet, Kit; public float RespawnIn;
         /// <summary>Seconds since this player last came into the match.</summary>
-        public float Fresh;
+        public float Fresh { get => fresh; set { if (value < fresh) Swapped = 0f; fresh = value; } } float fresh;
+        /// <summary>When, on the same clock, the last gun was changed in the middle of a fight. 0 if none was.</summary>
+        public float Swapped;
         public string Primary, Sidearm = WeaponCatalog.DefaultSidearm;
         public readonly int[] Throwables = new int[3];
         public void LoseEquipment() { Primary = null; Sidearm = WeaponCatalog.DefaultSidearm; Armor = 0; Helmet = Kit = false; Array.Clear(Throwables, 0, 3); }
@@ -154,15 +156,20 @@ namespace Brassfall.Sim
 
         public void Reward(int player, int amount) => Cards[player].Earn(amount);
 
-        /// <summary>In Crossfire everything is free, so guns can only be changed right after coming in. Otherwise a swap would be an instant reload.</summary>
-        public const float FreshTime = 12f;
-        public bool CanBuy(int player) => !Config.FixedGuns && Cards[player].Alive && (Phase == MatchPhase.Buying || !Config.Rounds && Cards[player].Fresh < FreshTime);
+        /// <summary>Where everything is free, armor and grenades only come right after spawning, and a gun can be changed every few seconds. Otherwise a swap would be an instant reload.</summary>
+        public const float FreshTime = 12f, SwapWait = 10f;
+        bool Trading(int player) => !Config.FixedGuns && Cards[player].Alive && Phase is (MatchPhase.Buying or MatchPhase.Live);
+        /// <summary>Armor, grenades and the kit. In modes with money they can be bought at any time.</summary>
+        public bool CanBuy(int player) => Trading(player) && (Config.Rounds || Phase == MatchPhase.Buying || Cards[player].Fresh < FreshTime);
+        public bool CanBuyGun(int player) => CanBuy(player) || Trading(player) && WaitForGun(player) <= 0f;
+        /// <summary>Seconds until the next free gun.</summary>
+        public float WaitForGun(int player) { var c = Cards[player]; return c.Swapped > 0f ? Mathf.Max(0f, SwapWait - (c.Fresh - c.Swapped)) : 0f; }
 
         public bool Buy(int player, string weapon)
         {
             var w = WeaponCatalog.Get(weapon); var c = Cards[player];
-            if (w == null || !CanBuy(player) || (w.Sidearm ? c.Sidearm : c.Primary) == weapon || !Pay(c, w.Price)) return false;
-            if (w.Sidearm) c.Sidearm = weapon; else c.Primary = weapon;
+            if (w == null || !CanBuyGun(player) || (w.Sidearm ? c.Sidearm : c.Primary) == weapon || !Pay(c, w.Price)) return false;
+            if (w.Sidearm) c.Sidearm = weapon; else c.Primary = weapon; if (!Config.Rounds && c.Fresh >= FreshTime) c.Swapped = c.Fresh;
             return true;
         }
         public bool BuyArmor(int player)

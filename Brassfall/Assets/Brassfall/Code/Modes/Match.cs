@@ -182,7 +182,7 @@ namespace Brassfall.Modes
         /// <summary>Something bought for one player: 0 gun, 1 armour, 2 throwable, 3 kit. The rules decide whether it is allowed.</summary>
         public bool Shop(int id, int kind, int arg)
         {
-            var c = Rules.Cards[id]; bool ok = kind switch { 0 => arg < WeaponCatalog.All.Length && Rules.Buy(id, WeaponCatalog.All[arg].Id), 1 => Rules.BuyArmor(id), 2 => arg < 3 && Rules.Buy(id, (Throwable)arg), 3 => Rules.BuyKit(id), _ => false }; if (!ok) return false; if (kind == 0) Arm(All[id]); else if (kind == 1) { All[id].Armor = c.Armor; All[id].Helmet = c.Helmet; } return true;
+            var c = Rules.Cards[id]; bool ok = kind switch { 0 => arg < WeaponCatalog.All.Length && Rules.Buy(id, WeaponCatalog.All[arg].Id), 1 => Rules.BuyArmor(id), 2 => arg < 3 && Rules.Buy(id, (Throwable)arg), 3 => Rules.BuyKit(id), _ => false }; if (!ok) return false; if (kind == 0) { if (Rules.Phase == MatchPhase.Buying) Arm(All[id]); else All[id].Shooter.Hand(c.Primary, c.Sidearm); } else if (kind == 1) { All[id].Armor = c.Armor; All[id].Helmet = c.Helmet; } return true;
         }
         /// <summary>The local player buys something. A guest shows it at once and the host confirms.</summary>
         public void Order(int kind, int arg) { if (Me != null && Shop(Me.Id, kind, arg) && Replica) Ordered?.Invoke(kind, arg); }

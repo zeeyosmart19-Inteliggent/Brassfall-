@@ -6,7 +6,7 @@ using UnityEngine.InputSystem.Controls;
 namespace Brassfall.Characters
 {
     /// <summary>Everything a player can put on a key or a mouse button.</summary>
-    public enum Act { Forward, Backward, Left, Right, Jump, Crouch, Prone, Sprint, Walk, LeanLeft, LeanRight, Fire, Aim, Reload, Use, Swap, First, Second, Frag, Flash, Smoke, Shop, Scores, Chat, TeamChat, Mute }
+    public enum Act { Forward, Backward, Left, Right, Jump, Crouch, Prone, Sprint, Walk, LeanLeft, LeanRight, Fire, Aim, Reload, Use, Swap, First, Second, Frag, Flash, Smoke, Scores, Chat, TeamChat, Mute }
 
     /// <summary>Which key or mouse button does what. Kept between sessions. A key does one thing only, so taking a used one swaps the two.</summary>
     public static class Bindings
@@ -15,7 +15,7 @@ namespace Brassfall.Characters
         public const int Mouse0 = 1000; const int MouseButtons = 5;
         static readonly int[] standard =
         {
-            (int)Key.W, (int)Key.S, (int)Key.A, (int)Key.D, (int)Key.Space, (int)Key.LeftCtrl, (int)Key.Z, (int)Key.LeftShift, (int)Key.LeftAlt, (int)Key.Q, (int)Key.E, Mouse0, Mouse0 + 1, (int)Key.R, (int)Key.F, (int)Key.X, (int)Key.Digit1, (int)Key.Digit2, (int)Key.G, (int)Key.T, (int)Key.V, (int)Key.B, (int)Key.Tab, (int)Key.Y, (int)Key.U, (int)Key.M
+            (int)Key.W, (int)Key.S, (int)Key.A, (int)Key.D, (int)Key.Space, (int)Key.LeftCtrl, (int)Key.Z, (int)Key.LeftShift, (int)Key.LeftAlt, (int)Key.Q, (int)Key.E, Mouse0, Mouse0 + 1, (int)Key.R, (int)Key.F, (int)Key.X, (int)Key.Digit1, (int)Key.Digit2, (int)Key.G, (int)Key.T, (int)Key.V, (int)Key.Tab, (int)Key.Y, (int)Key.U, (int)Key.M
         };
         public static int Count => standard.Length;
         static int[] codes;

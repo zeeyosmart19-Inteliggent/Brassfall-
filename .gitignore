@@ -33,3 +33,6 @@ Brassfall/Assets/Brassfall/Maps/*_Meshes.asset
 docs/sweep/
 docs/mt_*/
 docs/duels/
+
+# Gun recordings, see ArtSource/Audio/SOURCES.md
+ArtSource/Audio/raw/

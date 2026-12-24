@@ -44,6 +44,8 @@ namespace Brassfall.Audio
         void Tick() { var c = Pick("click"); if (c != null && SoundGroups.On(SoundGroup.Menu)) tick.PlayOneShot(c, 0.35f); }
 
         AudioClip Pick(string n) => bank.TryGetValue(n, out var l) ? l[Random.Range(0, l.Count)] : null;
+        /// <summary>The sound of this very gun, or the common one if it has none of its own.</summary>
+        string Own(string what, Fighter f) { string n = what + "_" + f.Shooter.Info.Id; return bank.ContainsKey(n) ? n : what; }
         Transform Ear { get { if (ear == null) { var l = FindAnyObjectByType<AudioListener>(); ear = l != null ? l.transform : transform; } return ear; } }
 
         /// <param name="weight">When every voice is busy, a heavier sound takes over a lighter one.</param>
@@ -62,7 +64,7 @@ namespace Brassfall.Audio
             hooked = true; Match.Noise += OnNoise; Match.Burst += g => { float d = Vector3.Distance(g.Position, Ear.position); if (g.Kind == Throwable.Frag) { Play("explosion", g.Position, 1f, 9, 160f); if (d > 30f) Play("explosion_far", g.Position, 0.9f, 8, 260f); } else if (g.Kind == Throwable.Flash) { Play("flash_pop", g.Position, 1f, 8); if (Match.Me != null && Match.Me.BlindUntil > Match.Now + 0.8f) Flat("tinnitus", 0.4f); } else Play("smoke_hiss", g.Position, 0.7f, 5, 60f); };
             Match.Hurt += (f, h, d) => { if (Match.Me == null) return; if (h.Attacker == Match.Me.Id && f != Match.Me) Flat(f.Health <= 0.01f ? "kill" : "hit", 0.42f); if (f == Match.Me) Flat("impact_flesh", 0.75f); }; Match.Killed += (_, v, _, _) => Play("body_fall", v.State.Position, 0.8f, 4, 40f);
             var r = Match.Rules; r.RoundLive += () => Flat("sting_round", 0.4f * GameOptions.Music); r.ChargePlanted += () => { Flat("planted", 0.5f); beep = 0f; }; r.FlagMoved += (t, what, _) => { bool own = Match.Me != null && Match.Me.Team == t; if (what == FlagEvent.Captured) Flat(own ? "sting_lose" : "sting_win", 0.7f * GameOptions.Music, 9); else if (what == FlagEvent.Taken) Flat(own ? "planted" : "radio", 0.45f); else if (what == FlagEvent.Returned && own) Flat("defused", 0.45f); }; r.AreaTaken += (_, t) => { if (Match.Me != null && t >= 0) Flat(t == Match.Me.Team ? "defused" : "radio", 0.35f); }; r.Climbed += id => { if (Match.Me != null && id == Match.Me.Id) Flat("rack", 0.5f); }; r.RoundEnded += (w, how) => { if (how == RoundEnd.ChargeDefused) Flat("defused", 0.5f); }; r.Finished += w => { if (Match.Me != null) Flat(w == Match.Me.Team ? "sting_win" : "sting_lose", 0.9f * GameOptions.Music, 9); };
-            foreach (var f in Match.All) { var who = f; f.Shooter.Changed += () => { if (who.Alive) Handling(who, "swap", 0.35f); }; f.Shooter.Fired += () => { if (who != Match.Eyes) return; var a = who.Shooter.Info.Stats.Mode; if (a == FireMode.Pump) StartCoroutine(Later("pump", 0.18f, 0.5f)); else if (a == FireMode.Bolt) StartCoroutine(Later("bolt", 0.30f, 0.5f)); else StartCoroutine(Later("brass", Random.Range(0.45f, 0.6f), 0.13f)); }; }
+            foreach (var f in Match.All) { var who = f; f.Shooter.Changed += () => { if (who.Alive) Handling(who, Own("swap", who), 0.45f); }; f.Shooter.Fired += () => { if (who != Match.Eyes) return; var a = who.Shooter.Info.Stats.Mode; if (a == FireMode.Pump) StartCoroutine(Later(Own("pump", who), 0.18f, 0.6f)); else if (a == FireMode.Bolt) StartCoroutine(Later(Own("bolt", who), 0.30f, 0.6f)); else StartCoroutine(Later("brass", Random.Range(0.45f, 0.6f), 0.13f)); }; }
         }
         System.Collections.IEnumerator Later(string n, float wait, float volume) { yield return new WaitForSeconds(wait); Flat(n, volume); }
         void Handling(Fighter f, string n, float v) => Play(n, f.Eye, v, 3, 25f, f == Match.Eyes);
@@ -73,20 +75,20 @@ namespace Brassfall.Audio
             switch (what)
             {
                 case "shot":
-                    var info = f.Shooter.Info; float d = Vector3.Distance(at, Ear.position); Play("shot_" + info.Id, at, mine ? 0.8f : 1f, mine ? 9 : 7, 130f, mine); string far = info.Class switch { WeaponClass.Pistol or WeaponClass.Smg => "far_small", WeaponClass.Rifle => "far_rifle", _ => "far_heavy" }; if (mine) Flat(far, 0.16f, 2); else if (d > 25f) Play(far, at, Mathf.InverseLerp(25f, 60f, d), 6, 240f);
+                    var info = f.Shooter.Info; float d = Vector3.Distance(at, Ear.position); Play((mine ? "own_" : "shot_") + info.Id, at, mine ? 0.85f : 1f, mine ? 9 : 7, 130f, mine); if (!mine && d > 25f) Play("far_" + info.Id, at, Mathf.InverseLerp(25f, 60f, d), 6, 240f);
                     if (!mine && Match.Me != null && Match.Me.Alive && f.Team != Match.Me.Team) { var dir = f.Aim * Vector3.forward; var to = Ear.position - at; float along = Vector3.Dot(to, dir); if (along > 4f && (to - dir * along).magnitude < 2.2f) Play("whizz", Ear.position + (at + dir * along - Ear.position) * 0.9f, 0.6f, 5, 20f); } break;
                 case "step": string ground = "concrete"; if (Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, out var h, 0.8f, 1, QueryTriggerInteraction.Ignore)) ground = Surface.Of(h.collider) switch { SurfaceKind.Metal => "metal", SurfaceKind.Wood => "wood", SurfaceKind.Dirt or SurfaceKind.Sand or SurfaceKind.Snow => "dirt", _ => "concrete" }; bool foe = f != null && Match.Me != null && f.Team != Match.Me.Team; float loud = Mathf.InverseLerp(0f, 22f, radius); Play("step_" + ground, at, (mine ? 0.24f : foe ? 0.95f : 0.45f) * Mathf.Lerp(0.35f, 1f, loud), foe ? 6 : 2, radius * 1.9f, mine); break;
                 case "land": Play("land", at, 0.6f, 4, 40f, mine); break;
                 case "throw": Play("throw", at, 0.5f, 4, 25f, mine); break;
                 case "bounce": Play("bounce", at, 0.8f, 5, 35f); break;
-                case "reload": if (f.Shooter.Weapon.ShellByShell) { Play("shell_in", at, 0.5f, 4, 28f, mine); if (mine) StartCoroutine(Shells(f)); } else StartCoroutine(Reload(f, mine)); break;
+                case "reload": if (f.Shooter.Weapon.ShellByShell) { Play(Own("shell_in", f), at, 0.5f, 4, 28f, mine); if (mine) StartCoroutine(Shells(f)); } else StartCoroutine(Reload(f, mine)); break;
             }
         }
         System.Collections.IEnumerator Reload(Fighter f, bool mine)
         {
-            var w = f.Shooter.Info; float whole = f.Shooter.State.PhaseTime; bool empty = f.Shooter.State.Ammo == 0; bool Same() => f.Alive && f.Shooter.Info == w; yield return new WaitForSeconds(whole * HandWork.Out(empty)); if (!Same()) yield break; Play("mag_out", f.Eye, 0.55f, 4, 28f, mine); yield return new WaitForSeconds(whole * (HandWork.In(empty) - HandWork.Out(empty))); if (!Same()) yield break; Play("mag_in", f.Eye, 0.6f, 4, 28f, mine); if (!empty) yield break; yield return new WaitForSeconds(whole * (HandWork.RackStart - HandWork.In(true))); if (Same()) Play("rack", f.Eye, 0.6f, 4, 28f, mine);
+            var w = f.Shooter.Info; float whole = f.Shooter.State.PhaseTime; bool empty = f.Shooter.State.Ammo == 0; bool Same() => f.Alive && f.Shooter.Info == w; yield return new WaitForSeconds(whole * HandWork.Out(empty)); if (!Same()) yield break; Play(Own("mag_out", f), f.Eye, 0.55f, 4, 28f, mine); yield return new WaitForSeconds(whole * (HandWork.In(empty) - HandWork.Out(empty))); if (!Same()) yield break; Play(Own("mag_in", f), f.Eye, 0.6f, 4, 28f, mine); if (!empty) yield break; yield return new WaitForSeconds(whole * (HandWork.RackStart - HandWork.In(true))); if (Same()) Play(Own("rack", f), f.Eye, 0.6f, 4, 28f, mine);
         }
-        System.Collections.IEnumerator Shells(Fighter f) { int seen = f.Shooter.State.Ammo; while (f.Alive && f.Shooter.State.Phase == WeaponPhase.Reloading) { if (f.Shooter.State.Ammo > seen) { seen = f.Shooter.State.Ammo; Flat("shell_in", 0.5f); } yield return null; } }
+        System.Collections.IEnumerator Shells(Fighter f) { int seen = f.Shooter.State.Ammo; while (f.Alive && f.Shooter.State.Phase == WeaponPhase.Reloading) { if (f.Shooter.State.Ammo > seen) { seen = f.Shooter.State.Ammo; Flat(Own("shell_in", f), 0.5f); } yield return null; } }
 
         void Struck(Vector3 at, SurfaceKind kind, float power)
         {
@@ -100,7 +102,7 @@ namespace Brassfall.Audio
             bool menu = r == null || r.Phase == MatchPhase.Finished, hot = r != null && r.Phase == MatchPhase.Live && (r.Planted || Match.Config.Rounds && (r.Living(0) <= 1 || r.Living(1) <= 1) || !Match.Config.Rounds && r.Clock < 45f); tension = Mathf.MoveTowards(tension, hot ? 1f : 0f, dt * 0.4f);
             calm.volume = Mathf.MoveTowards(calm.volume, menu ? 0.75f * GameOptions.Music : 0f, dt * 0.35f); tense.volume = tension * 0.45f * GameOptions.Music;
             // The empty click of the player's own gun.
-            var me = Match.Running ? Match.Eyes : null; if (me != null) { bool pull = (me.Input.Buttons & Buttons.Fire) != 0; if (pull && !pulled && me.Alive && me.Shooter.State.Ammo == 0 && me.Shooter.State.Phase == WeaponPhase.Ready) Flat("dry", 0.5f, 4); pulled = pull; }
+            var me = Match.Running ? Match.Eyes : null; if (me != null) { bool pull = (me.Input.Buttons & Buttons.Fire) != 0; if (pull && !pulled && me.Alive && me.Shooter.State.Ammo == 0 && me.Shooter.State.Phase == WeaponPhase.Ready) Flat(Own("dry", me), 0.6f, 4); pulled = pull; }
             if (r == null || !r.Planted) return; beep -= Time.deltaTime; if (beep > 0f) return; beep = r.ChargeLeft > 10f ? 1f : r.ChargeLeft > 4f ? 0.5f : 0.22f; Play("beep", Match.Charge + Vector3.up * 0.2f, 0.9f, 7, 60f);
         }
     }

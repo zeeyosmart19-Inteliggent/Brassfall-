@@ -28,8 +28,8 @@ namespace Brassfall.Core
         public static SoundGroup? Of(string clip)
         {
             bool Is(params string[] names) { foreach (var n in names) if (clip == n || n[^1] == '_' && clip.StartsWith(n, StringComparison.Ordinal)) return true; return false; }
-            if (Is("music_", "sting_")) return SoundGroup.Music; if (Is("shot_", "far_", "whizz")) return SoundGroup.Gunfire; if (Is("explosion", "explosion_far", "flash_pop", "smoke_hiss", "tinnitus")) return SoundGroup.Explosions;
-            if (Is("step_", "land")) return SoundGroup.Footsteps; if (Is("swap", "pump", "bolt", "mag_", "rack", "shell_in", "dry", "throw", "bounce", "brass")) return SoundGroup.Handling; if (Is("impact_", "hit", "kill", "body_fall")) return SoundGroup.Hits;
+            if (Is("music_", "sting_")) return SoundGroup.Music; if (Is("shot_", "own_", "far_", "whizz")) return SoundGroup.Gunfire; if (Is("explosion", "explosion_far", "flash_pop", "smoke_hiss", "tinnitus")) return SoundGroup.Explosions;
+            if (Is("step_", "land")) return SoundGroup.Footsteps; if (Is("swap", "swap_", "pump", "pump_", "bolt", "bolt_", "mag_", "rack", "rack_", "shell_in", "shell_in_", "dry", "dry_", "throw", "bounce", "brass")) return SoundGroup.Handling; if (Is("impact_", "hit", "kill", "body_fall")) return SoundGroup.Hits;
             if (Is("ambience")) return SoundGroup.Surroundings; if (Is("beep", "planted", "defused", "radio")) return SoundGroup.Signals; if (Is("click")) return SoundGroup.Menu; return null;
         }
     }

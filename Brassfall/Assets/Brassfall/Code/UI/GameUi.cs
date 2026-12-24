@@ -109,7 +109,7 @@ namespace Brassfall.UI
 
         RectTransform PausePage(Transform root)
         {
-            var list = Sheet(root, "Pause", L.T("Paused"), 560f); Kit.Button(list, L.T("Resume"), 64f, () => Show(Page.None), true); Kit.Button(list, L.T("Settings"), 52f, () => { before = Page.Pause; Show(Page.Settings); }); Kit.Step(list, L.T("All sound"), () => L.T(SoundGroups.Sound ? "On" : "Off"), _ => { SoundGroups.Sound = !SoundGroups.Sound; PlayerPrefs.Save(); }); if (NetSession.Online) Kit.Button(list, L.T("Players"), 52f, () => Show(Page.People)); Kit.Button(list, L.T("Leave match"), 52f, () => Leave(false)); return PageOf(list);
+            var list = Sheet(root, "Pause", L.T("Paused"), 560f); Kit.Button(list, L.T("Resume"), 64f, () => Show(Page.None), true); if (Match != null && Match.Me != null) { bool sells = !Match.Config.FixedGuns; Kit.Button(list, L.T(sells ? "Buy weapons" : "This mode hands out the guns"), 60f, () => Show(Page.Buy), sells).interactable = sells; } Kit.Button(list, L.T("Settings"), 52f, () => { before = Page.Pause; Show(Page.Settings); }); Kit.Step(list, L.T("All sound"), () => L.T(SoundGroups.Sound ? "On" : "Off"), _ => { SoundGroups.Sound = !SoundGroups.Sound; PlayerPrefs.Save(); }); if (NetSession.Online) Kit.Button(list, L.T("Players"), 52f, () => Show(Page.People)); Kit.Button(list, L.T("Leave match"), 52f, () => Leave(false)); return PageOf(list);
         }
         RectTransform ResultsPage(Transform root)
         {
@@ -144,7 +144,7 @@ namespace Brassfall.UI
         void Launch()
         {
             if (pause != null) { Destroy(pause.gameObject); pause = PausePage(canvas.transform); pause.gameObject.SetActive(false); }
-            if (Match.Player != null) { Player.enabled = true; First.Hidden = false; } View.Hook(); Match.Begin(); hud.Hook(); if (Match.Me != null) buy.Build(); Match.Rules.RoundBegan += () => { if (Match.Me != null && Match.Config.Rounds) Show(Page.Buy); }; Match.Rules.RoundLive += () => { if (Now == Page.Buy) Show(Page.None); }; Match.Rules.Finished += Finish; Show(Match.Me != null && Match.Config.Rounds ? Page.Buy : Page.None);
+            if (Match.Player != null) { Player.enabled = true; First.Hidden = false; } View.Hook(); Match.Begin(); hud.Hook(); if (Match.Me != null) buy.Build(); Match.Rules.Finished += Finish; Show(Page.None);
         }
 
         void Finish(int winner)
@@ -155,7 +155,7 @@ namespace Brassfall.UI
         public void Show(Page p)
         {
             Now = p; menu.gameObject.SetActive(p == Page.Menu); settings.gameObject.SetActive(p == Page.Settings); controls.gameObject.SetActive(p == Page.Controls); sound.gameObject.SetActive(p == Page.Sound); credits.gameObject.SetActive(p == Page.Credits); pause.gameObject.SetActive(p == Page.Pause); results.gameObject.SetActive(p == Page.Results); onlinePage.gameObject.SetActive(p == Page.Online); if (people != null) Destroy(people.gameObject); people = null; if (p == Page.People) { var rows = Sheet(canvas.transform, "People", L.T("Players"), 640f); PeopleList.Fill(rows, Match, t => hud.Say(t, 2f)); Kit.Button(rows, L.T("Back"), 52f, () => Show(Page.Pause)); people = PageOf(rows); } board.gameObject.SetActive(p == Page.Results); if (buy != null) buy.Open(p == Page.Buy && Match.Me != null); hud.gameObject.SetActive(p is Page.None or Page.Buy);
-            bool stop = !NetSession.Online && (p == Page.Pause || p is Page.Settings or Page.Controls or Page.Credits or Page.Sound && before == Page.Pause); Time.timeScale = stop ? 0f : 1f; AudioListener.pause = stop; if (Player != null) { Player.Menu = p != Page.None; if (p == Page.Results) Player.Locked = true; } if (!Application.isBatchMode) { Cursor.lockState = p == Page.None ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = p != Page.None; }
+            bool stop = !NetSession.Online && (p is Page.Pause or Page.Buy || p is Page.Settings or Page.Controls or Page.Credits or Page.Sound && before == Page.Pause); Time.timeScale = stop ? 0f : 1f; AudioListener.pause = stop; if (Player != null) { Player.Menu = p != Page.None; if (p == Page.Results) Player.Locked = true; } if (!Application.isBatchMode) { Cursor.lockState = p == Page.None ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = p != Page.None; }
             var list = p switch { Page.Menu => menu, Page.Settings => settings, Page.Controls => controls, Page.Sound => sound, Page.Credits => credits, Page.Pause => pause, Page.Results => results, Page.Online => onlinePage, Page.People => people, _ => null }; if (list != null) foreach (var s in list.GetComponentsInChildren<Stepper>()) s.Refresh(); if (list != null && EventSystem.current != null) { var first = list.GetComponentsInChildren<Selectable>().FirstOrDefault(s => s is Button && p == Page.Menu) ?? list.GetComponentInChildren<Selectable>(); EventSystem.current.SetSelectedGameObject(Gamepad.current != null && first != null ? first.gameObject : null); }
         }
 
@@ -169,8 +169,7 @@ namespace Brassfall.UI
             var k = Keyboard.current; var g = Gamepad.current; bool Key(Func<Keyboard, bool> f) => k != null && f(k); bool Pad(Func<Gamepad, bool> f) => g != null && f(g); if (Match == null || !Match.Running) { if (Match != null && (Now == Page.Settings && Key(x => x.escapeKey.wasPressedThisFrame))) Show(before); return; }
             if (Key(x => x.escapeKey.wasPressedThisFrame) || Pad(x => x.startButton.wasPressedThisFrame)) { if (Now is Page.None) Show(Page.Pause); else if (Now is Page.Pause or Page.Buy) Show(Page.None); else if (Now == Page.Settings) Show(before); else if (Now == Page.People) Show(Page.Pause); }
             if (Now is not (Page.None or Page.Buy)) return;
-            if (Match.Me != null && (Bindings.Pressed(Act.Shop) || Pad(x => x.dpad.up.wasPressedThisFrame))) { if (Now == Page.Buy) Show(Page.None); else if (Match.Rules.CanBuy(Match.Me.Id)) Show(Page.Buy); else hud.Say(L.T(Match.Config.FixedGuns ? "This mode hands out the guns" : Match.Config.Rounds ? "You can only buy before the round starts" : "You can only change weapons right after you spawn"), 1.6f); }
-            if (Now == Page.Buy && Pad(x => x.buttonEast.wasPressedThisFrame)) Show(Page.None); bool list = Now == Page.None && (Bindings.Held(Act.Scores) || Pad(x => x.selectButton.isPressed)); if (board.gameObject.activeSelf != list) board.gameObject.SetActive(list);
+            if (Now == Page.Buy && Pad(x => x.buttonEast.wasPressedThisFrame)) Show(Page.Pause); bool list = Now == Page.None && (Bindings.Held(Act.Scores) || Pad(x => x.selectButton.isPressed)); if (board.gameObject.activeSelf != list) board.gameObject.SetActive(list);
             if ((Match.Me == null || !Match.Me.Alive) && Now == Page.None && (Bindings.Pressed(Act.Jump) || Bindings.Pressed(Act.Fire) || Pad(x => x.buttonSouth.wasPressedThisFrame))) View.Next(1);
         }
 

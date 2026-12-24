@@ -12,11 +12,11 @@ using UnityEngine.UI;
 
 namespace Brassfall.UI
 {
-    /// <summary>The shop. Everything is on one page: B, a column number, an item number. Never more than three presses.</summary>
+    /// <summary>The shop. It opens from the Esc menu during a match and nowhere else. Everything is on one page: a column number, then an item number.</summary>
     public sealed class BuyMenu : MonoBehaviour
     {
-        public Match Match; TextMeshProUGUI money; readonly List<Card>[] columns = { new(), new(), new(), new() }; readonly Image[] heads = new Image[4]; int column = -1;
-        sealed class Card { public Button Button; public TextMeshProUGUI Price; public Func<int> Cost; public Func<bool> Owned; public Action Buy; }
+        public Match Match; TextMeshProUGUI money, note; float again; readonly List<Card>[] columns = { new(), new(), new(), new() }; readonly Image[] heads = new Image[4]; int column = -1;
+        sealed class Card { public Button Button; public TextMeshProUGUI Price; public Func<int> Cost; public Func<bool> Owned, Allowed; public Action Buy; }
         static readonly string[] titles = { "CLOSE RANGE", "RIFLES", "SUPPORT", "EQUIPMENT" };
 
         public void Build()
@@ -28,7 +28,7 @@ namespace Brassfall.UI
                 if (c < 3) foreach (var w in WeaponCatalog.All.Where(w => ColumnOf(w.Class) == c)) Gun(list, c, w);
                 else { Gear(list, () => Mine.Armor < 100 ? L.T("Armor") : L.T("Helmet"), () => Mine.Armor < 100 ? Economy.ArmorPrice : Economy.HelmetPrice, () => Mine.Armor >= 100 && Mine.Helmet, () => Match.Order(1, 0)); foreach (Throwable t in Enum.GetValues(typeof(Throwable))) { var k = t; Gear(list, () => L.T(k.ToString()), () => Economy.Price(k), () => Mine.Throwables[(int)k] >= Economy.Limit(k), () => Match.Order(2, (int)k)); } Gear(list, () => L.T("Defuse kit"), () => Economy.KitPrice, () => Mine.Kit, () => Match.Order(3, 0)); }
             }
-            Kit.Label(back, "Help", Vector2.zero, new Vector2(36f, 20f), new Vector2(1200f, 34f), L.T("Column number, then item number. B closes."), 20f, Kit.Dim, TextAlignmentOptions.Left);
+            Kit.Label(back, "Help", Vector2.zero, new Vector2(36f, 20f), new Vector2(560f, 34f), L.T("Column number, then item number. Esc closes."), 20f, Kit.Dim, TextAlignmentOptions.Left); note = Kit.Label(back, "Note", new Vector2(1f, 0f), new Vector2(-36f, 20f), new Vector2(900f, 34f), "", 20f, Kit.Brass, TextAlignmentOptions.Right);
         }
         static int ColumnOf(WeaponClass c) => c is WeaponClass.Rifle or WeaponClass.Sniper ? 1 : c == WeaponClass.MachineGun ? 2 : 0;
         PlayerCard Mine => Match.Rules.Cards[Match.Me.Id];
@@ -43,7 +43,7 @@ namespace Brassfall.UI
 
         Card Make(Transform list, int c, string name, float height, Func<int> cost, Func<bool> owned, Action buy)
         {
-            var card = new Card { Cost = cost, Owned = owned, Buy = buy }; card.Button = Kit.Button(list, $"{columns[c].Count + 1}   {name}", height, () => { buy(); Refresh(); }); var label = card.Button.GetComponentInChildren<TextMeshProUGUI>(); label.alignment = TextAlignmentOptions.TopLeft; label.margin = new Vector4(14f, 12f, 90f, 0f); card.Price = Kit.Label(card.Button.transform, "Price", Vector2.one, new Vector2(-14f, -12f), new Vector2(110f, 32f), "", 23f, Kit.Brass, TextAlignmentOptions.TopRight, true); columns[c].Add(card); return card;
+            var card = new Card { Cost = cost, Owned = owned, Buy = buy, Allowed = () => c < 3 ? Match.Rules.CanBuyGun(Match.Me.Id) : Match.Rules.CanBuy(Match.Me.Id) }; card.Button = Kit.Button(list, $"{columns[c].Count + 1}   {name}", height, () => { buy(); Refresh(); }); var label = card.Button.GetComponentInChildren<TextMeshProUGUI>(); label.alignment = TextAlignmentOptions.TopLeft; label.margin = new Vector4(14f, 12f, 90f, 0f); card.Price = Kit.Label(card.Button.transform, "Price", Vector2.one, new Vector2(-14f, -12f), new Vector2(110f, 32f), "", 23f, Kit.Brass, TextAlignmentOptions.TopRight, true); columns[c].Add(card); return card;
         }
 
         /// <summary>True while the shop covers the screen, so the HUD can hide its hint.</summary>
@@ -56,12 +56,13 @@ namespace Brassfall.UI
 
         void Refresh()
         {
-            money.text = Match.Config.Rounds ? "$" + Mine.Money : L.T("FREE"); for (int c = 0; c < 4; c++) { heads[c].color = c == column ? new Color(0.70f, 0.49f, 0.18f, 1f) : Kit.Slate; foreach (var k in columns[c]) { bool have = k.Owned(); k.Price.text = have ? L.T("OWNED") : Match.Config.Rounds ? "$" + k.Cost() : ""; k.Button.interactable = !have && (!Match.Config.Rounds || Mine.Money >= k.Cost()); } }
+            again = 0.25f; var r = Match.Rules; int id = Match.Me.Id; float wait = r.WaitForGun(id); note.text = !r.Cards[id].Alive ? L.T("You can buy again once you are back in the fight") : r.CanBuy(id) || r.Phase != MatchPhase.Live ? "" : wait > 0f ? L.T("Next gun in") + " " + Mathf.CeilToInt(wait) : L.T("Armor and grenades only right after you spawn");
+            money.text = Match.Config.Rounds ? "$" + Mine.Money : L.T("FREE"); for (int c = 0; c < 4; c++) { heads[c].color = c == column ? new Color(0.70f, 0.49f, 0.18f, 1f) : Kit.Slate; foreach (var k in columns[c]) { bool have = k.Owned(); k.Price.text = have ? L.T("OWNED") : Match.Config.Rounds ? "$" + k.Cost() : ""; k.Button.interactable = !have && k.Allowed() && (!Match.Config.Rounds || Mine.Money >= k.Cost()); } }
         }
 
         void Update()
         {
-            var k = Keyboard.current; if (k == null) return; Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6 }; Press(k, keys);
+            if ((again -= Time.unscaledDeltaTime) < 0f) Refresh(); var k = Keyboard.current; if (k == null) return; Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6 }; Press(k, keys);
         }
         void Press(Keyboard k, Key[] keys)
         {

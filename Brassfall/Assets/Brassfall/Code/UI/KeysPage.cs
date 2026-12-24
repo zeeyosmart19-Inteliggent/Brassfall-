@@ -20,7 +20,7 @@ namespace Brassfall.UI
         {
             Act.Forward => L.T("Move forward"), Act.Backward => L.T("Move back"), Act.Left => L.T("Move left"), Act.Right => L.T("Move right"), Act.Jump => L.T("Jump"), Act.Crouch => L.T("Crouch"), Act.Prone => L.T("Lie down"), Act.Sprint => L.T("Sprint"), Act.Walk => L.T("Walk quietly"),
             Act.LeanLeft => L.T("Lean left"), Act.LeanRight => L.T("Lean right"), Act.Fire => L.T("Fire"), Act.Aim => L.T("Aim"), Act.Reload => L.T("Reload"), Act.Use => L.T("Use"), Act.Swap => L.T("Switch weapon"), Act.First => L.T("First weapon"), Act.Second => L.T("Second weapon"),
-            Act.Frag => L.T("Frag"), Act.Flash => L.T("Flash"), Act.Smoke => L.T("Smoke"), Act.Shop => L.T("Buy weapons"), Act.Scores => L.T("Scoreboard"), Act.Chat => L.T("Chat"), Act.Mute => L.T("Mute all sound"), _ => L.T("Team chat")
+            Act.Frag => L.T("Frag"), Act.Flash => L.T("Flash"), Act.Smoke => L.T("Smoke"), Act.Scores => L.T("Scoreboard"), Act.Chat => L.T("Chat"), Act.Mute => L.T("Mute all sound"), _ => L.T("Team chat")
         };
         public static string Name(Act a) { int m = Bindings.MouseNumber(a); return m > 0 ? L.T("Mouse") + " " + m : Bindings.KeyName(a); }
 

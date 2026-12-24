@@ -24,7 +24,7 @@ namespace Brassfall.Tests.EditMode
             var r = Rules(); WinRound(r, 0); WinRound(r, 0); int before = r.Cards[2].Money; WinRound(r, 0); Assert.AreEqual(before + 2400, r.Cards[2].Money); WinRound(r, 1); Assert.AreEqual(0, r.Streak[1]); Assert.AreEqual(1, r.Streak[0]);
         }
         [Test] public void MoneyNeverPassesTheCapOrGoesNegative() { var r = Rules(); for (int i = 0; i < 8; i++) WinRound(r, 0); Assert.AreEqual(Economy.Cap, r.Cards[0].Money); r.Reward(0, -99999); Assert.AreEqual(0, r.Cards[0].Money); }
-        [Test] public void CannotBuyWithoutMoneyOrAfterBuyTime() { var r = Rules(); Assert.IsFalse(r.Buy(0, "corvane_ar1")); Assert.IsTrue(r.BuyArmor(0)); Assert.AreEqual(Economy.Start - Economy.ArmorPrice, r.Cards[0].Money); Live(r); Assert.IsFalse(r.Buy(0, Throwable.Flash)); }
+        [Test] public void BuyingNeedsMoneyAndALivingBuyer() { var r = Rules(); Assert.IsFalse(r.Buy(0, "corvane_ar1")); Assert.IsTrue(r.BuyArmor(0)); Assert.AreEqual(Economy.Start - Economy.ArmorPrice, r.Cards[0].Money); Live(r); Assert.IsFalse(r.Buy(0, "varrow_p12")); Assert.IsTrue(r.Buy(0, Throwable.Flash), "the shop stays open during the round"); r.Cards[0].Money = 9000; r.Kill(2, 0, -1, false); Assert.IsFalse(r.Buy(0, "varrow_p12"), "the dead cannot buy"); }
         [Test] public void DeadPlayersLoseTheirGunsAndSurvivorsKeepThem()
         {
             var r = Rules(); foreach (var c in r.Cards) { c.Money = 9000; Assert.IsTrue(r.Buy(c.Id, "corvane_ar1")); } WinRound(r, 0); Live(r); Assert.AreEqual("corvane_ar1", r.Cards[0].Primary); Assert.IsNull(r.Cards[2].Primary);
@@ -45,9 +45,9 @@ namespace Brassfall.Tests.EditMode
         }
         [Test] public void SidesSwapOnceWithFreshMoney() { var r = Rules(GameMode.BreachCharge); int first = r.Attackers; for (int i = 0; i < 8; i++) WinRound(r, i % 2); Live(r); Assert.IsTrue(r.Swapped); Assert.AreNotEqual(first, r.Attackers); Assert.IsTrue(r.Cards.All(c => c.Money == Economy.Start)); }
         [Test] public void LastUnitTradesEndsAtHalfTimeToo() { var r = Rules(GameMode.LastUnit); for (int i = 0; i < r.Config.SwapAfter; i++) { Assert.IsFalse(r.Swapped, "round " + r.Round); WinRound(r, i % 2); } Live(r); Assert.IsTrue(r.Swapped); Assert.IsTrue(r.Cards.All(c => c.Money == Economy.Start)); }
-        [Test] public void CrossfireGunSwapsStopSoonAfterSpawning()
+        [Test] public void CrossfireGunSwapsCannotReplaceReloading()
         {
-            var r = Rules(GameMode.Crossfire); Assert.IsTrue(r.Buy(0, "corvane_ar1")); Live(r); Assert.IsTrue(r.Buy(0, "varrow_p12")); for (float t = 0f; t < MatchRules.FreshTime + 1f; t += Dt) r.Step(Dt); Assert.IsFalse(r.Buy(0, "corvane_ar1")); Assert.IsFalse(r.BuyArmor(0)); Assert.IsFalse(r.Buy(0, Throwable.Frag));
+            var r = Rules(GameMode.Crossfire); Assert.IsTrue(r.Buy(0, "corvane_ar1")); Live(r); Assert.IsTrue(r.Buy(0, "varrow_p12")); for (float t = 0f; t < MatchRules.FreshTime + 1f; t += Dt) r.Step(Dt); Assert.IsFalse(r.BuyArmor(0)); Assert.IsFalse(r.Buy(0, Throwable.Frag)); Assert.IsTrue(r.Buy(0, "corvane_ar1")); Assert.IsFalse(r.Buy(0, "varrow_p12"), "the next gun has to wait"); for (float t = 0f; t < MatchRules.SwapWait + 0.1f; t += Dt) r.Step(Dt); Assert.IsTrue(r.Buy(0, "varrow_p12"));
             r.Kill(2, 0, -1, false); while (!r.Cards[0].Alive) r.Step(Dt); Assert.IsTrue(r.Buy(0, "corvane_ar1"));
         }
         [Test] public void CrossfireRespawnsAndEndsAtTheKillLimit()

@@ -57,6 +57,14 @@ namespace Brassfall.Characters
             ThrowTime = -1f; ThrowDue = false; Select(slots[0] != null ? 0 : 1, true);
         }
 
+        /// <summary>Changes only the guns that are different. The others keep what is left in them, so buying is never a free reload.</summary>
+        public void Hand(string primary, string sidearm)
+        {
+            states[slot] = State; int taken = -1; var want = new[] { WeaponCatalog.Get(primary), WeaponCatalog.Get(sidearm) };
+            for (int i = 0; i < 2; i++) if (slots[i] != want[i]) { slots[i] = want[i]; if (want[i] != null) { states[i] = new WeaponState { Ammo = want[i].Stats.Magazine, Reserve = want[i].Reserve }; taken = i; } }
+            if (taken < 0) { if (slots[slot] != null) return; taken = 1 - slot; } ThrowTime = -1f; ThrowDue = false; Select(taken, true);
+        }
+
         public void Select(int i, bool now = false)
         {
             if (slots[i] == null || (i == slot && !now)) return;

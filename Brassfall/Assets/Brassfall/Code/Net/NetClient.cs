@@ -111,7 +111,7 @@ namespace Brassfall.Net
             Snapshots++; shots.AddLast(s); while (shots.Count > 40) { spare.Push(shots.First.Value); shots.RemoveFirst(); } double gap = now - newestAt; if (newestAt > 0) jitter += (Math.Abs(gap - Wire.SnapshotEvery / 60.0) - jitter) * 0.05; newestAt = now;
 
             card.Primary = primary; card.Sidearm = sidearm; card.Kit = (own & 4) != 0; card.Helmet = (own & 16) != 0; card.RespawnIn = respawn; for (int i = 0; i < 3; i++) card.Throwables[i] = t >> (2 * i) & 3; Match.MirrorCharge(charge, loose); foreach (var f in Match.All) if (f != me) rules.Cards[f.Id].Alive = s.Of[f.Id].Alive; card.Alive = alive; int west = rules.Score[0], east = rules.Score[1]; rules.Apply(m); if (flags_) for (int f = 0; f < 2; f++) { int by = flagBy[f] < rules.Cards.Length ? flagBy[f] : -1; if (flagBy[f] == 254) Match.MirrorLoose(f, flagAt[f]); rules.MirrorFlag(f, by, flagBy[f] == 255, f == 0 ? rules.Score[1] > east : rules.Score[0] > west); } if (areas) for (int z = 0; z < 3; z++) rules.MirrorArea(z, owners[z], turned[z]); if (!alive || !me.Alive) return;
-            me.Health = health; me.Armor = armor; me.Helmet = (own & 2) != 0; var g = me.Shooter; if (g.Slot(0)?.Id != held0 || g.Slot(1)?.Id != held1) g.Equip(held0, held1); Reconcile(ack, body, gun, own >> 3 & 1, spareAmmo, spareReserve);
+            me.Health = health; me.Armor = armor; me.Helmet = (own & 2) != 0; var g = me.Shooter; if (g.Slot(0)?.Id != held0 || g.Slot(1)?.Id != held1) g.Hand(held0, held1); Reconcile(ack, body, gun, own >> 3 & 1, spareAmmo, spareReserve);
         }
 
         /// <summary>Compares what the host got for one of my inputs with what I predicted, and replays everything since if they differ.</summary>

@@ -136,7 +136,7 @@ namespace Brassfall.UI
 
         string Hint(Fighter me, MatchRules r, bool working)
         {
-            if (me == null || !me.Alive) return ""; if (working) return L.T(r.Planted ? "Defusing" : "Planting"); if (Match.Config.Mode == GameMode.Colours && r.FlagBy[1 - me.Team] == me.Id && !r.FlagHome[me.Team]) return L.T("Your own flag must be home first"); if (r.CanBuy(me.Id) && r.Phase == MatchPhase.Buying) return KeysPage.Name(Act.Shop) + "   " + L.T("Buy weapons"); if (Match.Config.Mode != GameMode.BreachCharge || r.Phase != MatchPhase.Live) return "";
+            if (me == null || !me.Alive) return ""; if (working) return L.T(r.Planted ? "Defusing" : "Planting"); if (Match.Config.Mode == GameMode.Colours && r.FlagBy[1 - me.Team] == me.Id && !r.FlagHome[me.Team]) return L.T("Your own flag must be home first"); if (r.CanBuy(me.Id) && r.Phase == MatchPhase.Buying) return "Esc   " + L.T("Buy weapons"); if (Match.Config.Mode != GameMode.BreachCharge || r.Phase != MatchPhase.Live) return "";
             if (r.Planted) return me.Team != r.Attackers && (me.State.Position - Match.Charge).sqrMagnitude < 3f ? string.Format(L.T("Hold {0} to defuse"), KeysPage.Name(Act.Use)) : ""; if (r.Carrier != me.Id) return ""; foreach (var z in Match.Sites) if (z.Contains(me.State.Position)) return string.Format(L.T("Hold {0} to plant the charge"), KeysPage.Name(Act.Use)); return "";
         }
         static string Have(PlayerCard c, int i, string key, string name) => c.Throwables[i] > 0 ? $"   <size=80%><color=#E3A84A>{key}</color></size> {L.T(name)}{(c.Throwables[i] > 1 ? " x" + c.Throwables[i] : "")}" : "";
