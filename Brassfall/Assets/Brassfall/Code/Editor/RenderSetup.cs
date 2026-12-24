@@ -63,7 +63,7 @@ namespace Brassfall.Editor
                 Set(so, "dynamicResolutionSettings.useMipBias", true);   // sharper textures while upscaling
                 var up = so.FindProperty(Root + "dynamicResolutionSettings.advancedUpscalersByPriority");
                 up.arraySize = 1; up.GetArrayElementAtIndex(0).intValue = (int)AdvancedUpscalers.STP;
-                Set(so, "gpuResidentDrawerSettings.mode", 1); // 1 = Instanced Drawing
+                Set(so, "gpuResidentDrawerSettings.mode", 0); // Off on purpose. 1 keeps all still objects in one list on the graphics chip. When the chip loses it (seen after hours in the background) the whole map is gone and never comes back. See SwitchRun.Wipe.
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
             var assets = Presets.Select(p => AssetDatabase.LoadAssetAtPath<HDRenderPipelineAsset>(Dir + "HDRP_" + p.Name + ".asset")).ToArray();

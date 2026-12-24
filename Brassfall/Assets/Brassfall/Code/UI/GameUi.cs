@@ -134,6 +134,7 @@ namespace Brassfall.UI
             var d = c.Deal; if (!MapList.Open(d.Map)) { picked = d.Map; NetSession.Get.Rejoin = true; MapList.Load(d.Map); return; } mode = d.Config.Mode; size = d.PerTeam; hosting = false; Match.Config = d.Config; Match.PerTeam = d.PerTeam; Match.MySeat = d.Seat; Match.Replica = true; Launch(); c.Restart += () => { NetSession.Get.Rejoin = true; Reload(); }; c.Attach(Match); NetProbe.Drive(Match);
         }
         static string Failure(NetClient c) => L.T(c.State != NetClient.Stage.Refused ? "The connection was lost" : c.Reason == Wire.RefusedFull ? "That game is full" : c.Reason == Wire.RefusedVersion ? "That game uses another version" : "The host removed you");
+        void ReloadNow() => Reload();   // for SwitchRun
         static void Reload() { Time.timeScale = 1f; AudioListener.pause = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
 
         static void Leave(bool replay) { var net = NetSession.Get; if (net.Now == NetSession.Role.Host && replay) net.Host.Restarting(); else if (net.Now == NetSession.Role.Client && replay) net.Rejoin = true; else { net.Rejoin = false; net.Close(); } again = replay && net.Now != NetSession.Role.Client; Time.timeScale = 1f; AudioListener.pause = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
