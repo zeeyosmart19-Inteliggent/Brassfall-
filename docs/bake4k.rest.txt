@@ -1,0 +1,14 @@
+varrow_hauler:VarrowHauler
+varrow_mule:VarrowMule
+varrow_pike:VarrowPike
+varrow_r7:VarrowR7
+varrow_rattle:VarrowRattle
+varrow_twin:VarrowTwin
+varrow_v9:VarrowV9
+tallis_perch:TallisPerch
+varrow_thumper:VarrowThumper
+merrow_stiletto:MerrowStiletto
+tallis_talon:TallisTalon
+corvane_hatchet:CorvaneHatchet
+varrow_spade:VarrowSpade
+varrow_pry:VarrowPry

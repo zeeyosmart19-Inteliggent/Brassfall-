@@ -2,8 +2,8 @@ FBX version: 7400
 IN {'Body_A': 15326, 'Body_B': 16124, 'Bolt_B': 338, 'Charging_B': 500, 'Magazine_A': 336, 'Magazine_B': 3278, 'Trigger_B': 756}
 
 FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/CorvaneDrum/CorvaneDrum_World.fbx'
-export finished in 0.0696 sec.
-TP_OK {'Bolt_LOD0_B': 212, 'Charging_LOD0_B': 324, 'Gun_LOD0_A': 8653, 'Gun_LOD0_B': 10540, 'Magazine_LOD0_A': 213, 'Magazine_LOD0_B': 2053, 'Gun_LOD1_A': 1966, 'Gun_LOD1_B': 2516, 'Magazine_LOD1_A': 48, 'Magazine_LOD1_B': 465, 'Gun_LOD2_A': 442, 'Gun_LOD2_B': 655}
+export finished in 0.0711 sec.
+TP_OK {'Bolt_LOD0_B': 212, 'Charging_LOD0_B': 324, 'Gun_LOD0_A': 8653, 'Gun_LOD0_B': 10540, 'Magazine_LOD0_A': 213, 'Magazine_LOD0_B': 2054, 'Gun_LOD1_A': 1966, 'Gun_LOD1_B': 2516, 'Magazine_LOD1_A': 48, 'Magazine_LOD1_B': 465, 'Gun_LOD2_A': 442, 'Gun_LOD2_B': 655}
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit

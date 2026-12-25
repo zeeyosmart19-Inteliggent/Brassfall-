@@ -2,7 +2,7 @@ FBX version: 7400
 IN {'Body_A': 10937, 'Body_B': 4165, 'Bolt_B': 613, 'Magazine_A': 4419, 'Trigger_B': 756}
 
 FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/MerrowBulldog/MerrowBulldog_World.fbx'
-export finished in 0.1240 sec.
+export finished in 0.1075 sec.
 TP_OK {'Bolt_LOD0_B': 676, 'Gun_LOD0_A': 11754, 'Gun_LOD0_B': 5491, 'Magazine_LOD0_A': 4074, 'Gun_LOD1_A': 2671, 'Gun_LOD1_B': 1402, 'Magazine_LOD1_A': 926, 'Gun_LOD2_A': 790, 'Gun_LOD2_B': 308}
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 

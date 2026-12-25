@@ -9,4 +9,4 @@ one() { W=${1%%:*}; C=${1##*:}; O="$PWD/ArtSource/Weapons/export/$C"; U="$PWD/Br
   $B -b --factory-startup --python-exit-code 1 --python ArtSource/Weapons/third_person.py -- "$O/$C.fbx" "$O/${C}_World.fbx" > "$O/world.log" 2>&1 &&
   python3 ArtSource/Weapons/check-bakes.py "$O" >> "$O/bake.log" &&
   { [ -n "$NOCOPY" ] || cp -c "$O"/*.{png,fbx} "$U/"; } && echo "$C BAKED $(grep -ohE 'TRIS.*' "$O/bake.log")" || { echo "$C FAILED"; tail -4 "$O"/*.log; }; }
-for g in $@; do one $g & (( ++n % 2 )) || wait; done; wait
+for g in $@; do one $g & (( ++n % ${JOBS:-2} )) || wait; done; wait

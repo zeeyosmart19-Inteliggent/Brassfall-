@@ -2,8 +2,8 @@ FBX version: 7400
 IN {'Body_A': 14003, 'Body_B': 16590, 'Bolt_B': 338, 'Charging_B': 400, 'Magazine_A': 868, 'Magazine_B': 3610, 'Trigger_B': 756}
 
 FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/TallisFold/TallisFold_World.fbx'
-export finished in 0.3402 sec.
-TP_OK {'Bolt_LOD0_B': 207, 'Charging_LOD0_B': 249, 'Gun_LOD0_A': 7878, 'Gun_LOD0_B': 10767, 'Magazine_LOD0_A': 534, 'Magazine_LOD0_B': 2359, 'Gun_LOD1_A': 1789, 'Gun_LOD1_B': 2550, 'Magazine_LOD1_A': 120, 'Magazine_LOD1_B': 536, 'Gun_LOD2_A': 420, 'Gun_LOD2_B': 679}
+export finished in 0.0752 sec.
+TP_OK {'Bolt_LOD0_B': 207, 'Charging_LOD0_B': 249, 'Gun_LOD0_A': 7878, 'Gun_LOD0_B': 10768, 'Magazine_LOD0_A': 534, 'Magazine_LOD0_B': 2359, 'Gun_LOD1_A': 1790, 'Gun_LOD1_B': 2550, 'Magazine_LOD1_A': 120, 'Magazine_LOD1_B': 536, 'Gun_LOD2_A': 419, 'Gun_LOD2_B': 679}
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit

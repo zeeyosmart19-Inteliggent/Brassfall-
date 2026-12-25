@@ -2,7 +2,7 @@ FBX version: 7400
 IN {'Body_A': 12501, 'Body_B': 5421, 'Bolt_A': 653, 'Bolt_B': 146, 'Magazine_A': 336, 'Magazine_B': 268, 'Trigger_B': 756}
 
 FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/OstrandLark/OstrandLark_World.fbx'
-export finished in 0.1405 sec.
+export finished in 0.1530 sec.
 TP_OK {'Bolt_LOD0_A': 534, 'Bolt_LOD0_B': 162, 'Gun_LOD0_A': 13428, 'Gun_LOD0_B': 7185, 'Magazine_LOD0_A': 386, 'Magazine_LOD0_B': 299, 'Gun_LOD1_A': 3173, 'Gun_LOD1_B': 1670, 'Magazine_LOD1_A': 87, 'Magazine_LOD1_B': 67, 'Gun_LOD2_A': 716, 'Gun_LOD2_B': 382}
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 

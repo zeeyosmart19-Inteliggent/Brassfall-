@@ -2,8 +2,8 @@ FBX version: 7400
 IN {'Body_A': 11093, 'Body_B': 7050, 'Bolt_A': 790, 'Bolt_B': 146, 'Magazine_A': 336, 'Magazine_B': 268, 'Trigger_B': 756}
 
 FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/Ostrand45/Ostrand45_World.fbx'
-export finished in 0.0847 sec.
-TP_OK {'Bolt_LOD0_A': 627, 'Bolt_LOD0_B': 158, 'Gun_LOD0_A': 11774, 'Gun_LOD0_B': 8773, 'Magazine_LOD0_A': 373, 'Magazine_LOD0_B': 289, 'Gun_LOD1_A': 2819, 'Gun_LOD1_B': 2028, 'Magazine_LOD1_A': 85, 'Magazine_LOD1_B': 65, 'Gun_LOD2_A': 637, 'Gun_LOD2_B': 460}
+export finished in 0.2386 sec.
+TP_OK {'Bolt_LOD0_A': 627, 'Bolt_LOD0_B': 158, 'Gun_LOD0_A': 11774, 'Gun_LOD0_B': 8773, 'Magazine_LOD0_A': 373, 'Magazine_LOD0_B': 289, 'Gun_LOD1_A': 2818, 'Gun_LOD1_B': 2028, 'Magazine_LOD1_A': 85, 'Magazine_LOD1_B': 65, 'Gun_LOD2_A': 637, 'Gun_LOD2_B': 460}
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit

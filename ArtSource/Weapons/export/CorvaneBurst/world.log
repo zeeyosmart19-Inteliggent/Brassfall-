@@ -2,7 +2,7 @@ FBX version: 7400
 IN {'Body_A': 10881, 'Body_B': 7356, 'Bolt_A': 719, 'Bolt_B': 146, 'Magazine_A': 336, 'Magazine_B': 268, 'Trigger_B': 756}
 
 FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/CorvaneBurst/CorvaneBurst_World.fbx'
-export finished in 0.1219 sec.
+export finished in 0.1286 sec.
 TP_OK {'Bolt_LOD0_A': 601, 'Bolt_LOD0_B': 162, 'Gun_LOD0_A': 11134, 'Gun_LOD0_B': 9414, 'Magazine_LOD0_A': 386, 'Magazine_LOD0_B': 298, 'Gun_LOD1_A': 2667, 'Gun_LOD1_B': 2176, 'Magazine_LOD1_A': 87, 'Magazine_LOD1_B': 68, 'Gun_LOD2_A': 605, 'Gun_LOD2_B': 492}
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
