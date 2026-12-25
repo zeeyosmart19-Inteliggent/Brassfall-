@@ -12,7 +12,7 @@ namespace Brassfall.Characters
     public sealed class CombatEffects : MonoBehaviour
     {
         /// <summary>The brightest a flash may be on the screen, where 1 is white. Without it a shot in a dark room covers the view.</summary>
-        public static float Peak = 7f;
+        public static float Peak = 3f;
         static float glare; static int glareScene;
         /// <summary>How strong a flash may be on the open map. The eye is wide open at night, so daylight strength would white out the screen.</summary>
         public static float Glare
