@@ -82,7 +82,7 @@ namespace Brassfall.Characters
             int On(Act a) => Bindings.Held(a) ? 1 : 0; void Map(Act a, Buttons b) => Set(Bindings.Held(a), b);
             i.Move = new Vector2(On(Act.Right) - On(Act.Left), On(Act.Forward) - On(Act.Backward));
             Map(Act.Jump, Buttons.Jump); Map(Act.Crouch, Buttons.Crouch); Map(Act.Prone, Buttons.Prone); Map(Act.Sprint, Buttons.Sprint); Map(Act.Walk, Buttons.Walk); Map(Act.LeanLeft, Buttons.LeanLeft); Map(Act.LeanRight, Buttons.LeanRight); Map(Act.Reload, Buttons.Reload); Map(Act.Use, Buttons.Use); Map(Act.Frag, Buttons.Frag); Map(Act.Flash, Buttons.Flash); Map(Act.Smoke, Buttons.Smoke); Map(Act.Fire, Buttons.Fire);
-            Set(Bindings.Held(Act.Swap) || guns != null && (guns.Active != 0 && Bindings.Held(Act.First) || guns.Active != 1 && Bindings.Held(Act.Second)), Buttons.Swap);
+            Map(Act.Swap, Buttons.Swap); Map(Act.First, Buttons.Place1); Map(Act.Second, Buttons.Place2); Map(Act.Third, Buttons.Place3); Map(Act.Fourth, Buttons.Place4); Map(Act.Fifth, Buttons.Place5);
             if (GameOptions.ToggleAim) { if (Bindings.Pressed(Act.Aim)) aimOn = !aimOn; Set(aimOn, Buttons.Aim); } else Map(Act.Aim, Buttons.Aim);
             if (m != null) look += m.delta.ReadValue() * (Look.MouseDegreesPerCount * GameOptions.Sensitivity);
             if (g != null)

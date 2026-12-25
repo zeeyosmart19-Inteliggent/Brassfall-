@@ -62,7 +62,7 @@ namespace Brassfall.Modes
                 if (local) { Me = f; Player.Ticked += (input, dt) => { if (Running) AfterStep(f, input, dt); }; } else if (!Replica) Bots.Add(new BotBrain(f, this, Level, Seed * 1000 + i));
             }
             Rules.Climbed += id => { if (All[id].Alive) Arm(All[id]); }; Rules.FlagMoved += (t, what, who) => { if (Replica) return; if (what == FlagEvent.Dropped) { if (NavMesh.SamplePosition(All[who].State.Position, out var h, 3f, -1)) loose[t] = h.position; else Rules.SendHome(t, -1); } }; Rules.RoundBegan += StartRound; Rules.RoundLive += GoLive; Rules.Respawn += id => { Shop(id); SpawnOne(All[id]); }; Rules.ChargePlanted += () => { ChargeLoose = false; }; Rules.RoundEnded += (_, how) => { if (how == RoundEnd.ChargeBlown) { if (!Replica) Explode(Charge + Vector3.up * 0.3f, -1, 16f, 260f); Burst?.Invoke(new ThrowableSystem.Flying { Kind = Throwable.Frag, Position = Charge, Owner = -1 }); } };
-            Rules.Infected += OnTurned; Rules.CrateChanged += OnCrate;
+            Rules.Returns = id => Human[id] || Me != null && id == Me.Id; Rules.Infected += OnTurned; Rules.CrateChanged += OnCrate;
             Rules.WaveCleared += _ => { foreach (var f in All) if (f.Alive && f.Team == 0) { f.Health = GameInfo.MaxHealth; if (!Human[f.Id]) Shop(f.Id); Arm(f); } }; // wounds, ammunition and better guns for the bots
             Rules.Withdrawn += () => { foreach (var f in All) if (f.Alive && f.Team == 1) f.Fall(new HitInfo { Weapon = blast, Attacker = -1, Point = f.Chest, Direction = Vector3.down }); };
             if (Config.Practice) { Scatter(); Drill = new Drill(this, places.Select(p => p.at)); }
@@ -130,7 +130,7 @@ namespace Brassfall.Modes
         }
         /// <summary>Equipment is handed over when buying ends, so changing your mind is free.</summary>
         void GoLive() { foreach (var f in All) if (Config.Rounds && (!Replica || f == Me)) Arm(f); if (Player != null) Player.Locked = false; }
-        public void Arm(Fighter f) { var c = Rules.Cards[f.Id]; f.Shooter.Equip(c.Primary, c.Sidearm); f.Armor = c.Armor; f.Helmet = c.Helmet; }
+        public void Arm(Fighter f) { var c = Rules.Cards[f.Id]; f.Shooter.Equip(c.Guns(), c.Primary); f.Armor = c.Armor; f.Helmet = c.Helmet; }
 
         void SpawnOne(Fighter f)
         {
@@ -194,7 +194,7 @@ namespace Brassfall.Modes
         /// <summary>Something bought for one player: 0 gun, 1 armour, 2 throwable, 3 kit. The rules decide whether it is allowed.</summary>
         public bool Shop(int id, int kind, int arg)
         {
-            var c = Rules.Cards[id]; bool ok = kind switch { 0 => arg < WeaponCatalog.All.Length && Rules.Buy(id, WeaponCatalog.All[arg].Id), 1 => Rules.BuyArmor(id), 2 => arg < Economy.Kinds && Rules.Buy(id, (Throwable)arg), 3 => Rules.BuyKit(id), _ => false }; if (!ok) return false; if (kind == 0) { if (Rules.Phase == MatchPhase.Buying) Arm(All[id]); else All[id].Shooter.Hand(c.Primary, c.Sidearm); } else if (kind == 1) { All[id].Armor = c.Armor; All[id].Helmet = c.Helmet; } return true;
+            var c = Rules.Cards[id]; bool ok = kind switch { 0 => arg < WeaponCatalog.All.Length && Rules.Buy(id, WeaponCatalog.All[arg].Id), 1 => Rules.BuyArmor(id), 2 => arg < Economy.Kinds && Rules.Buy(id, (Throwable)arg), 3 => Rules.BuyKit(id), 4 => arg < WeaponCatalog.All.Length && Rules.Unequip(id, WeaponCatalog.All[arg].Id), _ => false }; if (!ok) return false; if (kind is 0 or 4) { if (Rules.Phase == MatchPhase.Buying) Arm(All[id]); else All[id].Shooter.Hand(c.Guns()); } else if (kind == 1) { All[id].Armor = c.Armor; All[id].Helmet = c.Helmet; } return true;
         }
         /// <summary>The local player buys something. A guest shows it at once and the host confirms.</summary>
         public void Order(int kind, int arg) { if (Me != null && Shop(Me.Id, kind, arg) && Replica) Ordered?.Invoke(kind, arg); }

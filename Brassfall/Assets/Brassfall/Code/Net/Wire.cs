@@ -7,7 +7,7 @@ namespace Brassfall.Net
     /// <summary>Message numbers and the exact layout of everything that is sent.</summary>
     public static class Wire
     {
-        public const uint Magic = 0x42524631; public const int Version = 8, Port = 47780, BeaconPort = 47781, SnapshotEvery = 2, MaxLag = 12;
+        public const uint Magic = 0x42524631; public const int Version = 9, Port = 47780, BeaconPort = 47781, SnapshotEvery = 2, MaxLag = 12;
         // Before a connection exists. These start with Magic instead of a key.
         public const byte Hello = 1, Challenge = 2, Welcome = 3, Refused = 4, Beacon = 5, Bye = 6;
         // Reliable, host to client
@@ -16,8 +16,8 @@ namespace Brassfall.Net
         public const byte Buy = 40, Say = 41, Report = 42;
         public const byte RefusedFull = 1, RefusedVersion = 2, RefusedKicked = 3;
 
-        public static void Put(ByteWriter w, in PlayerInput i) { w.I8(Mathf.RoundToInt(i.Move.x * 127f)); w.I8(Mathf.RoundToInt(i.Move.y * 127f)); w.Angle(i.Yaw); w.I16(Mathf.RoundToInt(i.Pitch * 300f)); w.U16((int)i.Buttons); }
-        public static PlayerInput Input(ref ByteReader r) { var i = new PlayerInput { Move = Vector2.ClampMagnitude(new Vector2(r.I8() / 127f, r.I8() / 127f), 1.415f), Yaw = r.Angle(), Pitch = Mathf.Clamp(r.I16() / 300f, -89f, 89f), Buttons = (Buttons)r.U16() }; return i; }
+        public static void Put(ByteWriter w, in PlayerInput i) { w.I8(Mathf.RoundToInt(i.Move.x * 127f)); w.I8(Mathf.RoundToInt(i.Move.y * 127f)); w.Angle(i.Yaw); w.I16(Mathf.RoundToInt(i.Pitch * 300f)); w.U32((uint)i.Buttons); }
+        public static PlayerInput Input(ref ByteReader r) { var i = new PlayerInput { Move = Vector2.ClampMagnitude(new Vector2(r.I8() / 127f, r.I8() / 127f), 1.415f), Yaw = r.Angle(), Pitch = Mathf.Clamp(r.I16() / 300f, -89f, 89f), Buttons = (Buttons)r.U32() }; return i; }
         /// <summary>The prediction must use exactly what the host will read, so the client rounds its own input the same way.</summary>
         public static PlayerInput Rounded(in PlayerInput i) => new() { Tick = i.Tick, Slow = i.Slow, Buttons = i.Buttons, Move = Vector2.ClampMagnitude(new Vector2(Mathf.Clamp(Mathf.RoundToInt(i.Move.x * 127f), -128, 127) / 127f, Mathf.Clamp(Mathf.RoundToInt(i.Move.y * 127f), -128, 127) / 127f), 1.415f), Yaw = (Mathf.RoundToInt(Mathf.Repeat(i.Yaw, 360f) * (65536f / 360f)) & 0xFFFF) * (360f / 65536f), Pitch = Mathf.Clamp(Mathf.RoundToInt(i.Pitch * 300f) / 300f, -89f, 89f) };
 

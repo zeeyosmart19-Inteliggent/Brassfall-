@@ -7,6 +7,8 @@ namespace Brassfall.Core
     {
         static bool Get(string k, bool d) => PlayerPrefs.GetInt("bf." + k, d ? 1 : 0) == 1;
         static void Set(string k, bool v) => PlayerPrefs.SetInt("bf." + k, v ? 1 : 0);
+        /// <summary>Dollars saved across matches.</summary>
+        public static int Bank { get => PlayerPrefs.GetInt("bf.bank", 0); set => PlayerPrefs.SetInt("bf.bank", value); }
         public static string PlayerName { get => PlayerPrefs.GetString("bf.name", "Player"); set => PlayerPrefs.SetString("bf.name", string.IsNullOrWhiteSpace(value) ? "Player" : value); }
         public static bool Blood { get => Get("blood", true); set => Set("blood", value); }
         /// <summary>For players sensitive to flashing light: dim, slower muzzle flashes and no strobing lights.</summary>

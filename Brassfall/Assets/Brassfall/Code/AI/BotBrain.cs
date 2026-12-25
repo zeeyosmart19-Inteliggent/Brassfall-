@@ -370,7 +370,7 @@ namespace Brassfall.AI
                 Turn(want, dt, 0.45f); burstUntil = 0f;
             }
             // Reload when it is quiet; grab the sidearm when the main gun runs dry in a close fight.
-            var s = gun.State; bool want2 = fight && s.Ammo == 0 && gun.Slot(1) != null && gun.Active == 0 && Flat(Me.State.Position, Senses.Of[target].Position) < 16f, back = !fight && gun.Active == 1 && gun.Slot(0) != null;
+            var s = gun.State; bool want2 = fight && s.Ammo == 0 && gun.Slot(0) != null && gun.Active != 0 && Flat(Me.State.Position, Senses.Of[target].Position) < 16f, back = !fight && gun.Active == 0 && (gun.Slot(1) ?? gun.Slot(2) ?? gun.Slot(3) ?? gun.Slot(4)) != null;
             if ((want2 || back) && !swapPressed) { i.Buttons |= Buttons.Swap; swapPressed = true; } else swapPressed = false;
             if (!gun.Info.Melee && s.Phase == WeaponPhase.Ready && s.Reserve > 0 && (s.Ammo == 0 || (!fight && s.Ammo < gun.Weapon.Magazine * 0.6f && now - Senses.LastNoiseAt > 1f))) i.Buttons |= Buttons.Reload;
         }

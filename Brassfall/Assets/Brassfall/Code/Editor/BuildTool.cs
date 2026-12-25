@@ -8,6 +8,13 @@ namespace Brassfall.Editor
         /// <summary>"-bfOut Test" builds next to the game that somebody may be playing.</summary>
         static string Folder() { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-bfOut"); return i >= 0 && i + 1 < a.Length ? a[i + 1] : "Mac"; }
         public static void MacRelease() { RangeScene.Sounds(); Build(BuildTarget.StandaloneOSX, "../Builds/MacRelease/Brassfall.app", BuildOptions.None); }
+        /// <summary>Sets the app icon and writes an Xcode project for the finished Mac game into Builds/Xcode.</summary>
+        public static void MacXcode()
+        {
+            const string icon = "Assets/Brassfall/Art/Icon/AppIcon.png"; var t = (TextureImporter)AssetImporter.GetAtPath(icon); t.textureType = TextureImporterType.GUI; t.alphaIsTransparency = true; t.textureCompression = TextureImporterCompression.Uncompressed; t.SaveAndReimport();
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>(icon) }, IconKind.Any); AssetDatabase.SaveAssets();
+            RangeScene.Sounds(); UnityEditor.OSXStandalone.UserBuildSettings.createXcodeProject = true; Build(BuildTarget.StandaloneOSX, "../Builds/Xcode", BuildOptions.None);
+        }
         /// <summary>The finished game for Windows and for Linux. Both need the matching module of the Unity editor.</summary>
         public static void Windows() { RangeScene.Sounds(); Build(BuildTarget.StandaloneWindows64, "../Builds/Windows/Brassfall.exe", BuildOptions.None); }
         public static void Linux() { RangeScene.Sounds(); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan });   // the renderer has no OpenGL
@@ -16,7 +23,7 @@ namespace Brassfall.Editor
         [UnityEditor.Callbacks.PostProcessBuild]
         static void GameMode(BuildTarget target, string path)
         {
-            if (target != BuildTarget.StandaloneOSX) return; string file = path + "/Contents/Info.plist"; string text = System.IO.File.ReadAllText(file); if (text.Contains("LSSupportsGameMode")) return; int end = text.LastIndexOf("</dict>", System.StringComparison.Ordinal);
+            if (target != BuildTarget.StandaloneOSX) return; string file = path + "/Contents/Info.plist"; if (!System.IO.File.Exists(file)) return; string text = System.IO.File.ReadAllText(file); if (text.Contains("LSSupportsGameMode")) return; int end = text.LastIndexOf("</dict>", System.StringComparison.Ordinal);
             if (end > 0) System.IO.File.WriteAllText(file, text.Insert(end, "<key>LSSupportsGameMode</key><true/>\n<key>GCSupportsGameMode</key><true/>\n"));
         }
         /// <summary>Batch step: which choices the physics thread setting has.</summary>
@@ -26,7 +33,7 @@ namespace Brassfall.Editor
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = path, target = target, options = options });
             // The note about Game Mode changes a signed file, so the local signature is made again.
-            if (target == BuildTarget.StandaloneOSX && report.summary.result == BuildResult.Succeeded) { using var sign = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/codesign", $"--force --deep --sign - \"{System.IO.Path.GetFullPath(path)}\"") { UseShellExecute = false }); sign.WaitForExit(); if (sign.ExitCode != 0) Debug.LogError("Signing failed"); }
+            if (target == BuildTarget.StandaloneOSX && path.EndsWith(".app") && report.summary.result == BuildResult.Succeeded) { using var sign = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/codesign", $"--force --deep --sign - \"{System.IO.Path.GetFullPath(path)}\"") { UseShellExecute = false }); sign.WaitForExit(); if (sign.ExitCode != 0) Debug.LogError("Signing failed"); }
             Debug.Log($"BUILD_{report.summary.result} errors={report.summary.totalErrors} bytes={report.summary.totalSize} time={report.summary.totalTime}");
             Batch.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 4);
         }

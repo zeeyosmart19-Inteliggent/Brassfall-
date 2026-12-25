@@ -27,7 +27,7 @@ namespace Brassfall.Characters
         /// <summary>True when a match advances the bullets for everybody.</summary>
         [NonSerialized] public bool Shared;
         public CombatEffects Effects;
-        readonly WeaponInfo[] slots = new WeaponInfo[2]; readonly WeaponState[] states = new WeaponState[2]; int slot; bool swapHeld;
+        readonly WeaponInfo[] slots = new WeaponInfo[WeaponInfo.Places]; readonly WeaponState[] states = new WeaponState[WeaponInfo.Places]; int slot, before; bool swapHeld; Buttons picked; readonly System.Collections.Generic.Dictionary<string, WeaponState> kept = new();
         public WeaponInfo Slot(int i) => slots[i];
         public int Active => slot;
         LocalPlayer player;
@@ -53,37 +53,43 @@ namespace Brassfall.Characters
         void Awake()
         {
             player = GetComponent<LocalPlayer>();
-            if (slots[0] == null && slots[1] == null) Equip(StartWeapon, null);
+            if (System.Array.TrueForAll(slots, s => s == null)) Equip(StartWeapon, null);
             Bullets ??= new BulletSystem(256, HitMask) { SurfaceOf = Surface.Of, OnImpact = Hit, Ignore = (owner, c) => c.TryGetComponent(out Hitbox h) && h.OwnerId == owner };
             if (player != null) { player.Ticked += (input, dt) => Tick(input, player.State.Eye, dt); Kicked += player.AddRecoil; }
         }
 
-        /// <summary>Hands over a fresh set of guns with full magazines.</summary>
-        public void Equip(string primary, string sidearm)
+        static string[] Places(string primary, string sidearm)
         {
-            slots[0] = WeaponCatalog.Get(primary); slots[1] = WeaponCatalog.Get(sidearm);
-            for (int i = 0; i < 2; i++) if (slots[i] != null) states[i] = new WeaponState { Ammo = slots[i].Stats.Magazine, Reserve = slots[i].Reserve };
-            ThrowTime = -1f; ThrowDue = false; Select(slots[0] != null ? 0 : 1, true);
+            var g = new string[WeaponInfo.Places]; foreach (var id in new[] { sidearm, primary }) if (WeaponCatalog.Get(id) is { } w) g[w.Place] = id; return g;
+        }
+        /// <summary>Hands over a fresh set of guns with full magazines. The first of the two is drawn.</summary>
+        public void Equip(string primary, string sidearm) => Equip(Places(primary, sidearm), primary);
+        public void Equip(string[] guns, string drawn)
+        {
+            kept.Clear(); for (int i = 0; i < slots.Length; i++) { slots[i] = WeaponCatalog.Get(guns[i]); if (slots[i] != null) states[i] = new WeaponState { Ammo = slots[i].Stats.Magazine, Reserve = slots[i].Reserve }; }
+            ThrowTime = -1f; ThrowDue = false; before = 0; Select(WeaponCatalog.Get(drawn) is { } d && slots[d.Place] == d ? d.Place : System.Array.FindIndex(slots, w => w != null), true);
         }
 
         /// <summary>Changes only the guns that are different. The others keep what is left in them, so buying is never a free reload.</summary>
-        public void Hand(string primary, string sidearm)
+        public void Hand(string primary, string sidearm) => Hand(Places(primary, sidearm));
+        public void Hand(string[] guns)
         {
-            states[slot] = State; int taken = -1; var want = new[] { WeaponCatalog.Get(primary), WeaponCatalog.Get(sidearm) };
-            for (int i = 0; i < 2; i++) if (slots[i] != want[i]) { slots[i] = want[i]; if (want[i] != null) { states[i] = new WeaponState { Ammo = want[i].Stats.Magazine, Reserve = want[i].Reserve }; taken = i; } }
-            if (taken < 0) { if (slots[slot] != null) return; taken = 1 - slot; } ThrowTime = -1f; ThrowDue = false; Select(taken, true);
+            states[slot] = State; int taken = -1;
+            for (int i = 0; i < slots.Length; i++) { var want = WeaponCatalog.Get(guns[i]); if (slots[i] != want) { if (slots[i] != null) kept[slots[i].Id] = states[i]; slots[i] = want; if (want != null) { states[i] = kept.TryGetValue(want.Id, out var had) ? had : new WeaponState { Ammo = want.Stats.Magazine, Reserve = want.Reserve }; taken = i; } } }
+            if (taken < 0) { if (slots[slot] != null) return; taken = System.Array.FindIndex(slots, w => w != null); } ThrowTime = -1f; ThrowDue = false; Select(taken, true);
         }
 
         public void Select(int i, bool now = false)
         {
-            if (slots[i] == null || (i == slot && !now)) return;
-            if (!now) { State.Phase = WeaponPhase.Ready; State.BurstLeft = 0; states[slot] = State; }
+            if (i < 0 || slots[i] == null || (i == slot && !now)) return;
+            if (!now) { State.Phase = WeaponPhase.Ready; State.BurstLeft = 0; states[slot] = State; before = slot; }
             slot = i; State = states[i]; Info = slots[i]; Swap01 = 1f; Aim01 = 0f; StrikeTime = -1f; StrikeDue = false; Changed?.Invoke();
         }
 
         public void Tick(in PlayerInput input, Vector3 eye, float dt)
         {
-            bool swap = input.Has(Buttons.Swap); if (swap && !swapHeld && ThrowTime < 0f) Select(1 - slot); swapHeld = swap;
+            bool swap = input.Has(Buttons.Swap); if (swap && !swapHeld && ThrowTime < 0f) Select(Other); swapHeld = swap;
+            var pick = input.Buttons & Buttons.Places; if (pick != picked && ThrowTime < 0f) for (int i = 0; i < slots.Length; i++) if ((pick & (Buttons)((int)Buttons.Place1 << i)) != 0) { Select(i); break; } picked = pick;
             Swap01 = Mathf.MoveTowards(Swap01, 0f, dt / Info.SwapTime);
             Swing(dt); Stroke(dt); bool ready = Swap01 <= 0.15f && ThrowTime < 0f;
             Aim01 = Mathf.MoveTowards(Aim01, ready && !Info.Melee && input.Has(Buttons.Aim) && State.Phase == WeaponPhase.Ready ? 1f : 0f, dt / Info.AimTime);
@@ -99,9 +105,11 @@ namespace Brassfall.Characters
             if (!Shared) Bullets.Step(dt);
         }
 
-        /// <summary>State of the gun that is put away.</summary>
-        public WeaponState Stowed => states[1 - slot];
-        public void Stow(int ammo, int reserve) { states[1 - slot].Ammo = ammo; states[1 - slot].Reserve = reserve; }
+        /// <summary>Where the switch key leads: from the pistol to the long gun held before, and from a long gun to the pistol.</summary>
+        int Other => slot != 0 && slots[0] != null ? 0 : before != slot && slots[before] != null ? before : System.Array.FindLastIndex(slots, w => w != null);
+        /// <summary>State of a gun, also of one that is put away.</summary>
+        public WeaponState Stored(int i) => i == slot ? State : states[i];
+        public void Stow(int i, int ammo, int reserve) { if (i == slot) return; states[i].Ammo = ammo; states[i].Reserve = reserve; }
 
         /// <summary>Another player's gun as the host describes it.</summary>
         public void Show(WeaponInfo gun, bool reloading, bool aiming, float dt)

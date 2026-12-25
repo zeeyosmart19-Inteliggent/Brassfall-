@@ -138,6 +138,26 @@ namespace Brassfall.UI
             Match.Rules.AreaTaken += (z, team) => { if (team >= 0) Say((char)('A' + z) + "   " + L.T(team == 0 ? "Stillwater hold the area" : "Ferrymen hold the area"), 2.2f); };
             Match.Rules.ChargePlanted += () => Say(L.T("The charge is planted") + "  " + Match.Rules.Site, 3f); Match.Rules.RoundEnded += (w, how) => Say(w < 0 ? L.T("Round drawn") : Match.Config.Infects ? L.T(w == 0 ? "The survivors made it" : "Nobody is left") : how == RoundEnd.Delivered ? L.T("The hauler has arrived") : Match.Config.Mode == GameMode.Convoy ? L.T("The hauler was stopped") : L.T(w == 0 ? "Stillwater win the round" : "Ferrymen win the round"), 4.5f);
         }
+        TextMeshProUGUI bank; static MatchRules paidFor;
+        /// <summary>Every finished match pays $100 to $500, more for more eliminations. The panel at the top shows the saved total.</summary>
+        void Bank(MatchRules r, Fighter me)
+        {
+            if (bank == null) bank = BankPanel(transform, Vector2.up, new Vector2(24f, -24f));
+            if (r.Phase == MatchPhase.Finished && me != null && paidFor != r && !Match.Config.Practice) { paidFor = r; int pay = Mathf.Min(500, 100 + 40 * r.Cards[me.Id].Kills); GameOptions.Bank += pay; PlayerPrefs.Save(); Say("+$" + pay, 5f); }
+            string now = "BANK  $" + GameOptions.Bank; if (bank.text != now) bank.text = now;
+        }
+        public static TextMeshProUGUI BankPanel(Transform root, Vector2 corner, Vector2 at)
+        {
+            var box = Kit.Box(root, "Bank", corner, at, new Vector2(260f, 52f)); Kit.Paint(box, Kit.Ink); return Kit.Label(box, "Total", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(244f, 44f), "BANK  $" + GameOptions.Bank, 28f, Kit.Brass, TextAlignmentOptions.Center, true);
+        }
+        TextMeshProUGUI places;
+        /// <summary>The five places above the ammunition, the drawn one lit.</summary>
+        void ShowPlaces(Fighter shown)
+        {
+            if (places == null) { var box = Kit.Box(transform, "Places", new Vector2(1f, 0f), new Vector2(-42f, 162f), new Vector2(330f, 150f)); Kit.Paint(box, Kit.Ink); places = Kit.Label(box, "List", new Vector2(0.5f, 0f), Vector2.zero, new Vector2(330f, 150f), "", 20f, Kit.Paper, TextAlignmentOptions.BottomRight); }
+            var text = ""; if (shown != null && !BuyMenu.Showing) for (int i = 0; i < WeaponInfo.Places; i++) { var w = shown.Shooter.Slot(i); string line = (w != null ? w.Name : "-") + "  " + (i + 1); text += (i > 0 ? "\n" : "") + (w != null && shown.Shooter.Active == i ? "<color=#E3A84A>" + line + "</color>" : "<alpha=#88>" + line + "<alpha=#FF>"); }
+            if (places.text != text) places.text = text;
+        }
         void Began()
         {
             hurt = 0f; var r = Match.Rules; if (Match.Config.Mode == GameMode.Convoy && r.Swapped) { Say(L.T("Half-time. The teams trade ends."), 4f); return; } if (!Match.Config.Rounds && !Match.Config.Infects) return; bool half = !Match.Config.Infects && r.Swapped && r.Round == Match.Config.SwapAfter + 1;
@@ -169,12 +189,12 @@ namespace Brassfall.UI
             noteLeft -= dt; note.alpha = Mathf.Clamp01(noteLeft * 2f); foreach (var l in feed) { l.Left -= dt; l.Text.alpha = Mathf.Clamp01(l.Left); l.Plate.color = new Color(Kit.Ink.r, Kit.Ink.g, Kit.Ink.b, l.Text.text.Length > 0 ? 0.72f * l.Text.alpha : 0f); }
             if (Match == null || !Match.Running) { white.color = Color.clear; return; }
 
-            var r = Match.Rules; bool solo = Match.Config.Solo; int left = !solo ? 0 : me != null ? me.Team : r.Leader(), other = solo ? r.Leader(left) : 1; west.text = r.Score[left].ToString(); east.text = r.Score[other].ToString(); float time = r.Planted ? r.ChargeLeft : r.Clock; int whole = Mathf.Max(0, Mathf.CeilToInt(time)); if (whole != shownClock) { shownClock = whole; clock.text = $"{whole / 60}:{whole % 60:00}"; } clock.color = r.Planted || (r.Phase == MatchPhase.Live && whole <= 10) ? Kit.Warn : Kit.Paper;
+            var r = Match.Rules; Bank(r, me); ShowPlaces(shown); bool solo = Match.Config.Solo; int left = !solo ? 0 : me != null ? me.Team : r.Leader(), other = solo ? r.Leader(left) : 1; west.text = r.Score[left].ToString(); east.text = r.Score[other].ToString(); float time = r.Planted ? r.ChargeLeft : r.Clock; int whole = Mathf.Max(0, Mathf.CeilToInt(time)); if (whole != shownClock) { shownClock = whole; clock.text = $"{whole / 60}:{whole % 60:00}"; } clock.color = r.Planted || (r.Phase == MatchPhase.Live && whole <= 10) ? Kit.Warn : Kit.Paper;
             phase.text = Match.Config.Waves ? (r.Phase == MatchPhase.Buying ? L.T("BUY TIME") + "   " : "") + L.T("WAVE") + " " + r.Round + " / " + Match.Config.KillsToWin : r.Phase == MatchPhase.Buying ? (Match.Config.FixedGuns ? L.T("GET READY") : L.T("BUY TIME")) : r.Planted ? L.T("CHARGE") + " " + r.Site : r.Phase == MatchPhase.RoundOver ? L.T("ROUND OVER") : Match.Config.Rounds || Match.Config.Infects ? L.T("Round") + " " + r.Round : Match.Config.Mode == GameMode.Convoy ? L.T(r.Swapped ? "SECOND HALF" : "FIRST HALF") : Match.Config.Practice ? "" : L.T("FIRST TO") + " " + Match.Config.KillsToWin; alive.text = Match.Config.Waves ? $"{r.Living(0)} {L.T("ALIVE")}     {r.Score[1]} {L.T("ENEMIES LEFT")}" : Match.Config.Infects ? $"{People(r)} {L.T("HUMAN")}     {r.Cards.Length - People(r)} {L.T("CRUSTED")}" : Match.Config.Rounds ? $"<color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(0))}>{r.Living(0)}</color>  {L.T("ALIVE")}  <color=#{ColorUtility.ToHtmlStringRGB(Kit.Team(1))}>{r.Living(1)}</color>" : "";
             if (me != null) { var c = r.Cards[me.Id]; Number(money, ref shownMoney, c.Money); if (Match.Config.Money) { if (!money.text.StartsWith("$")) money.text = "$" + c.Money; } else money.text = ""; extras.text = $"{Have(c, 0, Act.Frag)}{Have(c, 1, Act.Flash)}{Have(c, 2, Act.Smoke)}{(r.Carrier == me.Id ? "   <color=#E3A84A>" + L.T("CHARGE") + "</color>" : c.Kit ? "   " + L.T("KIT") : "")}"; } else { money.text = extras.text = ""; }
             ShowAreas(r, shown); if (Match.Config.Mode == GameMode.Colours) ShowFlags(r, me, shown); else if (Match.Config.Mode == GameMode.Convoy) ShowHaul(r, shown); else if (Match.Config.Mode == GameMode.Recovery) ShowCrate(r, me, shown); else if (Match.Drill != null) ShowDrill(Match.Drill, shown);
             float blind = shown != null ? Mathf.Clamp01((shown.BlindUntil - Match.Now) / Mathf.Max(0.3f, shown.BlindFull * 0.6f)) : 0f; white.color = GameOptions.ReducedFlash ? new Color(0.08f, 0.08f, 0.09f, blind) : new Color(1f, 1f, 0.98f, blind); float daze = shown != null ? shown.Dazed(Match.Now) : 0f; if (daze > 0f && blind < 0.05f) white.color = new Color(0.03f, 0.03f, 0.05f, daze * (0.45f + 0.12f * Mathf.Sin(Match.Now * 5f))); ShowMarks(shown);
-            watching.text = me != null && !me.Alive ? (View.Watching != null ? L.T("Watching") + " " + View.Watching.DisplayName : "") + (Match.Config.Rounds || Match.Config.Waves ? "" : "   " + Mathf.CeilToInt(Mathf.Max(0f, r.Cards[me.Id].RespawnIn))) : "";
+            watching.text = me != null && !me.Alive ? (View.Watching != null ? L.T("Watching") + " " + View.Watching.DisplayName : "") + ((Match.Config.Rounds || Match.Config.Waves) && r.Cards[me.Id].RespawnIn <= 0f ? "" : "   " + Mathf.CeilToInt(Mathf.Max(0f, r.Cards[me.Id].RespawnIn))) : "";
             bool working = r.Worker >= 0 && shown != null && r.Worker == shown.Id; if (progressBox.gameObject.activeSelf != working) progressBox.gameObject.SetActive(working); if (working) Level(progress, r.WorkDone / r.WorkNeeded); hint.text = BuyMenu.Showing ? "" : Hint(me, r, working);
         }
 

@@ -281,3 +281,9 @@ Decoy|Señuelo|Isca|Leurre|Täuscher|Esca|Wabik|Yem|Приманка|Прима�
 Motion sensor|Sensor de movimiento|Sensor de movimento|Détecteur de mouvement|Bewegungssensor|Sensore di movimento|Czujnik ruchu|Hareket algılayıcı|Датчик движения|Датчик руху|Bewegingssensor|Sensor gerak
 Breaching slab|Carga de asalto|Carga de arrombamento|Charge de brèche|Sprengplatte|Carica da breccia|Ładunek wyburzeniowy|Duvar kırıcı|Пробивной заряд|Пробивний заряд|Doorbraaklading|Peledak pendobrak
 Grenade launcher|Lanzagranadas|Lança-granadas|Lance-grenades|Granatwerfer|Lanciagranate|Granatnik|Bombaatar|Гранатомёт|Гранатомет|Granaatwerper|Peluncur granat
+Third weapon|Tercera arma|Terceira arma|Troisième arme|Dritte Waffe|Terza arma|Trzecia broń|Üçüncü silah|Третье оружие|Третя зброя|Derde wapen|Senjata ketiga
+Fourth weapon|Cuarta arma|Quarta arma|Quatrième arme|Vierte Waffe|Quarta arma|Czwarta broń|Dördüncü silah|Четвёртое оружие|Четверта зброя|Vierde wapen|Senjata keempat
+Fifth weapon|Quinta arma|Quinta arma|Cinquième arme|Fünfte Waffe|Quinta arma|Piąta broń|Beşinci silah|Пятое оружие|П’ята зброя|Vijfde wapen|Senjata kelima
+EQUIP|EQUIPAR|EQUIPAR|ÉQUIPER|ANLEGEN|EQUIPAGGIA|WYPOSAŻ|KUŞAN|ВЗЯТЬ|ВЗЯТИ|UITRUSTEN|PASANG
+UNEQUIP|QUITAR|REMOVER|RETIRER|ABLEGEN|RIMUOVI|ZDEJMIJ|ÇIKAR|УБРАТЬ|ПРИБРАТИ|WEGLEGGEN|LEPAS
+EQUIPPED|EQUIPADA|EQUIPADA|ÉQUIPÉE|ANGELEGT|EQUIPAGGIATA|WYPOSAŻONA|KUŞANILDI|ВЗЯТО|ВЗЯТО|UITGERUST|TERPASANG

@@ -65,9 +65,25 @@ namespace Brassfall.Sim
         public float Fresh { get => fresh; set { if (value < fresh) Swapped = 0f; fresh = value; } } float fresh;
         /// <summary>When, on the same clock, the last gun was changed in the middle of a fight. 0 if none was.</summary>
         public float Swapped;
-        public string Primary, Sidearm = WeaponCatalog.DefaultSidearm;
+        public string Sidearm = WeaponCatalog.DefaultSidearm;
+        /// <summary>The guns owned besides the sidearm, one for each place, and the one bought last. Setting that one puts it in its place; setting null drops them all.</summary>
+        public readonly string[] Long = new string[WeaponInfo.Places]; string primary;
+        public string Primary { get => primary; set { primary = value; if (value == null) Array.Clear(Long, 0, Long.Length); else Long[WeaponCatalog.Get(value).Place] = value; } }
+        public bool Owns(string weapon) => Sidearm == weapon || Array.IndexOf(Long, weapon) >= 0;
+        /// <summary>Guns paid for in this match. They can be put away and taken up again for nothing.</summary>
+        public readonly System.Collections.Generic.HashSet<string> Bought = new();
+        public bool Unequip(string weapon)
+        {
+            if (weapon == null || !Owns(weapon) || weapon == WeaponCatalog.DefaultSidearm) return false; Bought.Add(weapon);
+            if (Sidearm == weapon) { Sidearm = WeaponCatalog.DefaultSidearm; return true; }
+            Long[Array.IndexOf(Long, weapon)] = null; if (primary == weapon) primary = Array.FindLast(Long, g => g != null); return true;
+        }
+        /// <summary>Everything carried, by place.</summary>
+        public string[] Guns() { var g = (string[])Long.Clone(); g[0] = Sidearm; return g; }
         public readonly int[] Throwables = new int[Economy.Kinds];
-        public void LoseEquipment() { Primary = null; Sidearm = WeaponCatalog.DefaultSidearm; Armor = 0; Helmet = Kit = false; Array.Clear(Throwables, 0, Throwables.Length); }
+        public void LoseEquipment() { Bought.Clear(); Primary = null; Sidearm = WeaponCatalog.DefaultSidearm; LoseGear(); }
+        /// <summary>Being eliminated costs this much. The guns stay with their owner.</summary>
+        public void LoseGear() { Armor = 0; Helmet = Kit = false; Array.Clear(Throwables, 0, Throwables.Length); }
         public void Earn(int n) => Money = Mathf.Clamp(Money + n, 0, Economy.Cap);
     }
 
@@ -147,11 +163,11 @@ namespace Brassfall.Sim
                 if (Waiting <= 0 || stagger > 0f || c.RespawnIn > 0f || living >= AtOnce(Round, Config.Defenders)) continue;
                 Waiting--; living++; stagger = 0.4f; c.LoseEquipment(); c.Money = RaiderMoney(Round); c.Alive = true; c.Fresh = 0f; Respawn?.Invoke(c.Id);
             }
-            Score[Raiders] = Waiting + living; if (Living(0) == 0) { Finish(Raiders); return; }
+            if (Living(0) > 0) StepReturns(dt); Score[Raiders] = Waiting + living; if (Living(0) == 0) { Finish(Raiders); return; }
             if (Clock <= 0f && Score[Raiders] > 0) { Waiting = 0; Withdrawn?.Invoke(); Score[Raiders] = Living(Raiders); } if (Score[Raiders] > 0) return;
             Score[0] = Round; foreach (var c in Cards) if (c.Team == 0) c.Earn(600 + Round * 100); WaveCleared?.Invoke(Round); if (Round >= Config.KillsToWin) { Finish(0); return; }
             Round++; Phase = MatchPhase.Buying; Clock = Break; Score[Raiders] = Waiting = WaveSize(Round, Config.Defenders);
-            foreach (var c in Cards) if (c.Team == 0 && !c.Alive) { c.LoseEquipment(); c.Alive = true; c.Fresh = 0f; Respawn?.Invoke(c.Id); }
+            foreach (var c in Cards) if (c.Team == 0 && !c.Alive) { c.LoseGear(); c.Alive = true; c.Fresh = 0f; Respawn?.Invoke(c.Id); }
         }
 
         /// <summary>A player reached the next gun. An area changed hands (area, team, or -1 when it was only taken away).</summary>
@@ -174,7 +190,7 @@ namespace Brassfall.Sim
             if (Phase is MatchPhase.Finished or MatchPhase.Buying) return;
             var v = Cards[victim]; if (!v.Alive) return;
             v.Alive = false; v.Deaths++; DropFlag(victim); DropCrate(victim);
-            if (!Config.Rounds) v.RespawnIn = Config.Waves ? 2f : Config.Respawn * (Config.Mode == GameMode.Colours ? 1.75f : 1f) * (Cornered(v.Team) ? 0.4f : 1f);
+            if (Returns?.Invoke(victim) == true && (Config.Rounds || Config.Waves)) v.RespawnIn = ComeBack; else if (!Config.Rounds) v.RespawnIn = Config.Waves ? 2f : Config.Respawn * (Config.Mode == GameMode.Colours ? 1.75f : 1f) * (Cornered(v.Team) ? 0.4f : 1f);
             if (attacker >= 0 && attacker != victim && Cards[attacker].Team != v.Team)
             {
                 var a = Cards[attacker]; a.Kills++; if (head) a.Heads++;
@@ -190,7 +206,7 @@ namespace Brassfall.Sim
         /// <summary>Gives a player the guns this mode wants them to have.</summary>
         public void Issue(int player)
         {
-            var c = Cards[player]; if (c.Crust != Crust.None) { c.Primary = null; c.Sidearm = CrustWeapon(c.Crust); c.Armor = 0; return; } if (!Config.FixedGuns) return; if (Config.Mode == GameMode.Blades) { c.Primary = null; c.Sidearm = WeaponCatalog.Blades[(player * 5 + c.Deaths + Config.Seed) % WeaponCatalog.Blades.Length]; c.Armor = 0; return; } string gun = Config.Mode == GameMode.Longshot ? "ostrand_horizon" : Ladder[Rung(c)]; bool pistol = WeaponCatalog.Get(gun).Sidearm; c.Primary = pistol ? null : gun; c.Sidearm = pistol ? gun : null; c.Armor = 100;
+            var c = Cards[player]; if (c.Crust != Crust.None) { c.Primary = null; c.Sidearm = CrustWeapon(c.Crust); c.Armor = 0; return; } if (!Config.FixedGuns) return; if (Config.Mode == GameMode.Blades) { c.Primary = null; c.Sidearm = WeaponCatalog.Blades[(player * 5 + c.Deaths + Config.Seed) % WeaponCatalog.Blades.Length]; c.Armor = 0; return; } string gun = Config.Mode == GameMode.Longshot ? "ostrand_horizon" : Ladder[Rung(c)]; bool pistol = WeaponCatalog.Get(gun).Sidearm; c.Primary = null; c.Primary = pistol ? null : gun; c.Sidearm = pistol ? gun : null; c.Armor = 100;
         }
 
         /// <summary>How many of each team stand in an area this tick. Two turn it twice as fast as one. With both teams inside it waits.</summary>
@@ -218,10 +234,13 @@ namespace Brassfall.Sim
         public bool Buy(int player, string weapon)
         {
             var w = WeaponCatalog.Get(weapon); var c = Cards[player];
-            if (w == null || w.Melee || !CanBuyGun(player) || (w.Sidearm ? c.Sidearm : c.Primary) == weapon || !Pay(c, w.Price)) return false;
+            if (w == null || w.Melee || !CanBuyGun(player) || c.Owns(weapon) || !c.Bought.Contains(weapon) && !Pay(c, w.Price)) return false;
+            c.Bought.Add(weapon);
             if (w.Sidearm) c.Sidearm = weapon; else c.Primary = weapon; if (!Config.Money && !Config.Practice && c.Fresh >= FreshTime) c.Swapped = c.Fresh;
             return true;
         }
+        /// <summary>Puts a carried gun away. It stays bought.</summary>
+        public bool Unequip(int player, string weapon) => CanBuyGun(player) && Cards[player].Unequip(weapon);
         public bool BuyArmor(int player)
         {
             var c = Cards[player]; if (!CanBuy(player)) return false;
@@ -253,6 +272,10 @@ namespace Brassfall.Sim
             else { Planted = true; Site = site; ChargeLeft = Config.ChargeTime; Carrier = -1; c.Earn(Economy.Plant); ChargePlanted?.Invoke(); }
         }
 
+        /// <summary>Who plays in person. They come back a few seconds after being eliminated, also in modes where bots wait for the next round or wave.</summary>
+        public Func<int, bool> Returns; public const float ComeBack = 5f;
+        void StepReturns(float dt) { foreach (var c in Cards) if (!c.Alive && Returns?.Invoke(c.Id) == true && (c.RespawnIn -= dt) <= 0f) { c.LoseGear(); c.Alive = true; c.Fresh = 0f; Respawn?.Invoke(c.Id); } }
+
         public void Step(float dt)
         {
             if (Phase == MatchPhase.Finished) return;
@@ -266,7 +289,7 @@ namespace Brassfall.Sim
             if (Config.Mode == GameMode.Colours && Phase == MatchPhase.Live) for (int t = 0; t < 2; t++) if (!FlagHome[t] && FlagBy[t] < 0 && (flagLeft[t] -= dt) <= 0f) SendHome(t, -1);
             if (!Config.Rounds) { StepRespawns(dt); if (Phase == MatchPhase.Live && (Clock <= 0f || Score[Leader()] >= Config.KillsToWin)) { int top = Leader(); bool tie = false; for (int t = 0; t < Score.Length; t++) if (t != top && Score[t] == Score[top]) tie = true; Finish(tie ? -1 : top); } return; }
             if (Phase != MatchPhase.Live) return;
-            int a = Living(0), b = Living(1);
+            StepReturns(dt); int a = Living(0), b = Living(1);
             if (Config.Mode == GameMode.BreachCharge)
             {
                 int att = Attackers, def = 1 - att, attackers = att == 0 ? a : b, defenders = att == 0 ? b : a;
@@ -300,7 +323,7 @@ namespace Brassfall.Sim
         void NextRound()
         {
             Round++; if (Config.Infects) Heal(); if (Config.Mode == GameMode.Convoy) { Swapped = true; Progress = 0f; alone = 0f; Rolling = 0; Blocked = false; }
-            foreach (var c in Cards) { if (!c.Alive) c.LoseEquipment(); c.Alive = true; }
+            foreach (var c in Cards) { if (!c.Alive) c.LoseGear(); c.Alive = true; }
             if (Config.Rounds && !Swapped && Round > Config.SwapAfter)
             {   // Teams trade ends (and roles, where there are any) once, so no map favours a team. Everyone starts fresh so nobody carries an advantage over.
                 Swapped = true; Streak[0] = Streak[1] = 0; foreach (var c in Cards) { c.LoseEquipment(); c.Money = Economy.Start; }

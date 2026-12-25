@@ -21,12 +21,20 @@ namespace Brassfall.Editor
             for (int i = 0; i <= n; i++)
             {
                 var at = Vector3.Lerp(a, b, i / (float)n) + V(m.R(-0.25f, 0.25f), -0.45f, m.R(-0.25f, 0.25f));
-                var rock = Nature.Stone("nat_cliff", at, turn + (m.Rng.Next(2) == 0 ? 0f : 180f) + m.R(-16, 16), 1f, props);
-                rock.transform.localScale = V(m.R(3.6f, 4.4f) / 7.1f, high * m.R(1.05f, 1.3f) / 4.98f, wide * m.R(1f, 1.35f) / 5.62f);
+                Block(at, turn + (m.Rng.Next(2) == 0 ? 0f : 180f) + m.R(-16, 16), m.R(5f, 6f), high * m.R(1f, 1.12f), wide * m.R(1.4f, 1.7f));
                 // a broken stone at the foot hides where the scan ends
                 Nature.Stone("nat_rocks", at + V(m.R(-0.8f, 0.8f), 0.2f, m.R(-0.6f, 0.6f)), m.R(0, 360), m.R(0.55f, 0.85f), props, "nat_rocks_" + "abcdef"[m.Rng.Next(6)]);
             }
             m.Solid((a + b) / 2f + Vector3.up * high * 0.45f, V(len + 2.6f, high * 0.9f, wide * 0.78f), Quaternion.Euler(0, turn, 0), SurfaceKind.Concrete);
+        }
+
+        /// <summary>A whole boulder, closed on every side, brought to this width, height and depth and stood on the given point.</summary>
+        static void Block(Vector3 at, float turn, float width, float height, float depth)
+        {
+            var g = Nature.Stone("nat_boulder", Vector3.zero, 0f, 1f, props); var all = g.GetComponentsInChildren<MeshRenderer>(); var b = all[0].bounds; foreach (var r in all) b.Encapsulate(r.bounds);
+            // the lower part is sunk into the ground, which hides the pointed foot and rounds off the shape
+            var fit = new Vector3(width / b.size.x, height * 1.3f / b.size.y, depth / b.size.z); var foot = Vector3.Scale(new Vector3(b.center.x, b.min.y, b.center.z), fit);
+            g.transform.localScale = Vector3.Scale(g.transform.localScale, fit); var rot = Quaternion.Euler(0f, turn, 0f); g.transform.SetPositionAndRotation(at + Vector3.down * height * 0.3f - rot * foot, rot * g.transform.rotation);
         }
 
         /// <summary>A worn path with ragged edges that wander.</summary>
@@ -63,8 +71,8 @@ namespace Brassfall.Editor
             });
             Ridge(0, -12f, 0, -5.5f, 3.6f); Ridge(0, 5.5f, 0, 12f, 3.6f);
             Pair(s => { int i = 0; foreach (var (x, z) in new[] { (26f, 16f), (26f, -16f), (16f, 8.5f), (16f, -8.5f), (7f, 19f), (7f, -13f), (30f, 8f), (39f, 17f), (39f, -17f), (15f, 22f), (15f, -22f), (4f, 3.4f) }) { string part = "nat_rocks_" + "abcdef"[i++ % 6]; Nature.Stone("nat_rocks", V(s * x, -0.2f, z), s * (i * 67f), 0.85f, props, part); } });
-            foreach (int side in new[] { -1, 1 }) for (float x = -46f; x <= 46f; x += 6.5f) Nature.Stone("nat_cliff", V(x + m.R(-1f, 1f), -0.8f, side * m.R(30f, 31f)), side > 0 ? 180 + m.R(-12, 12) : m.R(-12, 12), m.R(0.9f, 1.4f), props);
-            foreach (int side in new[] { -1, 1 }) for (float z = -24f; z <= 24f; z += 6.5f) Nature.Stone("nat_cliff", V(side * m.R(51f, 52f), -0.8f, z), side > 0 ? -90 + m.R(-12, 12) : 90 + m.R(-12, 12), m.R(0.9f, 1.4f), props);
+            foreach (int side in new[] { -1, 1 }) for (float x = -46f; x <= 46f; x += 6.5f) Block(V(x + m.R(-1f, 1f), -0.8f, side * m.R(30f, 31f)), side > 0 ? 180 + m.R(-12, 12) : m.R(-12, 12), m.R(10f, 12f), m.R(4.5f, 5.5f), m.R(5f, 6f));
+            foreach (int side in new[] { -1, 1 }) for (float z = -24f; z <= 24f; z += 6.5f) Block(V(side * m.R(51f, 52f), -0.8f, z), side > 0 ? -90 + m.R(-12, 12) : 90 + m.R(-12, 12), m.R(10f, 12f), m.R(4.5f, 5.5f), m.R(5f, 6f));
             Range(far, cap, 22, 170, 320, 45, 120);
         }
 

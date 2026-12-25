@@ -17,6 +17,9 @@ namespace Brassfall.Sim
         public bool Scope => Zoom >= 3f || Id == "ostrand_meridian";
         public string Id => Stats.Id;
         public bool Sidearm => Class is WeaponClass.Pistol or WeaponClass.Melee;
+        /// <summary>Which of the five places it is carried in, one for each of the keys 1 to 5: pistol or blade, SMG or shotgun, rifle, sniper rifle, machine gun or launcher.</summary>
+        public int Place => Sidearm ? 0 : Class is WeaponClass.Smg or WeaponClass.Shotgun ? 1 : Class == WeaponClass.Rifle ? 2 : Class == WeaponClass.Sniper ? 3 : 4;
+        public const int Places = 5;
         /// <summary>Blades and claws. They need no ammunition and cannot be bought. Reach in metres, Strike = seconds from the key to the hit, Wide = half width of the stroke in degrees.</summary>
         public bool Melee => Class == WeaponClass.Melee; public float Reach, Strike = 0.2f, Wide = 32f;
         /// <summary>Money for a kill. Riskier short-range guns pay more.</summary>

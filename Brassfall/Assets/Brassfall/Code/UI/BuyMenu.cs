@@ -58,7 +58,7 @@ namespace Brassfall.UI
         static string Way(FireMode m) => m switch { FireMode.Auto => L.T("Automatic"), FireMode.Burst => L.T("Bursts of three"), FireMode.Pump => L.T("Pump action"), FireMode.Bolt => L.T("Bolt action"), _ => L.T("Single shots") };
         PlayerCard Mine => Match.Rules.Cards[Match.Me.Id];
 
-        void Gun(Transform list, int c, WeaponInfo w) => Make(list, c, () => w.Name, () => w.Price, () => (w.Sidearm ? Mine.Sidearm : Mine.Primary) == w.Id, () => Match.Order(0, Array.IndexOf(WeaponCatalog.All, w))).Gun = w;
+        void Gun(Transform list, int c, WeaponInfo w) => Make(list, c, () => w.Name, () => w.Price, () => Mine.Owns(w.Id), () => Match.Order(Mine.Owns(w.Id) ? 4 : 0, Array.IndexOf(WeaponCatalog.All, w))).Gun = w;
         void Gear(Transform list, Func<string> name, Func<int> cost, Func<bool> owned, Action buy, Throwable? thrown = null) => Make(list, Gears, name, cost, owned, buy).Thrown = thrown;
 
         Card Make(Transform list, int c, Func<string> name, Func<int> cost, Func<bool> owned, Action buy)
@@ -95,10 +95,10 @@ namespace Brassfall.UI
         {
             again = 0.25f; var r = Match.Rules; int id = Match.Me.Id; float wait = r.WaitForGun(id); note.text = !r.Cards[id].Alive ? L.T("You can buy again once you are back in the fight") : r.CanBuy(id) || r.Phase != MatchPhase.Live ? "" : wait > 0f ? L.T("Next gun in") + " " + Mathf.CeilToInt(wait) : L.T("Armor and grenades only right after you spawn");
             money.text = Match.Config.Money ? "$" + Mine.Money : L.T("FREE"); for (int c = 0; c < Kinds; c++) tabs[c].colors = Kit.States(c == page ? new Color(0.70f, 0.49f, 0.18f, 1f) : Kit.Slate);
-            foreach (var k in columns[page]) { k.Price.text = Cost(k); k.Button.interactable = Can(k); } if (seen != null) { price.text = Match.Config.Money ? "$" + seen.Cost() : ""; take.interactable = Can(seen); take.GetComponentInChildren<TextMeshProUGUI>().text = L.T(seen.Owned() ? "OWNED" : "BUY"); }
+            foreach (var k in columns[page]) { k.Price.text = Cost(k); k.Button.interactable = Can(k); } if (seen != null) { price.text = Match.Config.Money ? "$" + seen.Cost() : ""; take.interactable = Can(seen); take.GetComponentInChildren<TextMeshProUGUI>().text = seen.Gun == null ? L.T(seen.Owned() ? "OWNED" : "BUY") : seen.Owned() ? L.T("UNEQUIP") : Mine.Bought.Contains(seen.Gun.Id) ? L.T("EQUIP") : L.T("BUY"); }
         }
-        string Cost(Card k) => k.Owned() ? L.T("OWNED") : Match.Config.Money ? "$" + k.Cost() : "";
-        bool Can(Card k) => !k.Owned() && k.Allowed() && (!Match.Config.Rounds || Mine.Money >= k.Cost());
+        string Cost(Card k) => k.Gun != null && k.Owned() ? L.T("EQUIPPED") : k.Owned() || k.Gun != null && Mine.Bought.Contains(k.Gun.Id) ? L.T("OWNED") : Match.Config.Money ? "$" + k.Cost() : "";
+        bool Can(Card k) => k.Allowed() && (k.Gun != null && k.Owned() ? k.Gun.Id != WeaponCatalog.DefaultSidearm : k.Gun != null && Mine.Bought.Contains(k.Gun.Id) || !k.Owned() && (!Match.Config.Rounds || Mine.Money >= k.Cost()));
 
         static readonly Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9, Key.Digit0 };
         void Update()
