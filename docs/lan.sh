@@ -5,7 +5,7 @@
 # LAN_MAP = map the host opens; guests start on their own map and have to follow.
 # LAN_WIN = kills or rounds needed (short by default), LAN_TAG = name for the logs so several tests can run at once, LAN_MAX = seconds allowed.
 cd "${0:A:h}/.." || exit 1
-N=${1:-1}; D=${2:-0}; L=${3:-0}; M=${4:-Crossfire}; T=${5:-4}; X=${6:-}; K=${LAN_TAG:-a}; G="$PWD/Builds/Mac/Brassfall.app/Contents/MacOS/Brassfall"; P=$((47800 + RANDOM % 900)); PIDS=(); find docs -name "lan_${K}_*.log" -delete
+N=${1:-1}; D=${2:-0}; L=${3:-0}; M=${4:-Crossfire}; T=${5:-4}; X=${6:-}; K=${LAN_TAG:-a}; G="$PWD/Builds/${BF_BUILD:-Mac}/Brassfall.app/Contents/MacOS/Brassfall"; P=$((47800 + RANDOM % 900)); PIDS=(); find docs -name "lan_${K}_*.log" -delete
 "$G" -batchmode -nographics -logFile "$PWD/docs/lan_${K}_host.log" ${=LAN_MAP:+-bfMap $LAN_MAP} -bfHost $T -bfPort $P -bfMode $M -bfWin ${LAN_WIN:-12} ${=LAN_ROUND:+-bfRoundTime $LAN_ROUND} -bfProbe -bfNetDelay $((D / 2)) -bfNetLoss $L >/dev/null 2>&1 & PIDS+=($!)
 sleep 4
 for i in {1..$N}; do E=(); [ $i = 1 ] && [ -n "$X" ] && E=(-bfCheat $X); "$G" -batchmode -nographics -logFile "$PWD/docs/lan_${K}_guest$i.log" -bfJoin 127.0.0.1:$P -bfToken $(printf '%016x%016x' $((i * 7919 + 11)) $((i * 104729 + 5))) -bfProbe -bfNetDelay $((D / 2)) -bfNetLoss $L $E >/dev/null 2>&1 & PIDS+=($!); done

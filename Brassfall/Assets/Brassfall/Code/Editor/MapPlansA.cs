@@ -20,7 +20,7 @@ namespace Brassfall.Editor
         // ================================================================ Kiln Street: brickmaking old town, late sun
         static void KilnStreet()
         {
-            Glows(); m.Use("GlowFire", Mason.Glow("Fire", new Color(1f, 0.30f, 0.05f), 26000f)); Floor("Cobble", -48, -27, 48, 27);
+            Glows(); m.Use("GlowFire", Mason.Glow("Fire", new Color(1f, 0.30f, 0.05f), 2600f)); Floor("Cobble", -48, -27, 48, 27);
             // the kiln hall
             const float X = 13f, Z = 8f; Floor("Paver", -X, -Z, X, Z, y: 0.02f, deep: 0.3f);
             foreach (int f in new[] { -1, 1 }) m.Wall("Brick", -X, f * Z, X, f * Z, 0, 6.4f, 0.45f, SurfaceKind.Concrete, "Trim", new Gap(5.2f, 2.4f, 0, 2.9f), new Gap(20.8f, 2.4f, 0, 2.9f), new Gap(8.6f, 1.6f, 3.3f, 5.3f, "bars"), new Gap(17.4f, 1.6f, 3.3f, 5.3f, "bars"), new Gap(2.2f, 1.5f, 3.3f, 5.3f, "bars"), new Gap(23.8f, 1.5f, 3.3f, 5.3f, "bars"));
@@ -31,7 +31,7 @@ namespace Brassfall.Editor
             {   // two firing chambers with glowing mouths; between them lies the middle of the map
                 float a = s * 2.4f, b = s * 7.2f; m.Box("Brick", V(a, 0, -3.4f), V(b, 2.7f, -1.1f)); m.Box("Brick", V(a, 0, 1.1f), V(b, 2.7f, 3.4f)); m.Box("Brick", V(a, 1.75f, -1.1f), V(b, 2.7f, 1.1f)); m.Box("Brick", V(s * 4.6f, 0, -1.1f), V(s * 5.0f, 1.8f, 1.1f)); m.Box("Trim", V(a - s * 0.12f, 2.7f, -3.55f), V(b + s * 0.12f, 2.86f, 3.55f)); m.Vault("Brick", V(s * 2.6f, 2.8f, 0), V(s * 7f, 2.8f, 0), 2.9f, 0.32f, 0.2f, 14);
                 foreach (int f in new[] { -1, 1 }) for (int i = 0; i < 4; i++) { float x = s * (3f + i * 1.2f); m.Box("Rust", V(x - 0.35f, 0.7f, f * 3.4f), V(x + 0.35f, 1.4f, f * 3.47f), SurfaceKind.Metal, false); m.Rod("Rail", V(x - 0.3f, 1.05f, f * 3.52f), V(x + 0.3f, 1.05f, f * 3.52f), 0.018f, 8); m.Box(i % 2 == 0 ? "GlowFire" : "Dark", V(x - 0.2f, 0.45f, f * 3.4f), V(x + 0.2f, 0.62f, f * 3.43f), SurfaceKind.Metal, false); }
-                m.Box("GlowFire", V(s * 4.5f, 0.05f, -1.05f), V(s * 4.62f, 1.7f, 1.05f), SurfaceKind.Metal, false); m.Box("GlowFire", V(s * 4.98f, 0.05f, -1.05f), V(s * 5.1f, 1.7f, 1.05f), SurfaceKind.Metal, false); m.Lamp(V(s * 3.4f, 1.1f, 0), 70000f, 9f, 2300, null, 0, true, new Color(1f, 0.74f, 0.46f)); m.Lamp(V(s * 6.4f, 1.1f, 0), 60000f, 9f, 2300, null, 0, true, new Color(1f, 0.74f, 0.46f));
+                m.Box("GlowFire", V(s * 4.5f, 0.05f, -1.05f), V(s * 4.62f, 1.7f, 1.05f), SurfaceKind.Metal, false); m.Box("GlowFire", V(s * 4.98f, 0.05f, -1.05f), V(s * 5.1f, 1.7f, 1.05f), SurfaceKind.Metal, false); m.Lamp(V(s * 3.4f, 1.1f, 0), 12000f, 9f, 2300, null, 0, true, new Color(1f, 0.74f, 0.46f)); m.Lamp(V(s * 6.4f, 1.1f, 0), 10000f, 9f, 2300, null, 0, true, new Color(1f, 0.74f, 0.46f));
                 for (int k = 0; k < 3; k++) for (int h = 0; h < 5; h++) for (int i = 0; i < 6; i++) m.Turned("Brick", V(s * 9.6f + k * 0.5f - 0.5f, 0.07f + h * 0.115f, -5.4f + i * 0.24f + h % 2 * 0.05f), V(0.44f, 0.105f, 0.21f), Quaternion.Euler(0, m.R(-3, 3), 0), SurfaceKind.Concrete, false); m.Solid(V(s * 9.6f, 0.33f, -4.8f), V(1.5f, 0.62f, 1.5f), Quaternion.identity, SurfaceKind.Concrete);
                 P("cement_bag", s * 10.6f, 5.6f, 20, 1.3f); P("cement_bag", s * 10.2f, 6.0f, 70, 1.3f); P("wooden_crate_01", s * 9.4f, 6.3f, 12, 1.1f); P("industrial_storage_cart", s * 9.2f, 0.4f, 90 * s, 1.1f); P("Barrel_01", s * 11.8f, -6.9f, 0); WallLamp(V(s * 7.2f, 3.1f, 7.7f), Vector3.back); WallLamp(V(s * 7.2f, 3.1f, -7.7f), Vector3.forward);
             });

@@ -4,7 +4,9 @@ namespace Brassfall.Editor
     public static class BuildTool
     {
         /// <summary>Batch: -executeMethod Brassfall.Editor.BuildTool.MacDevelopment</summary>
-        public static void MacDevelopment() { RangeScene.Sounds(); Build(BuildTarget.StandaloneOSX, "../Builds/Mac/Brassfall.app", BuildOptions.Development); }
+        public static void MacDevelopment() { RangeScene.Sounds(); Build(BuildTarget.StandaloneOSX, $"../Builds/{Folder()}/Brassfall.app", BuildOptions.Development); }
+        /// <summary>"-bfOut Test" builds next to the game that somebody may be playing.</summary>
+        static string Folder() { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-bfOut"); return i >= 0 && i + 1 < a.Length ? a[i + 1] : "Mac"; }
         public static void MacRelease() { RangeScene.Sounds(); Build(BuildTarget.StandaloneOSX, "../Builds/MacRelease/Brassfall.app", BuildOptions.None); }
         /// <summary>Tells macOS that this is a game that may have the processor and the graphics first while it fills the screen.</summary>
         [UnityEditor.Callbacks.PostProcessBuild]

@@ -11,6 +11,8 @@ namespace Brassfall.Characters
     /// <summary>Everything a shot leaves behind: flash, smoke, tracer, casing, impact dust, sparks, splinters and holes. All pooled.</summary>
     public sealed class CombatEffects : MonoBehaviour
     {
+        /// <summary>The brightest a flash may be on the screen, where 1 is white. Without it a shot in a dark room covers the view.</summary>
+        public static float Peak = 7f;
         static float glare; static int glareScene;
         /// <summary>How strong a flash may be on the open map. The eye is wide open at night, so daylight strength would white out the screen.</summary>
         public static float Glare
@@ -52,7 +54,7 @@ namespace Brassfall.Characters
         {
             if (blast != null) { blastAge += Time.deltaTime; blast.enabled = blastAge < 0.22f && !GameOptions.ReducedFlash; if (blast.enabled) blast.intensity = blastPower * Mathf.Pow(1f - blastAge / 0.22f, 2f); }
             // Flashes must outshine sunlit ground, or nobody sees them by day.
-            Shader.SetGlobalFloat("_FxGlow", Sun != null ? Mathf.Max(Sun.intensity * 1.6f, 600f) : 8000f);
+            Shader.SetGlobalFloat("_FxPeak", Peak); Shader.SetGlobalFloat("_FxGlow", Sun != null ? Mathf.Max(Sun.intensity * 1.6f, 600f) : 8000f);
             if (Sun == null) return;
             var c = Mathf.CorrelatedColorTemperatureToRGB(Sun.colorTemperature); float lux = Sun.intensity;
             Shader.SetGlobalVector("_FxSunDirection", -Sun.transform.forward); Shader.SetGlobalVector("_FxSunColor", new Vector4(c.r, c.g, c.b) * (lux * 0.20f)); Shader.SetGlobalVector("_FxAmbient", new Vector4(0.80f, 0.92f, 1.1f) * (lux * 0.045f * ambient));
@@ -88,7 +90,7 @@ namespace Brassfall.Characters
         static void Solid(ParticleSystem p) { var m = p.main; m.gravityModifier = 1f; m.startRotation3D = true; var r = p.rotationOverLifetime; r.enabled = true; r.separateAxes = true; r.x = r.y = r.z = new ParticleSystem.MinMaxCurve(-9f, 9f); Bounce(p, 0.25f); }
 
         /// <summary>1 outdoors, about a tenth under a roof. Smoke must not glow in dark rooms.</summary>
-        float Openness(Vector3 p) => Sun != null && Physics.RaycastNonAlloc(p, -Sun.transform.forward, one, 60f, 1, QueryTriggerInteraction.Ignore) > 0 ? 0.32f : 1f;
+        public float Openness(Vector3 p) => Sun != null && Physics.RaycastNonAlloc(p, -Sun.transform.forward, one, 60f, 1, QueryTriggerInteraction.Ignore) > 0 ? (Peak > 100f ? 0.32f : 0.2f) : 1f;
 
         void Puff(Vector3 at, Vector3 velocity, float size, float life, Color colour, float light)
         {
@@ -134,7 +136,7 @@ namespace Brassfall.Characters
         {
             float light = Openness(at + Vector3.up * 0.4f); bool calm = GameOptions.ReducedFlash;
             if (blast == null) { blast = new GameObject("BlastLight").AddComponent<Light>(); blast.transform.SetParent(transform, false); blast.type = LightType.Point; blast.gameObject.AddComponent<HDAdditionalLightData>(); blast.lightUnit = LightUnit.Lumen; blast.color = new Color(1f, 0.66f, 0.34f); }
-            blast.transform.position = at + Vector3.up * 0.6f; blast.range = 26f * power; blastPower = 1600000f * power * Glare; blastAge = 0f;
+            blast.transform.position = at + Vector3.up * 0.6f; blast.range = 26f * power; blastPower = 1600000f * power * Glare * (Peak > 100f ? 1f : light); blastAge = 0f;
             for (int i = 0; i < (calm ? 2 : 14); i++) glow.Emit(new ParticleSystem.EmitParams { position = at + Vector3.up * 0.3f + Random.insideUnitSphere * 0.5f * power, velocity = Random.insideUnitSphere * 5f + Vector3.up * 3f, startSize = Random.Range(1.4f, 3.4f) * power, startLifetime = Random.Range(0.08f, 0.30f), startColor = Color.white * (calm ? 0.2f : 1f), rotation = Random.Range(0f, 360f) }, 1);
             Sparks(at + Vector3.up * 0.1f, Vector3.up * 0.6f, 60, 6f, 26f, 0.5f);
             for (int i = 0; i < 26; i++) { float turn = Random.Range(0f, 6.283f); var d = new Vector3(Mathf.Cos(turn), Random.Range(0.02f, 0.14f), Mathf.Sin(turn)); Puff(at + d * 0.5f, d * Random.Range(7f, 17f) * power, Random.Range(0.45f, 0.9f) * power, Random.Range(1.8f, 4.2f), new Color(0.44f, 0.40f, 0.35f, 0.5f), light); } // dust racing along the ground
