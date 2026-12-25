@@ -8,6 +8,9 @@ namespace Brassfall.Editor
         /// <summary>"-bfOut Test" builds next to the game that somebody may be playing.</summary>
         static string Folder() { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-bfOut"); return i >= 0 && i + 1 < a.Length ? a[i + 1] : "Mac"; }
         public static void MacRelease() { RangeScene.Sounds(); Build(BuildTarget.StandaloneOSX, "../Builds/MacRelease/Brassfall.app", BuildOptions.None); }
+        /// <summary>The finished game for Windows and for Linux. Both need the matching module of the Unity editor.</summary>
+        public static void Windows() { RangeScene.Sounds(); Build(BuildTarget.StandaloneWindows64, "../Builds/Windows/Brassfall.exe", BuildOptions.None); }
+        public static void Linux() { RangeScene.Sounds(); Build(BuildTarget.StandaloneLinux64, "../Builds/Linux/Brassfall.x86_64", BuildOptions.None); }
         /// <summary>Tells macOS that this is a game that may have the processor and the graphics first while it fills the screen.</summary>
         [UnityEditor.Callbacks.PostProcessBuild]
         static void GameMode(BuildTarget target, string path)
