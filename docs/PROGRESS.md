@@ -89,3 +89,5 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - Green stripes, seen once with two copies running and memory full (10 of 72 pictures; 0 of 72 with one copy): light data that is exchanged on the graphics chip while playing. It is loaded once now (`supportProbeVolumeGPUStreaming` off). `docs/green.py` finds such pictures.
 - Shop: the gun view stands beside the list and ends left of the crosshair (`docs/tour.sh -bfShop`).
 - Still open: 40 attachments, maps 9 to 12, more weather per map, 16 characters, killcam, progression, release build.
+- Aiming: the forearm runs straight back from the hand (`WeaponArms.AimElbow`, `AimBend`); on straight stocks and pistols the hand rolls around the grip instead of folding the wrist. Compare settings with `docs/elbow.sh`.
+- Test runs (any `-bf...` word, or no window) play no sound: `MasterLimiter`.

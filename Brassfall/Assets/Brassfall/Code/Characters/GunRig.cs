@@ -20,6 +20,8 @@ namespace Brassfall.Characters
         public Vector3 Turn;
         /// <summary>Claws and fists: no model of their own, only hands.</summary>
         public bool Bare;
+        /// <summary>A stock without a pistol grip: the hand holds its neck.</summary>
+        public bool StraightStock => (Arms ?? Model) == "VarrowP12";
         static GunRig Fist(string id, string model, bool hands, string arms = null) => new() { Id = id, Model = model, Action = GunAction.Auto, Hip = V(0.16f, -0.13f, 0.36f), Aim = V(0.16f, -0.13f, 0.36f), Turn = hands ? default : V(38f, -16f, -12f), Muzzle = V(0f, 0.1f, 0.05f), Port = default, Travel = 0f, Kick = 0f, Rise = 0f, Hold = Hands(0.05f, -0.3f, V(0f, 0.1f, 0.05f)), Bare = hands, Arms = arms };
         static SoldierRig.Grip Hands(float left, float butt, Vector3 muzzle, float drop = -0.03f) => new() { Right = new Vector3(0.016f, -0.062f, -0.128f), Left = new Vector3(-0.045f, -0.060f, left - 0.075f), Butt = new Vector3(0f, drop, butt), Muzzle = muzzle, LeftFingers = new Vector3(0.62f, 0.25f, 0.74f) };
         static GunRig Make(string id, string model, GunAction action, float sight, float eye, Vector3 hip, Vector3 muzzle, Vector3 port, float travel, float kick, float rise, float brass, float left, float butt, bool glass = false, string arms = null) =>

@@ -16,8 +16,10 @@ namespace Brassfall.Characters
         static readonly Vector3 Palm = new(0f, 0.034f, 0.088f), Tips = new(0f, 0.034f, 0.108f);
 
         /// <summary>While you aim: the way from the right wrist to the elbow as the eye sees it, how far the wrist may bend for it (radians), and how thin the sleeve gets.</summary>
-        public static Vector3 AimElbow = new(0.45f, -0.50f, -0.74f); public static float AimBend = 0.6f, AimSlim = 0.18f;
+        public static Vector3 AimElbow = new(0.30f, -0.65f, -0.70f); public static float AimBend = 0.8f, AimSlim = 0.2f;
         public float WristBend { get; private set; }
+        /// <summary>How far the right hand rolls around a straight stock while you aim, in degrees. There the hand lies on top, and without this the wrist would have to fold.</summary>
+        public static float StockRoll = 42f, PistolRoll = 30f, PistolBend = 0.55f; Vector3 neck;
 
         public void Init()
         {
@@ -27,7 +29,7 @@ namespace Brassfall.Characters
                 var b = new Transform[3]; for (int i = 0; i < 3; i++) b[i] = Bone(root, finger + "_" + (i + 1)); if (b[2] == null) { Debug.LogError("Hand bone missing: " + finger); continue; }
                 var hinge = Vector3.Cross(b[1].position - b[0].position, b[2].position - b[1].position).normalized; for (int i = 0; i < 3; i++) joints.Add(new Joint { Bone = b[i], Rest = b[i].localRotation, Hinge = b[i].parent.InverseTransformDirection(hinge), Thumb = finger == "thumb", Right = root == Right, Index = finger == "index" });
             }
-            var tip = Bone(Right, "index_2"); if (tip != null) fingertip = transform.InverseTransformPoint(tip.position); if (Shell != null) Shell.gameObject.SetActive(false);
+            var tip = Bone(Right, "index_2"); if (tip != null) fingertip = transform.InverseTransformPoint(tip.position); neck = right.Wrist + right.Look * Palm; neck.x = 0f; if (Shell != null) Shell.gameObject.SetActive(false);
         }
         static Transform Bone(Transform root, string name) => System.Array.Find(root.GetComponentsInChildren<Transform>(true), t => t.name == name);
         Arm Find(Transform holder)
@@ -40,7 +42,7 @@ namespace Brassfall.Characters
         /// <summary>What the arms have to do in this picture. Moments are those of the recorded reload.</summary>
         public struct Task
         {
-            public float Pump, Load, A, B, K, Aim; public bool Shells, Slide; public Vector3 Magazine, Bolt;
+            public float Pump, Load, A, B, K, Aim, Roll, Bend; public bool Shells, Slide; public Vector3 Magazine, Bolt;
             /// <summary>Turn of the view, seen from the gun, and where the head of the recorded person is, seen from the gun.</summary>
             public Quaternion View; public Vector3 Head;
             /// <summary>A hand that is not at the gun: the throwing arm.</summary>
@@ -86,16 +88,16 @@ namespace Brassfall.Characters
             }
             else if (Shell != null && Shell.gameObject.activeSelf) Shell.gameObject.SetActive(false);
             // The right hand leaves the grip only to work a bolt.
-            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; Set(right, fingertip + to + lift * (right.Wrist - fingertip), lift, Vector3.Slerp(Vector3.Slerp(Steady(right, task.View), task.View * AimElbow, task.Aim), task.RightWay, task.RightFree), task.RightFree, task.Aim); // the forearm runs back to the elbow beside the body, never folded at the wrist
+            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; var roll = Quaternion.AngleAxis(-task.Roll * task.Aim * (1f - task.Reach), Vector3.forward); Set(right, neck + roll * (fingertip + to + lift * (right.Wrist - fingertip) - neck), roll * lift, Vector3.Slerp(Vector3.Slerp(Steady(right, task.View), task.View * AimElbow, task.Aim), task.RightWay, task.RightFree), task.RightFree, task.Aim, task.Bend); // the forearm runs back to the elbow beside the body, never folded at the wrist
             return o;
         }
 
         /// <summary>When the gun turns in the hands, the elbow stays about where it was and the wrist gives way.</summary>
         static Vector3 Steady(Arm a, Quaternion view) => Vector3.Slerp(a.Way, view * a.Way, 0.8f);
 
-        void Set(Arm a, Vector3 wrist, Quaternion turn, Vector3 way, float reach = 0f, float aim = 0f)
+        void Set(Arm a, Vector3 wrist, Quaternion turn, Vector3 way, float reach = 0f, float aim = 0f, float bend = 1.3f)
         {
-            a.Holder.localRotation = turn * a.Turn; a.Holder.localPosition = wrist + turn * (a.At - a.Wrist); if (a.Fore == null) return; var stiff = turn * a.Way; way = Vector3.RotateTowards(turn * a.Look * Vector3.back, way, Mathf.Lerp(1.3f, AimBend, aim), 0f); if (a == right) WristBend = Vector3.Angle(turn * a.Look * Vector3.back, way); // no wrist bends further
+            a.Holder.localRotation = turn * a.Turn; a.Holder.localPosition = wrist + turn * (a.At - a.Wrist); if (a.Fore == null) return; var stiff = turn * a.Way; way = Vector3.RotateTowards(turn * a.Look * Vector3.back, way, Mathf.Lerp(1.3f, bend, aim), 0f); if (a == right) WristBend = Vector3.Angle(turn * a.Look * Vector3.back, way); // no wrist bends further
             a.Fore.SetPositionAndRotation(transform.TransformPoint(wrist), transform.rotation * Quaternion.FromToRotation(stiff, way) * turn * a.ForeTurn);
             a.Fore.localScale = new Vector3(1f - AimSlim * aim, 1f - AimSlim * aim, 1f + 0.4f * reach); // a sleeve that is held up in front of you must not show where it ends
         }

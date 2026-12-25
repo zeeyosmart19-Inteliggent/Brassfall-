@@ -10,7 +10,9 @@ namespace Brassfall.Audio
         /// <summary>Loudest output sample so far. Stays below 1.</summary>
         public float Peak => peak;
 
-        void Awake() { room = gameObject.AddComponent<AudioReverbFilter>(); room.reverbPreset = AudioReverbPreset.User; Apply(0f); }
+        /// <summary>Test runs (any "-bf…" word on the command line, or no window) are never heard, so that nobody is disturbed by them.</summary>
+        bool silent;
+        void Awake() { silent = Application.isBatchMode || System.Array.Exists(System.Environment.GetCommandLineArgs(), x => x.StartsWith("-bf", System.StringComparison.Ordinal)); room = gameObject.AddComponent<AudioReverbFilter>(); room.reverbPreset = AudioReverbPreset.User; Apply(0f); }
 
         void Update()
         {
@@ -25,6 +27,7 @@ namespace Brassfall.Audio
             float loud = 0f; for (int i = 0; i < data.Length; i++) { float a = data[i] < 0f ? -data[i] : data[i]; if (a > loud) loud = a; }
             float want = loud > 0.85f ? 0.85f / loud : 1f, from = gain; gain = want < gain ? want : Mathf.Min(want, gain + 0.04f);
             for (int i = 0; i < data.Length; i++) { float x = data[i] * Mathf.Lerp(from, gain, Mathf.Min(1f, i * 8f / data.Length)), a = x < 0f ? -x : x; if (a > 0.7f) { a = 0.7f + 0.28f * (1f - Mathf.Exp(-(a - 0.7f) / 0.28f)); x = x < 0f ? -a : a; } data[i] = x; if (a > peak) peak = a; }
+            if (silent) System.Array.Clear(data, 0, data.Length);   // measured, but not heard
         }
     }
 }
