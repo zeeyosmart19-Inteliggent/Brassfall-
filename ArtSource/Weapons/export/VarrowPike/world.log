@@ -1,9 +1,9 @@
 FBX version: 7400
 IN {'Body_A': 18080, 'Body_B': 19328, 'Bolt_B': 196, 'Charging_B': 400, 'Magazine_A': 2590, 'Magazine_B': 48, 'Trigger_B': 756}
 
-FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/VarrowPike/VarrowPike_World.fbx'
-export finished in 0.1528 sec.
-TP_OK {'Bolt_LOD0_B': 102, 'Charging_LOD0_B': 219, 'Gun_LOD0_A': 9322, 'Gun_LOD0_B': 10843, 'Magazine_LOD0_A': 1483, 'Magazine_LOD0_B': 25, 'Gun_LOD1_A': 2117, 'Gun_LOD1_B': 2537, 'Magazine_LOD1_A': 336, 'Magazine_LOD1_B': 4, 'Gun_LOD2_A': 539, 'Gun_LOD2_B': 559}
+FBX export starting... '/Users/ziyosmart/Brassfall/ArtSource/Weapons/export/VarrowPike/VarrowPike_World.fbx'
+export finished in 0.0725 sec.
+TP_OK {'Bolt_LOD0_B': 102, 'Charging_LOD0_B': 219, 'Gun_LOD0_A': 9322, 'Gun_LOD0_B': 10843, 'Magazine_LOD0_A': 1483, 'Magazine_LOD0_B': 25, 'Gun_LOD1_A': 2118, 'Gun_LOD1_B': 2537, 'Magazine_LOD1_A': 336, 'Magazine_LOD1_B': 4, 'Gun_LOD2_A': 540, 'Gun_LOD2_B': 558}
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit

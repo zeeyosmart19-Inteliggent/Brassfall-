@@ -1,25 +1,25 @@
-00:00.569  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/tallis_talon.blend"
+00:00.467  blend            | Read blend: "/Users/ziyosmart/Brassfall/ArtSource/Weapons/tallis_talon.blend"
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A base 17s
+BAKED A base 11s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A mr 32s
+BAKED A mr 21s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A normal 51s
+BAKED A normal 40s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A ao 75s
+BAKED A ao 53s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B base 103s
+BAKED B base 78s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B mr 130s
+BAKED B mr 97s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B normal 160s
+BAKED B normal 125s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B ao 169s
+BAKED B ao 156s
 
-FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/TallisTalon/TallisTalon.fbx'
-export finished in 0.0194 sec.
+FBX export starting... '/Users/ziyosmart/Brassfall/ArtSource/Weapons/export/TallisTalon/TallisTalon.fbx'
+export finished in 0.0229 sec.
 Warning: Mesh 'Body_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
-PARTS ['Body_A', 'Body_B'] TRIS 8146 171s
+PARTS ['Body_A', 'Body_B'] TRIS 8146 160s
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit

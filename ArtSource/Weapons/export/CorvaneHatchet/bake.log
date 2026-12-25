@@ -1,26 +1,26 @@
-00:01.211  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/corvane_hatchet.blend"
+00:00.392  blend            | Read blend: "/Users/ziyosmart/Brassfall/ArtSource/Weapons/corvane_hatchet.blend"
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A base 23s
+BAKED A base 18s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A mr 51s
+BAKED A mr 32s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A normal 91s
+BAKED A normal 63s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A ao 148s
+BAKED A ao 90s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B base 173s
+BAKED B base 109s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B mr 181s
+BAKED B mr 122s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B normal 186s
+BAKED B normal 145s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B ao 190s
+BAKED B ao 157s
 
-FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/CorvaneHatchet/CorvaneHatchet.fbx'
-export finished in 0.0135 sec.
+FBX export starting... '/Users/ziyosmart/Brassfall/ArtSource/Weapons/export/CorvaneHatchet/CorvaneHatchet.fbx'
+export finished in 0.0217 sec.
 Warning: Mesh 'Body_A' has polygons with more than 4 vertices, cannot compute/export tangent space for it
 Warning: Mesh 'Body_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
-PARTS ['Body_A', 'Body_B'] TRIS 7660 190s
+PARTS ['Body_A', 'Body_B'] TRIS 7660 161s
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit

@@ -1,25 +1,25 @@
-00:00.511  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/varrow_spade.blend"
+00:00.454  blend            | Read blend: "/Users/ziyosmart/Brassfall/ArtSource/Weapons/varrow_spade.blend"
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A base 3s
+BAKED A base 16s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A mr 6s
+BAKED A mr 31s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A normal 26s
+BAKED A normal 59s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A ao 39s
+BAKED A ao 74s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B base 79s
+BAKED B base 100s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B mr 107s
+BAKED B mr 117s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B normal 172s
+BAKED B normal 151s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B ao 184s
+BAKED B ao 176s
 
-FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/VarrowSpade/VarrowSpade.fbx'
-export finished in 0.0500 sec.
+FBX export starting... '/Users/ziyosmart/Brassfall/ArtSource/Weapons/export/VarrowSpade/VarrowSpade.fbx'
+export finished in 0.0262 sec.
 Warning: Mesh 'Body_A' has polygons with more than 4 vertices, cannot compute/export tangent space for it
-PARTS ['Body_A', 'Body_B'] TRIS 7408 188s
+PARTS ['Body_A', 'Body_B'] TRIS 7408 181s
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit

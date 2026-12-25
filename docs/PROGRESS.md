@@ -98,3 +98,8 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - Checked: map fairness 0 problems, map switching 22 of 22, no glare in either, EditMode 193/193, PlayMode 8/8.
 - [ ] Frame rate on the two new maps is not measured: the Mac was busy and in Low Power Mode.
 - [ ] Far mountains still look faceted on every open map.
+
+## 4K gun surfaces (2026-12-25)
+- All 48 guns and blades baked at 4096 and copied into the game. EditMode 193/193, PlayMode 8/8, map switching 22 of 22.
+- The Mac build grew from 9 GB to 15 GB. In play: 5.5 GB of memory, 60 frames a second on the two maps measured.
+- All ten maps were measured at 60 before this change; some draw at about 72% resolution to hold it.

@@ -1,28 +1,28 @@
-00:00.708  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/varrow_r7.blend"
+00:00.411  blend            | Read blend: "/Users/ziyosmart/Brassfall/ArtSource/Weapons/varrow_r7.blend"
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A base 7s
+BAKED A base 18s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A mr 18s
+BAKED A mr 33s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A normal 39s
+BAKED A normal 59s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A ao 51s
+BAKED A ao 85s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B base 62s
+BAKED B base 104s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B mr 69s
+BAKED B mr 119s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B normal 77s
+BAKED B normal 142s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B ao 84s
+BAKED B ao 165s
 
-FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/VarrowR7/VarrowR7.fbx'
-export finished in 0.2848 sec.
+FBX export starting... '/Users/ziyosmart/Brassfall/ArtSource/Weapons/export/VarrowR7/VarrowR7.fbx'
+export finished in 0.0774 sec.
 Warning: Mesh 'Body_A' has polygons with more than 4 vertices, cannot compute/export tangent space for it
 Warning: Mesh 'Body_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
 Warning: Mesh 'Magazine_A' has polygons with more than 4 vertices, cannot compute/export tangent space for it
 Warning: Mesh 'Trigger_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
-PARTS ['Body_A', 'Body_B', 'Bolt_B', 'Charging_B', 'Magazine_A', 'Magazine_B', 'Trigger_B'] TRIS 65108 87s
+PARTS ['Body_A', 'Body_B', 'Bolt_B', 'Charging_B', 'Magazine_A', 'Magazine_B', 'Trigger_B'] TRIS 65108 170s
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit

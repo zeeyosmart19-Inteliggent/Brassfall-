@@ -1,27 +1,27 @@
-00:00.414  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/varrow_thumper.blend"
+00:00.512  blend            | Read blend: "/Users/ziyosmart/Brassfall/ArtSource/Weapons/varrow_thumper.blend"
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A base 3s
+BAKED A base 17s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A mr 5s
+BAKED A mr 30s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A normal 9s
+BAKED A normal 53s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED A ao 16s
+BAKED A ao 72s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B base 28s
+BAKED B base 96s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B mr 32s
+BAKED B mr 115s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B normal 38s
+BAKED B normal 144s
 Info: Baking map saved to internal image, save it externally or pack it
-BAKED B ao 51s
+BAKED B ao 168s
 
-FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/VarrowThumper/VarrowThumper.fbx'
-export finished in 0.3977 sec.
+FBX export starting... '/Users/ziyosmart/Brassfall/ArtSource/Weapons/export/VarrowThumper/VarrowThumper.fbx'
+export finished in 0.0546 sec.
 Warning: Mesh 'Body_A' has polygons with more than 4 vertices, cannot compute/export tangent space for it
 Warning: Mesh 'Body_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
 Warning: Mesh 'Trigger_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
-PARTS ['Body_A', 'Body_B', 'Trigger_B'] TRIS 57208 54s
+PARTS ['Body_A', 'Body_B', 'Trigger_B'] TRIS 57208 174s
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
 
 Blender quit
