@@ -172,7 +172,7 @@ PlayerSettings:
   androidMinAspectRatio: 1
   applicationIdentifier:
     Android: com.UnityTechnologies.com.unity.template.hdrpblank
-    Standalone: game.brassfall.dev
+    Standalone: com.zeeyo.brassfall
   buildNumber:
     Standalone: 0
     VisionOS: 0
