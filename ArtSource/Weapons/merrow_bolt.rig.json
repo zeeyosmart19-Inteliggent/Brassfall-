@@ -1,0 +1,1 @@
+{"action": "Bolt", "sight": 0.082, "eye": 0.34, "muzzle": 0.695, "bore": 0.03, "port": [0.018, 0.036, 0.045], "travel": 0.075, "left": 0.262, "butt": -0.45, "glass": false, "arms": "VarrowP12", "brass": 0.058, "id": "merrow_bolt", "model": "MerrowBolt"}

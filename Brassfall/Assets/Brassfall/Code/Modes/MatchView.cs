@@ -8,9 +8,9 @@ namespace Brassfall.Modes
     /// <summary>Everything you see of a match: soldiers, their guns, grenades, smoke, the charge, and what you see after you die. The camera is always inside somebody's head.</summary>
     public sealed class MatchView : MonoBehaviour
     {
-        public Match Match; public FirstPerson First; public GameObject[] Soldiers = new GameObject[2], Guns, Throwables; public GameObject Charge;
+        public Match Match; public FirstPerson First; public GameObject[] Soldiers = new GameObject[2], Throwables; readonly List<(Fighter Who, Body Body)> unarmed = new(); public GameObject Charge;
         sealed class Body { public SoldierRig Rig; public CrustBody Salt; public Crust Kind; public readonly Dictionary<string, Transform> Guns = new(); public readonly Dictionary<Throwable, Transform> Held = new(); }
-        readonly Dictionary<Fighter, Body> bodies = new(), spare = new(); readonly List<Transform>[] flying = { new(), new(), new() }; readonly List<SoldierRig> posed = new(); Transform charge; Light chargeLight; int watching = -1; float deadFor; Fighter killer; bool begun;
+        readonly Dictionary<Fighter, Body> bodies = new(), spare = new(); readonly List<Transform>[] flying = { new(), new(), new(), new(), new(), new(), new(), new(), new() }; readonly List<SoldierRig> posed = new(); Transform charge; Light chargeLight; int watching = -1; float deadFor; Fighter killer; bool begun;
         /// <summary>Whose eyes you borrow while you are dead, or null.</summary>
         public Fighter Watching { get; private set; }
         public IEnumerable<SoldierRig> Rigs { get { foreach (var b in bodies.Values) yield return b.Rig; } }
@@ -19,7 +19,7 @@ namespace Brassfall.Modes
         public void Hook()
         {
             Match.Spawned += OnSpawned; Match.CrustDid += OnCrust; Match.Killed += (k, v, _, _) => { if (v == Match.Me) { killer = k; deadFor = 0f; watching = -1; falling = true; side = Random.value < 0.5f ? -1f : 1f; tip = 0f; fallFrom = Eye.position; heading = v.Input.Yaw; gaze = Mathf.DeltaAngle(0f, v.Input.Pitch); if (Match.Player != null) Match.Player.enabled = false; First.Hidden = true; } };
-            Match.Burst += g => { var e = Match.Effects; if (e == null) return; if (g.Kind == Throwable.Frag) e.Explosion(g.Position, g.Owner < 0 ? 2.2f : 1f); else if (g.Kind == Throwable.Flash) e.Pop(g.Position); };
+            Match.Burst += g => { var e = Match.Effects; if (e == null) return; if (g.Kind == Throwable.Frag) e.Explosion(g.Position, g.Owner < 0 ? 2.2f : 1f); else if (g.Kind == Throwable.Shell) e.Explosion(g.Position, 0.85f); else if (g.Kind == Throwable.Breach) e.Explosion(g.Position + g.Normal * 0.1f, 1.25f); else if (g.Kind is Throwable.Flash or Throwable.Stun or Throwable.Decoy) e.Pop(g.Position); };
             begun = true; foreach (var p in posed) Destroy(p.gameObject); posed.Clear();
         }
 
@@ -56,7 +56,7 @@ namespace Brassfall.Modes
         void Give(Fighter f, Body b)
         {
             string id = f.Shooter.Info.Id; var rig = GunRig.Of(id); if (rig == null) return;
-            if (!b.Guns.TryGetValue(id, out var gun)) { int i = System.Array.IndexOf(GunRig.All, rig); if (Guns == null || i >= Guns.Length || Guns[i] == null) return; gun = b.Guns[id] = Instantiate(Guns[i], b.Rig.transform).transform; }
+            if (!b.Guns.TryGetValue(id, out var gun)) { var made = GunStore.Get(id, true); if (made == null) { if (!unarmed.Contains((f, b))) unarmed.Add((f, b)); return; } gun = b.Guns[id] = Instantiate(made, b.Rig.transform).transform; }
             b.Rig.Carry(gun, rig.Hold); if (f == Match.Eyes || f == Match.Me && !f.Alive && falling) b.Rig.ShadowOnly(true);
         }
 
@@ -72,18 +72,33 @@ namespace Brassfall.Modes
 
         void LateUpdate()
         {
-            if (!begun) return; if (Match.Config.Infects) foreach (var f in Match.All) if (f.Alive && bodies.TryGetValue(f, out var b) && b.Kind != Match.Rules.Cards[f.Id].Crust) OnSpawned(f); ShowGrenades(); ShowCharge(); if (Match.Config.Mode == GameMode.Convoy) ShowHauler(); if (Match.Config.Mode == GameMode.Recovery) ShowCrate(); if (Match.Config.Mode == GameMode.Colours) ShowFlags(); if (Match.Me == null || !Match.Me.Alive) Follow();
+            if (!begun) return; for (int i = unarmed.Count - 1; i >= 0; i--) { var (f, b) = unarmed[i]; bool here = bodies.TryGetValue(f, out var now) && now == b; if (here && GunStore.Get(f.Shooter.Info.Id, true) == null) continue; unarmed.RemoveAt(i); if (here) Give(f, b); }
+            if (Match.Config.Infects) foreach (var f in Match.All) if (f.Alive && bodies.TryGetValue(f, out var b) && b.Kind != Match.Rules.Cards[f.Id].Crust) OnSpawned(f); ShowGrenades(); ShowCharge(); if (Match.Config.Mode == GameMode.Convoy) ShowHauler(); if (Match.Config.Mode == GameMode.Recovery) ShowCrate(); if (Match.Config.Mode == GameMode.Colours) ShowFlags(); if (Match.Me == null || !Match.Me.Alive) Follow();
+        }
+
+        readonly int[] used = new int[9]; readonly Dictionary<uint, Pyre[]> burning = new(); readonly List<uint> cold = new();
+        /// <summary>Three flames close together make one burning patch.</summary>
+        void ShowFires(ThrowableSystem g)
+        {
+            if (Match.Effects == null) return; cold.Clear(); foreach (var k in burning.Keys) cold.Add(k);
+            for (int i = 0; i < g.FireCount; i++)
+            {
+                ref var b = ref g.Fires[i]; cold.Remove(b.Serial); if (burning.ContainsKey(b.Serial)) continue; var p = burning[b.Serial] = new Pyre[3];
+                for (int k = 0; k < 3; k++) { float a = b.Serial * 1.7f + k * 2.094f; p[k] = Match.Effects.Burn(b.Centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 1.35f, 0.62f, k == 0); p[k].Spread = 1.55f; }
+            }
+            foreach (uint k in cold) { foreach (var p in burning[k]) if (p != null) p.Die(); burning.Remove(k); }
         }
 
         void ShowGrenades()
         {
-            var g = Match.Grenades; int[] used = { 0, 0, 0 };
+            var g = Match.Grenades; System.Array.Clear(used, 0, used.Length); ShowFires(g);
             for (int i = 0; i < g.Count; i++)
             {
                 int k = (int)g.Live[i].Kind; if (Throwables == null || Throwables[k] == null) continue; if (used[k] == flying[k].Count) flying[k].Add(Instantiate(Throwables[k], transform).transform); var t = flying[k][used[k]++]; if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
-                t.position = g.Live[i].Position + g.Live[i].Velocity * (Match.Blend * Match.FixedStep); float spin = Mathf.Min(g.Live[i].Velocity.magnitude * 60f, 720f); t.Rotate(new Vector3(0.8f, 0.3f, 0.5f), spin * Time.deltaTime, Space.World);
+                t.position = g.Live[i].Position + g.Live[i].Velocity * (Match.Blend * Match.FixedStep); if (g.Live[i].Stuck) { t.rotation = Quaternion.FromToRotation(Vector3.up, g.Live[i].Normal); continue; } if (g.Live[i].Kind == Throwable.Shell) { t.rotation = Quaternion.FromToRotation(Vector3.up, g.Live[i].Velocity); continue; }
+                float spin = Mathf.Min(g.Live[i].Velocity.magnitude * 60f, 720f); t.Rotate(new Vector3(0.8f, 0.3f, 0.5f), spin * Time.deltaTime, Space.World);
             }
-            for (int k = 0; k < 3; k++) for (int i = used[k]; i < flying[k].Count; i++) if (flying[k][i].gameObject.activeSelf) flying[k][i].gameObject.SetActive(false);
+            for (int k = 0; k < flying.Length; k++) for (int i = used[k]; i < flying[k].Count; i++) if (flying[k][i].gameObject.activeSelf) flying[k][i].gameObject.SetActive(false);
             if (Match.Effects != null) for (int i = 0; i < g.CloudCount; i++) if (g.Clouds[i].Age < 1.6f) Match.Effects.Veil(g.Clouds[i].Centre, Mathf.Max(0.5f, g.Clouds[i].Radius * 0.95f), g.Clouds[i].Life - g.Clouds[i].Age, Mathf.Clamp(Mathf.RoundToInt(75f * Time.deltaTime), 1, 6));
         }
 

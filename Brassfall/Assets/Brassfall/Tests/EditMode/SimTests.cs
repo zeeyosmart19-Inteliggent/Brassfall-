@@ -134,5 +134,24 @@ namespace Brassfall.Tests
             var w = new WeaponStats { Magazine = 5000 }; var s = new WeaponState { Ammo = 5000 }; WeaponSim.Step(ref s, w, true, false, Dt);
             Assert.That(() => { for (int n = 0; n < 500; n++) WeaponSim.Step(ref s, w, true, false, Dt); }, Is.Not.AllocatingGCMemory());
         }
+
+        /// <summary>The guide's list: how many guns of each kind, and what they may be like.</summary>
+        [Test] public void TheArsenalIsCompleteAndWithinItsLimits()
+        {
+            var limits = new System.Collections.Generic.Dictionary<WeaponClass, (int Count, float DamageLow, float DamageHigh, float RateLow, float RateHigh, int RoundsLow, int RoundsHigh)> { [WeaponClass.Pistol] = (10, 26, 48, 300, 450, 7, 20), [WeaponClass.Smg] = (8, 21, 27, 750, 1000, 25, 40), [WeaponClass.Shotgun] = (6, 9, 14, 65, 240, 5, 10), [WeaponClass.Rifle] = (13, 27, 38, 550, 850, 20, 35), [WeaponClass.Sniper] = (6, 55, 120, 40, 280, 5, 15), [WeaponClass.MachineGun] = (5, 28, 34, 600, 800, 75, 120) };
+            foreach (var (kind, l) in limits)
+            {
+                int n = 0; foreach (var w in WeaponCatalog.All) if (w.Class == kind) { n++; Assert.That(w.Stats.Damage, Is.InRange(l.DamageLow, l.DamageHigh), w.Id); Assert.That(w.Stats.RoundsPerMinute, Is.InRange(l.RateLow, l.RateHigh), w.Id); Assert.That(w.Stats.Magazine, Is.InRange(l.RoundsLow, l.RoundsHigh), w.Id); }
+                Assert.AreEqual(l.Count, n, kind.ToString());
+            }
+            // Four machine guns are on the list, the Tallis Perch is one more. The launcher makes the 48 full.
+            var tube = WeaponCatalog.Get("varrow_thumper"); Assert.AreEqual(WeaponClass.Launcher, tube.Class); Assert.AreEqual(30f, tube.Stats.RoundsPerMinute); Assert.AreEqual(1, tube.Stats.Magazine); int guns = 0; foreach (var w in WeaponCatalog.All) if (!w.Melee) guns++; Assert.AreEqual(49, guns);
+        }
+
+        [Test] public void ABurstEndsAndCannotBeHammered()
+        {
+            var w = WeaponCatalog.Get("corvane_burst").Stats; var s = new WeaponState { Ammo = 18, Reserve = 0 }; int first = 0, all = 0; for (int i = 0; i < 120; i++) { int f = WeaponSim.Step(ref s, w, i % 2 == 0, false, 1f / 60f); all += f; if (i < 30) first += f; }
+            Assert.AreEqual(3, first, "one pull, three shots"); Assert.That(all, Is.InRange(8, 12), "two seconds of hammering");
+        }
     }
 }

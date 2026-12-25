@@ -15,6 +15,8 @@ namespace Brassfall.Sim
         public float RoundsPerMinute = 700f, MuzzleVelocity = 800f, Drag = 0.0007f, Penetration = 20f;
         public int Magazine = 30, Pellets = 1, BurstCount = 3;
         public float ReloadPartial = 2.1f, ReloadEmpty = 2.7f, ShellTime = 0.55f;
+        /// <summary>Pause after a burst, so that hammering the trigger does not turn it into full automatic fire.</summary>
+        public float BurstRest;
         public bool ShellByShell;
         public float SpreadHip = 2.2f, SpreadAim = 0.08f, SpreadPerShot = 0.25f, SpreadRecovery = 6f, SpreadMax = 3f;
         public Vector2[] RecoilPattern = { new(0f, 0.7f) };
@@ -65,7 +67,7 @@ namespace Brassfall.Sim
                 fired++; s.Ammo--; s.Shots++; s.ShotIndex++; s.SinceShot = 0f;
                 s.Heat = Mathf.Min(w.SpreadMax, s.Heat + w.SpreadPerShot);
                 s.Cooldown += w.Interval;
-                if (s.BurstLeft > 0) s.BurstLeft--;
+                if (s.BurstLeft > 0 && --s.BurstLeft == 0) s.Cooldown += w.BurstRest;
                 firstPull = false;
             }
             if (fired == 0) s.Cooldown = Mathf.Max(s.Cooldown, 0f);

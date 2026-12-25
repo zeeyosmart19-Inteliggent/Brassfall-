@@ -1,0 +1,1 @@
+{"action": "Auto", "sight": 0.0785, "eye": 0.42, "muzzle": 0.595, "bore": 0.034, "port": [0.02, 0.036, 0.025], "travel": 0.06, "left": 0.262, "butt": -0.46, "glass": true, "arms": "VarrowP12", "brass": 0.0, "id": "corvane_gate", "model": "CorvaneGate"}

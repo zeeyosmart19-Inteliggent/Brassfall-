@@ -1,0 +1,9 @@
+FBX version: 7400
+IN {'Body_A': 15155, 'Body_B': 28493, 'Bolt_B': 196, 'Charging_B': 500, 'Magazine_A': 336, 'Magazine_B': 4062, 'Trigger_B': 756}
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/TallisPerch/TallisPerch_World.fbx'
+export finished in 0.1039 sec.
+TP_OK {'Bolt_LOD0_B': 86, 'Charging_LOD0_B': 236, 'Gun_LOD0_A': 6278, 'Gun_LOD0_B': 13384, 'Magazine_LOD0_A': 155, 'Magazine_LOD0_B': 1853, 'Gun_LOD1_A': 1427, 'Gun_LOD1_B': 3114, 'Magazine_LOD1_A': 34, 'Magazine_LOD1_B': 421, 'Gun_LOD2_A': 320, 'Gun_LOD2_B': 777}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

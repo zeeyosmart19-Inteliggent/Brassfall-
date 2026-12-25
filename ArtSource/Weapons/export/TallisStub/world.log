@@ -1,0 +1,9 @@
+FBX version: 7400
+IN {'Body_A': 8102, 'Body_B': 10408, 'Bolt_B': 196, 'Lifter_B': 196, 'Pump_B': 1825, 'Trigger_B': 378}
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/TallisStub/TallisStub_World.fbx'
+export finished in 0.0595 sec.
+TP_OK {'Bolt_LOD0_B': 204, 'Gun_LOD0_A': 8017, 'Gun_LOD0_B': 12079, 'Pump_LOD0_B': 1698, 'Gun_LOD1_A': 1821, 'Gun_LOD1_B': 2791, 'Pump_LOD1_B': 384, 'Gun_LOD2_A': 400, 'Gun_LOD2_B': 698}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

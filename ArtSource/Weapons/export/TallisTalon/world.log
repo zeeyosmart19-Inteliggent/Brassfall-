@@ -1,0 +1,10 @@
+FBX version: 7400
+IN {'Body_A': 430, 'Body_B': 4023}
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/TallisTalon/TallisTalon_World.fbx'
+export finished in 0.0235 sec.
+Warning: Mesh 'Gun_LOD0_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+TP_OK {'Gun_LOD0_A': 430, 'Gun_LOD0_B': 4023, 'Gun_LOD1_A': 520, 'Gun_LOD1_B': 4478, 'Gun_LOD2_A': 114, 'Gun_LOD2_B': 984}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

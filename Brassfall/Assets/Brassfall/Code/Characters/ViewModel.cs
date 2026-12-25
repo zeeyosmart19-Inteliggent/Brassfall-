@@ -107,9 +107,9 @@ namespace Brassfall.Characters
             var axis = new Vector3(0f, Rig.Muzzle.y, 0f); var lifted = Quaternion.AngleAxis(48f * turn, Vector3.forward); for (int i = 0; i < Bolt.Length; i++, k++) Move(k, Vector3.back * (Rig.Travel * bolt) + (axis + lifted * (rest[k] - axis) - rest[k]), lifted);
             for (int i = 0; i < Magazine.Length; i++, k++) Move(k, loose.Pivot + loose.Move + loose.Turn * (rest[k] - loose.Pivot) - rest[k], loose.Turn); for (int i = 0; i < Charging.Length; i++, k++) Move(k, Vector3.back * (0.05f * loose.Bolt), Quaternion.identity);
 
-            if (!ejected && sinceShot > eject) { ejected = true; if (Effects != null) Effects.Eject(transform.TransformPoint(Rig.Port), transform.rotation, transform.TransformDirection(new Vector3(1.9f + side * 0.7f, 1.2f + side * 0.6f, -0.7f + side * 0.5f)) + body.Velocity, Rig.Brass); }
+            if (!ejected && sinceShot > eject) { ejected = true; if (Effects != null && Rig.Brass >= 0f) Effects.Eject(transform.TransformPoint(Rig.Port), transform.rotation, transform.TransformDirection(new Vector3(1.9f + side * 0.7f, 1.2f + side * 0.6f, -0.7f + side * 0.5f)) + body.Velocity, Rig.Brass); }
             if (Flash != null) { if (flashPower == 0f) flashPower = Flash.intensity; Flash.intensity = flashPower * CombatEffects.Glare; Flash.enabled = sinceShot < 0.035f && !Core.GameOptions.ReducedFlash; }
-            bool scope = Shooter.Info.Zoom >= 3f && Shooter.Aim01 > 0.9f; if (scope != Scoped) { Scoped = scope; foreach (var part in looks) if (part != null) part.enabled = !scope; }
+            bool scope = Shooter.Info.Scope && Shooter.Aim01 > 0.9f; if (scope != Scoped) { Scoped = scope; foreach (var part in looks) if (part != null) part.enabled = !scope; }
         }
 
         /// <summary>Where the lit dot of a reflex sight appears: along the barrel, seen through the glass from the eye.</summary>

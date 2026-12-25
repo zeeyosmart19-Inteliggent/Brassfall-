@@ -15,6 +15,10 @@ namespace Brassfall.Characters
         /// <summary>Where the hand touches a magazine, and what its fingertips touch, seen from the wrist.</summary>
         static readonly Vector3 Palm = new(0f, 0.034f, 0.088f), Tips = new(0f, 0.034f, 0.108f);
 
+        /// <summary>While you aim: the way from the right wrist to the elbow as the eye sees it, how far the wrist may bend for it (radians), and how thin the sleeve gets.</summary>
+        public static Vector3 AimElbow = new(0.45f, -0.50f, -0.74f); public static float AimBend = 0.6f, AimSlim = 0.18f;
+        public float WristBend { get; private set; }
+
         public void Init()
         {
             if (ready || Left == null) return; ready = true; left = Find(Left); right = Find(Right); wrist = left.Wrist; look = left.Look;
@@ -82,7 +86,7 @@ namespace Brassfall.Characters
             }
             else if (Shell != null && Shell.gameObject.activeSelf) Shell.gameObject.SetActive(false);
             // The right hand leaves the grip only to work a bolt.
-            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; Set(right, fingertip + to + lift * (right.Wrist - fingertip), lift, Vector3.Slerp(Vector3.Slerp(Steady(right, task.View), task.View * new Vector3(0.22f, -0.86f, -0.46f), task.Aim * 0.9f), task.RightWay, task.RightFree), task.RightFree, task.Aim); // the elbow hangs down while the gun is at the eye, so the sleeve leaves the view free
+            var lift = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(-16f, -8f, 24f), task.Reach); var to = (task.Knob + new Vector3(0.012f, 0.03f, 0f) - fingertip) * task.Reach + Vector3.back * task.Back; Set(right, fingertip + to + lift * (right.Wrist - fingertip), lift, Vector3.Slerp(Vector3.Slerp(Steady(right, task.View), task.View * AimElbow, task.Aim), task.RightWay, task.RightFree), task.RightFree, task.Aim); // the forearm runs back to the elbow beside the body, never folded at the wrist
             return o;
         }
 
@@ -91,9 +95,9 @@ namespace Brassfall.Characters
 
         void Set(Arm a, Vector3 wrist, Quaternion turn, Vector3 way, float reach = 0f, float aim = 0f)
         {
-            a.Holder.localRotation = turn * a.Turn; a.Holder.localPosition = wrist + turn * (a.At - a.Wrist); if (a.Fore == null) return; var stiff = turn * a.Way; way = Vector3.RotateTowards(turn * a.Look * Vector3.back, way, 1.3f + 0.45f * aim, 0f); // no wrist bends further
+            a.Holder.localRotation = turn * a.Turn; a.Holder.localPosition = wrist + turn * (a.At - a.Wrist); if (a.Fore == null) return; var stiff = turn * a.Way; way = Vector3.RotateTowards(turn * a.Look * Vector3.back, way, Mathf.Lerp(1.3f, AimBend, aim), 0f); if (a == right) WristBend = Vector3.Angle(turn * a.Look * Vector3.back, way); // no wrist bends further
             a.Fore.SetPositionAndRotation(transform.TransformPoint(wrist), transform.rotation * Quaternion.FromToRotation(stiff, way) * turn * a.ForeTurn);
-            a.Fore.localScale = new Vector3(1f - 0.18f * aim, 1f - 0.18f * aim, 1f + 0.4f * reach); // a sleeve that is held up in front of you must not show where it ends
+            a.Fore.localScale = new Vector3(1f - AimSlim * aim, 1f - AimSlim * aim, 1f + 0.4f * reach); // a sleeve that is held up in front of you must not show where it ends
         }
     }
 }

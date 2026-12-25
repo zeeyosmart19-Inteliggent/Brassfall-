@@ -1,0 +1,1 @@
+{"action": "Auto", "sight": 0.0792, "eye": 0.34, "muzzle": 0.453, "bore": 0.018, "port": [0.021, 0.028, 0.035], "travel": 0.06, "left": 0.262, "butt": -0.342, "glass": true, "arms": "CorvaneAR1", "brass": 0.0, "id": "corvane_drum", "model": "CorvaneDrum"}

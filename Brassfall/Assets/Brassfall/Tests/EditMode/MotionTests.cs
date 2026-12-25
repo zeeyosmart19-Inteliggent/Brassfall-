@@ -55,7 +55,7 @@ namespace Brassfall.Tests
         {
             foreach (var g in GunRig.All) foreach (var side in new[] { "L", "R" })
             {
-                var a = AssetDatabase.LoadAssetAtPath<GameObject>($"{Art}Weapons/{g.Model}/{g.Model}_Arm{side}.fbx"); Assert.NotNull(a, g.Model); var fore = a.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Fore"); Assert.NotNull(fore, g.Model + side);
+                var a = AssetDatabase.LoadAssetAtPath<GameObject>($"{Art}Weapons/{g.Arms ?? g.Model}/{g.Arms ?? g.Model}_Arm{side}.fbx"); Assert.NotNull(a, g.Model); var fore = a.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Fore"); Assert.NotNull(fore, g.Model + side);
                 foreach (var r in a.GetComponentsInChildren<SkinnedMeshRenderer>()) { int k = System.Array.IndexOf(r.bones, fore); Assert.GreaterOrEqual(k, 0); Assert.AreEqual(r.bones.Length, r.sharedMesh.bindposes.Length); float held = r.sharedMesh.GetAllBoneWeights().Where(w => w.boneIndex == k).Sum(w => w.weight) / r.sharedMesh.vertexCount; Assert.Greater(held, r.name.StartsWith("Sleeve") ? 0.85f : 0.05f, $"{g.Model}{side} {r.name}"); }
             }
         }

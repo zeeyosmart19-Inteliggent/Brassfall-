@@ -1,0 +1,9 @@
+FBX version: 7400
+IN {'Body_A': 19311, 'Body_B': 4962, 'Bolt_B': 218, 'Magazine_A': 2686, 'Magazine_B': 48, 'Trigger_B': 378}
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/MerrowField/MerrowField_World.fbx'
+export finished in 0.0881 sec.
+TP_OK {'Bolt_LOD0_B': 173, 'Gun_LOD0_A': 15371, 'Gun_LOD0_B': 4135, 'Magazine_LOD0_A': 2278, 'Magazine_LOD0_B': 39, 'Gun_LOD1_A': 3493, 'Gun_LOD1_B': 978, 'Magazine_LOD1_A': 517, 'Magazine_LOD1_B': 7, 'Gun_LOD2_A': 881, 'Gun_LOD2_B': 216}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

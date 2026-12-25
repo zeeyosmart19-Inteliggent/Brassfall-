@@ -1,0 +1,9 @@
+FBX version: 7400
+IN {'Body_A': 17883, 'Body_B': 12459, 'Bolt_B': 196, 'Charging_B': 360, 'Magazine_A': 3106, 'Magazine_B': 900, 'Trigger_B': 756}
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/MerrowTypist/MerrowTypist_World.fbx'
+export finished in 0.0760 sec.
+TP_OK {'Bolt_LOD0_B': 120, 'Charging_LOD0_B': 232, 'Gun_LOD0_A': 10725, 'Gun_LOD0_B': 8383, 'Magazine_LOD0_A': 1956, 'Magazine_LOD0_B': 579, 'Gun_LOD1_A': 2437, 'Gun_LOD1_B': 1985, 'Magazine_LOD1_A': 443, 'Magazine_LOD1_B': 131, 'Gun_LOD2_A': 634, 'Gun_LOD2_B': 464}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

@@ -1,0 +1,303 @@
+{
+ "tallis_wren": {
+  "dmg": 28.5,
+  "rpm": 440,
+  "pierce": 0.5,
+  "aim": 0.327,
+  "ads": 0.099
+ },
+ "varrow_v9": {
+  "dmg": 28.5,
+  "rpm": 445,
+  "pierce": 0.53,
+  "aim": 0.303,
+  "ads": 0.142
+ },
+ "varrow_mule": {
+  "dmg": 32.0,
+  "rpm": 365,
+  "pierce": 0.52,
+  "aim": 0.391,
+  "ads": 0.185
+ },
+ "ostrand_lark": {
+  "dmg": 28.5,
+  "rpm": 440,
+  "pierce": 0.51,
+  "aim": 0.124,
+  "ads": 0.151
+ },
+ "ostrand_45": {
+  "dmg": 38.0,
+  "rpm": 340,
+  "pierce": 0.46,
+  "aim": 0.341,
+  "ads": 0.19
+ },
+ "corvane_c2": {
+  "dmg": 29.5,
+  "rpm": 385,
+  "pierce": 0.55,
+  "aim": 0.251,
+  "ads": 0.178
+ },
+ "corvane_burst": {
+  "dmg": 29.0,
+  "rpm": 450,
+  "pierce": 0.6,
+  "aim": 0.27,
+  "ads": 0.128
+ },
+ "merrow_six": {
+  "dmg": 42.5,
+  "rpm": 300,
+  "pierce": 0.57,
+  "aim": 0.298,
+  "ads": 0.344
+ },
+ "merrow_bulldog": {
+  "dmg": 38.0,
+  "rpm": 310,
+  "pierce": 0.46,
+  "aim": 0.531,
+  "ads": 0.138
+ },
+ "tallis_needle": {
+  "dmg": 21.0,
+  "rpm": 960,
+  "pierce": 0.52,
+  "aim": 0.635,
+  "ads": 0.159
+ },
+ "corvane_shrike": {
+  "dmg": 23.5,
+  "rpm": 825,
+  "pierce": 0.55,
+  "aim": 0.418,
+  "ads": 0.188
+ },
+ "corvane_c7": {
+  "dmg": 25.5,
+  "rpm": 810,
+  "pierce": 0.55,
+  "aim": 0.323,
+  "ads": 0.19
+ },
+ "varrow_rattle": {
+  "dmg": 23.5,
+  "rpm": 935,
+  "pierce": 0.47,
+  "aim": 0.711,
+  "ads": 0.18
+ },
+ "varrow_docker": {
+  "dmg": 27.0,
+  "rpm": 790,
+  "pierce": 0.48,
+  "aim": 0.556,
+  "ads": 0.176
+ },
+ "ostrand_swift": {
+  "dmg": 21.0,
+  "rpm": 865,
+  "pierce": 0.59,
+  "aim": 0.455,
+  "ads": 0.206
+ },
+ "merrow_typist": {
+  "dmg": 27.0,
+  "rpm": 840,
+  "pierce": 0.5,
+  "aim": 0.537,
+  "ads": 0.204
+ },
+ "varrow_twin": {
+  "dmg": 13.5,
+  "rpm": 67,
+  "pierce": 0.37,
+  "aim": 1.904,
+  "ads": 0.228
+ },
+ "corvane_gate": {
+  "dmg": 9.0,
+  "rpm": 139,
+  "pierce": 0.33,
+  "aim": 2.32,
+  "ads": 0.269
+ },
+ "corvane_drum": {
+  "dmg": 9.0,
+  "rpm": 192,
+  "pierce": 0.26,
+  "aim": 3.595,
+  "ads": 0.389
+ },
+ "merrow_lever": {
+  "dmg": 12.0,
+  "rpm": 68,
+  "pierce": 0.36,
+  "aim": 1.706,
+  "ads": 0.239
+ },
+ "tallis_stub": {
+  "dmg": 11.5,
+  "rpm": 81,
+  "pierce": 0.31,
+  "aim": 2.469,
+  "ads": 0.172
+ },
+ "corvane_ar3": {
+  "dmg": 38.0,
+  "rpm": 620,
+  "pierce": 0.82,
+  "aim": 0.091,
+  "ads": 0.228
+ },
+ "corvane_compact": {
+  "dmg": 29.0,
+  "rpm": 785,
+  "pierce": 0.66,
+  "aim": 0.159,
+  "ads": 0.179
+ },
+ "varrow_r7": {
+  "dmg": 35.0,
+  "rpm": 610,
+  "pierce": 0.74,
+  "aim": 0.17,
+  "ads": 0.23
+ },
+ "varrow_bastion": {
+  "dmg": 30.0,
+  "rpm": 725,
+  "pierce": 0.71,
+  "aim": 0.118,
+  "ads": 0.217
+ },
+ "varrow_hauler": {
+  "dmg": 36.0,
+  "rpm": 630,
+  "pierce": 0.76,
+  "aim": 0.117,
+  "ads": 0.225
+ },
+ "ostrand_meridian": {
+  "dmg": 32.5,
+  "rpm": 660,
+  "pierce": 0.76,
+  "aim": 0.059,
+  "ads": 0.283
+ },
+ "ostrand_bull": {
+  "dmg": 31.5,
+  "rpm": 760,
+  "pierce": 0.72,
+  "aim": 0.127,
+  "ads": 0.206
+ },
+ "ostrand_quarter": {
+  "dmg": 27.5,
+  "rpm": 850,
+  "pierce": 0.63,
+  "aim": 0.214,
+  "ads": 0.165
+ },
+ "tallis_scout": {
+  "dmg": 34.5,
+  "rpm": 565,
+  "pierce": 0.72,
+  "aim": 0.054,
+  "ads": 0.246
+ },
+ "tallis_fold": {
+  "dmg": 30.5,
+  "rpm": 720,
+  "pierce": 0.69,
+  "aim": 0.145,
+  "ads": 0.193
+ },
+ "merrow_field": {
+  "dmg": 36.5,
+  "rpm": 555,
+  "pierce": 0.69,
+  "aim": 0.113,
+  "ads": 0.226
+ },
+ "merrow_longarm": {
+  "dmg": 38.0,
+  "rpm": 575,
+  "pierce": 0.82,
+  "aim": 0.056,
+  "ads": 0.254
+ },
+ "ostrand_cold_bore": {
+  "dmg": 120.0,
+  "rpm": 40,
+  "pierce": 0.97,
+  "aim": 0.015,
+  "ads": 0.49
+ },
+ "varrow_pike": {
+  "dmg": 62.0,
+  "rpm": 200,
+  "pierce": 0.88,
+  "aim": 0.05,
+  "ads": 0.21
+ },
+ "corvane_dm4": {
+  "dmg": 56.0,
+  "rpm": 260,
+  "pierce": 0.92,
+  "aim": 0.05,
+  "ads": 0.21
+ },
+ "merrow_bolt": {
+  "dmg": 110.0,
+  "rpm": 50,
+  "pierce": 0.94,
+  "aim": 0.035,
+  "ads": 0.45
+ },
+ "tallis_reach": {
+  "dmg": 110.0,
+  "rpm": 46,
+  "pierce": 0.93,
+  "aim": 0.03,
+  "ads": 0.45
+ },
+ "merrow_belt": {
+  "dmg": 34.0,
+  "rpm": 610,
+  "pierce": 0.77,
+  "aim": 0.332,
+  "ads": 0.39
+ },
+ "corvane_surge": {
+  "dmg": 28.0,
+  "rpm": 800,
+  "pierce": 0.7,
+  "aim": 0.276,
+  "ads": 0.355
+ },
+ "ostrand_weight": {
+  "dmg": 32.5,
+  "rpm": 625,
+  "pierce": 0.78,
+  "aim": 0.228,
+  "ads": 0.436
+ },
+ "tallis_perch": {
+  "dmg": 29.0,
+  "rpm": 695,
+  "pierce": 0.69,
+  "aim": 0.263,
+  "ads": 0.314
+ },
+ "ostrand_horizon": {
+  "dmg": 112.0,
+  "rpm": 42,
+  "pierce": 0.95,
+  "aim": 0.02,
+  "ads": 0.45
+ }
+}

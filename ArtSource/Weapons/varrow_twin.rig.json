@@ -1,0 +1,1 @@
+{"action": "Pump", "sight": 0.082, "eye": 0.42, "muzzle": 0.484, "bore": 0.036, "port": [0.022, 0.036, 0.02], "travel": 0.085, "left": 0.262, "butt": -0.46, "glass": false, "arms": "VarrowP12", "brass": 0.0, "id": "varrow_twin", "model": "VarrowTwin"}

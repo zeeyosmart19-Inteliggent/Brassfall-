@@ -1,0 +1,1 @@
+{"action": "Auto", "sight": 0.08, "eye": 0.34, "muzzle": 0.485, "bore": 0.016, "port": [0.018, 0.026, 0.038], "travel": 0.055, "left": 0.25, "butt": -0.343, "glass": false, "arms": "CorvaneAR1", "brass": 0.044, "id": "tallis_scout", "model": "TallisScout"}

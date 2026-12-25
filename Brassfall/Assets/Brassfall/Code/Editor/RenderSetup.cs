@@ -50,7 +50,7 @@ namespace Brassfall.Editor
                 Set(so, "supportSSGI", p.Ssgi);
                 Set(so, "lightProbeSystem", 1);                 // Adaptive Probe Volumes: baked indirect light everywhere
                 Set(so, "supportProbeVolumeScenarios", true);   // one bake per time of day
-                Set(so, "supportProbeVolumeGPUStreaming", true);
+                Set(so, "supportProbeVolumeGPUStreaming", false);   // light data exchanged while playing turned into green stripes when the memory ran full
                 Set(so, "probeVolumeSHBands", 2);
                 Set(so, "hdShadowInitParams.supportContactShadows", true);
                 Set(so, "hdShadowInitParams.maxDirectionalShadowMapResolution", p.Shadow * 2);

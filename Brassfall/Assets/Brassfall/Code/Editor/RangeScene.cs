@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Brassfall.Characters;
 using Brassfall.Sim;
@@ -46,18 +47,36 @@ namespace Brassfall.Editor
             Debug.Log("RANGE_OK");
         }
 
-        /// <summary>One gun in the player's hands, switched off until it is held. Guns that are not built yet are skipped.</summary>
+        const string Held = "Assets/Brassfall/Resources/Guns/";
+        /// <summary>One gun in somebody's hands, switched off until it is held.</summary>
         internal static ViewModel AddGun(GunRig rig, Transform camera, Shooter shooter, LocalPlayer player, CombatEffects effects)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{rig.Model}/{rig.Model}.prefab"); if (prefab == null) { Debug.LogWarning("GUN_MISSING " + rig.Model); return null; }
-            var gun = (GameObject)PrefabUtility.InstantiatePrefab(prefab); gun.transform.SetParent(camera, false); gun.transform.localPosition = rig.Hip; var vm = gun.AddComponent<ViewModel>(); vm.WeaponId = rig.Id; vm.Shooter = shooter; vm.Player = player; vm.Effects = effects; vm.Arms = gun.GetComponent<WeaponArms>();
-            var meshes = gun.GetComponentsInChildren<MeshRenderer>(true); Transform[] Parts(string n) => meshes.Where(m => m.name == n + "_A" || m.name == n + "_B").Select(m => m.transform).ToArray(); vm.Pump = Parts("Pump"); vm.Bolt = Parts("Bolt"); vm.Magazine = Parts("Magazine"); vm.Charging = Parts("Charging");
-            Bounds Of(Transform[] t) { var b = t[0].GetComponent<Renderer>().bounds; foreach (var x in t) b.Encapsulate(x.GetComponent<Renderer>().bounds); return new Bounds(gun.transform.InverseTransformPoint(b.center), gun.transform.InverseTransformVector(b.size)); }
-            if (vm.Magazine.Length > 0) { var b = Of(vm.Magazine); vm.MagazineBase = b.center + Vector3.down * (Mathf.Abs(b.size.y) * 0.5f - 0.02f); } if (vm.Bolt.Length > 0) { var b = Of(vm.Bolt); vm.BoltKnob = new Vector3(b.center.x + Mathf.Abs(b.size.x) * 0.5f - 0.012f, 0.008f, -0.125f); }
-            var flash = new GameObject("MuzzleFlash").AddComponent<Light>(); flash.transform.SetParent(gun.transform, false); flash.transform.localPosition = rig.Muzzle; flash.type = LightType.Point; flash.gameObject.AddComponent<HDAdditionalLightData>(); flash.lightUnit = LightUnit.Lumen; flash.intensity = 60000f; flash.range = 12f; flash.color = new Color(1f, 0.72f, 0.4f); flash.enabled = false; vm.Flash = flash; vm.Muzzle = flash.transform; gun.SetActive(false); return vm;
+            var vm = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Held + rig.Id + ".prefab"), camera)).GetComponent<ViewModel>(); vm.Shooter = shooter; vm.Player = player; vm.Effects = effects; return vm;
         }
 
-        static GameObject[] WorldGuns() => GunRig.All.Select(r => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{r.Model}/{r.Model}_World.prefab")).ToArray();
+        /// <summary>Batch step: writes the two forms of every gun that the game loads when somebody holds it. With "-bfGuns A,B" only these models.</summary>
+        public static void Armory()
+        {
+            System.IO.Directory.CreateDirectory(Held); var args = Environment.GetCommandLineArgs(); int n = Array.IndexOf(args, "-bfGuns"); var only = n < 0 ? null : args[n + 1].Split(','); int made = 0; AssetDatabase.Refresh();
+            foreach (var model in GunRig.All.Where(r => only == null || only.Contains(r.Model)).GroupBy(r => r.Model).Select(g => g.First())) { if (n >= 0 || model.Arms != null) { WeaponImport.BuildPrefab(model.Model); SoldierImport.WorldGun(model.Model); } }
+            foreach (var r in GunRig.All.Where(r => only == null || only.Contains(r.Model)))
+            {
+                var gun = Ready(r); PrefabUtility.SaveAsPrefabAsset(gun, Held + r.Id + ".prefab"); UnityEngine.Object.DestroyImmediate(gun);
+                var other = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{r.Model}/{r.Model}_World.prefab")); PrefabUtility.SaveAsPrefabAsset(other, Held + r.Id + "_World.prefab"); UnityEngine.Object.DestroyImmediate(other); made++;
+            }
+            AssetDatabase.SaveAssets(); Debug.Log("ARMORY_OK " + made);
+        }
+
+        static GameObject Ready(GunRig rig)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/{rig.Model}/{rig.Model}.prefab"); if (prefab == null) throw new System.IO.FileNotFoundException(rig.Model);
+            var gun = (GameObject)PrefabUtility.InstantiatePrefab(prefab); gun.transform.localPosition = Vector3.zero; var vm = gun.AddComponent<ViewModel>(); vm.WeaponId = rig.Id; vm.Arms = gun.GetComponent<WeaponArms>();
+            var meshes = gun.GetComponentsInChildren<MeshRenderer>(true); Transform[] Parts(string n) => meshes.Where(m => m.name == n + "_A" || m.name == n + "_B").Select(m => m.transform).ToArray(); vm.Pump = Parts("Pump"); vm.Bolt = Parts("Bolt"); vm.Magazine = Parts("Magazine"); vm.Charging = Parts("Charging");
+            Bounds Of(Transform[] t) { var b = t[0].GetComponent<Renderer>().bounds; foreach (var x in t) b.Encapsulate(x.GetComponent<Renderer>().bounds); return new Bounds(gun.transform.InverseTransformPoint(b.center), gun.transform.InverseTransformVector(b.size)); }
+            vm.MagazineBase = new Vector3(0f, -0.05f, 0.05f); if (vm.Magazine.Length > 0) { var b = Of(vm.Magazine); vm.MagazineBase = b.center + Vector3.down * (Mathf.Abs(b.size.y) * 0.5f - 0.02f); } if (vm.Bolt.Length > 0) { var b = Of(vm.Bolt); vm.BoltKnob = new Vector3(b.center.x + Mathf.Abs(b.size.x) * 0.5f - 0.012f, 0.008f, -0.125f); }
+            var flash = new GameObject("MuzzleFlash").AddComponent<Light>(); flash.transform.SetParent(gun.transform, false); flash.transform.localPosition = rig.Muzzle; flash.type = LightType.Point; flash.gameObject.AddComponent<HDAdditionalLightData>(); flash.lightUnit = LightUnit.Lumen; flash.intensity = 60000f; flash.range = 12f; flash.color = new Color(1f, 0.72f, 0.4f); flash.enabled = false; vm.Flash = flash; vm.Muzzle = flash.transform; gun.transform.localPosition = rig.Hip; gun.SetActive(false); return gun;
+        }
+
         internal static AudioClip[] AllSounds() => AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Brassfall/Audio" }).Select(x => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(x))).ToArray();
 
         /// <summary>Joins the recordings of docs/trace.sh into the list of graphics programs the game prepares while a map loads.</summary>
@@ -68,15 +87,16 @@ namespace Brassfall.Editor
             if (files == 0) throw new System.IO.FileNotFoundException(from); if (!all.SaveToFile(dir + "/Metal.graphicsstate")) throw new System.IO.IOException(dir); AssetDatabase.Refresh(); var back = Resources.Load<UnityEngine.Rendering.GraphicsStateCollection>("Pipelines/Metal"); if (back == null || back.totalGraphicsStateCount == 0) throw new System.InvalidOperationException("the list is empty"); Debug.Log($"PIPELINES_OK {files} recordings, {back.variantCount} shaders, {back.totalGraphicsStateCount} states, {back.graphicsDeviceType} {back.qualityLevelName}");
         }
 
-        /// <summary>Every map keeps lists of the sounds, of the guns in your hands and of the guns of the others. This brings the lists up to date and leaves the rest of the map, with its baked light, as it is.</summary>
+        /// <summary>Every map keeps a list of the sounds, and older maps still hold guns that are now loaded when they are needed. This brings the list up to date, takes the guns out and leaves the rest of the map, with its baked light, as it is.</summary>
+        static GameObject[] Thrown() => System.Enum.GetNames(typeof(Throwable)).Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/Throwables/{n}.prefab")).ToArray();
         public static void Sounds()
         {
             var clips = AllSounds(); int changed = 0;
             foreach (var guid in AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Brassfall/Maps" }))
             {
-                string path = AssetDatabase.GUIDToAssetPath(guid); var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single); var sound = UnityEngine.Object.FindAnyObjectByType<Brassfall.Audio.GameAudio>(); var first = UnityEngine.Object.FindAnyObjectByType<FirstPerson>(); var view = UnityEngine.Object.FindAnyObjectByType<Brassfall.Modes.MatchView>(); if (sound == null || first == null || view == null) continue; var held = WorldGuns();
-                if (sound.Clips.SequenceEqual(clips) && view.Guns.SequenceEqual(held) && first.Guns.Length == GunRig.All.Length) continue; sound.Clips = clips; EditorUtility.SetDirty(sound); view.Guns = held; EditorUtility.SetDirty(view);
-                var player = UnityEngine.Object.FindAnyObjectByType<LocalPlayer>(); var shooter = player.GetComponent<Shooter>(); var old = first.Guns; first.Guns = GunRig.All.Select(r => old.FirstOrDefault(v => v != null && v.WeaponId == r.Id) ?? AddGun(r, first.transform, shooter, player, shooter.Effects)).Where(v => v != null).ToArray(); EditorUtility.SetDirty(first); EditorSceneManager.MarkSceneDirty(scene); if (!EditorSceneManager.SaveScene(scene)) throw new System.Exception("Not saved: " + path); changed++;
+                string path = AssetDatabase.GUIDToAssetPath(guid); var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single); var sound = UnityEngine.Object.FindAnyObjectByType<Brassfall.Audio.GameAudio>(); if (sound == null) continue; var held = UnityEngine.Object.FindObjectsByType<ViewModel>(FindObjectsInactive.Include);
+                var view = UnityEngine.Object.FindAnyObjectByType<Brassfall.Modes.MatchView>(); var thrown = Thrown(); if (thrown.Any(t => t == null)) throw new System.Exception("A throwable has no model"); if (sound.Clips.SequenceEqual(clips) && held.Length == 0 && view.Throwables.SequenceEqual(thrown)) continue; view.Throwables = thrown; EditorUtility.SetDirty(view); sound.Clips = clips; EditorUtility.SetDirty(sound); foreach (var h in held) UnityEngine.Object.DestroyImmediate(h.gameObject);
+                EditorSceneManager.MarkSceneDirty(scene); if (!EditorSceneManager.SaveScene(scene)) throw new System.Exception("Not saved: " + path); changed++;
             }
             Debug.Log($"SOUNDS_OK {clips.Length} sounds, {changed} maps changed");
         }
@@ -85,8 +105,8 @@ namespace Brassfall.Editor
         public static void AddMatch()
         {
             var g = new GameObject("Match"); var match = g.AddComponent<Brassfall.Modes.Match>(); var player = UnityEngine.Object.FindAnyObjectByType<LocalPlayer>(); match.Player = player; match.Effects = UnityEngine.Object.FindAnyObjectByType<CombatEffects>(); var view = g.AddComponent<Brassfall.Modes.MatchView>(); view.Match = match; view.First = UnityEngine.Object.FindAnyObjectByType<FirstPerson>();
-            view.Soldiers = SoldierImport.Teams.Select(t => AssetDatabase.LoadAssetAtPath<GameObject>(SoldierImport.Dir + t + ".prefab")).ToArray(); view.Guns = WorldGuns();
-            view.Throwables = new[] { "Frag", "Flash", "Smoke" }.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Brassfall/Art/Weapons/Throwables/{n}.prefab")).ToArray(); UnityEngine.Object.FindAnyObjectByType<GameUi>().Match = match; UnityEngine.Object.FindAnyObjectByType<GameUi>().View = view; var sound = g.AddComponent<Brassfall.Audio.GameAudio>(); sound.Match = match; sound.Effects = match.Effects; sound.Clips = AllSounds(); player.View.gameObject.AddComponent<Brassfall.Audio.MasterLimiter>();
+            view.Soldiers = SoldierImport.Teams.Select(t => AssetDatabase.LoadAssetAtPath<GameObject>(SoldierImport.Dir + t + ".prefab")).ToArray();
+            view.Throwables = Thrown(); UnityEngine.Object.FindAnyObjectByType<GameUi>().Match = match; UnityEngine.Object.FindAnyObjectByType<GameUi>().View = view; var sound = g.AddComponent<Brassfall.Audio.GameAudio>(); sound.Match = match; sound.Effects = match.Effects; sound.Clips = AllSounds(); player.View.gameObject.AddComponent<Brassfall.Audio.MasterLimiter>();
             view.Charge = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Brassfall/Art/Weapons/Throwables/Charge.prefab");
         }
 
@@ -98,7 +118,7 @@ namespace Brassfall.Editor
             var cam = camera.AddComponent<Camera>(); cam.fieldOfView = 58f; cam.nearClipPlane = 0.03f; cam.farClipPlane = 1500f; cam.allowDynamicResolution = true;
             var hd = camera.AddComponent<HDAdditionalCameraData>(); hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; hd.allowDynamicResolution = true; camera.AddComponent<AudioListener>(); move.View = camera.transform;
 
-            var effects = shooter.Effects = Fx.Create(); var first = camera.AddComponent<FirstPerson>(); first.Shooter = shooter; first.Camera = cam; first.Guns = GunRig.All.Select(r => AddGun(r, camera.transform, shooter, move, effects)).Where(g => g != null).ToArray();
+            var effects = shooter.Effects = Fx.Create(); var first = camera.AddComponent<FirstPerson>(); first.Shooter = shooter; first.Camera = cam;
             var hud = new GameObject("HUD"); hud.AddComponent<SmokeRun>(); hud.AddComponent<DemoRun>(); hud.AddComponent<TourRun>(); var ui = hud.AddComponent<GameUi>(); ui.Player = move; ui.First = first;
         }
     }

@@ -1,0 +1,1 @@
+{"action": "Pump", "sight": 0.0805, "eye": 0.42, "muzzle": 0.371, "bore": 0.034, "port": [0.02, 0.036, 0.02], "travel": 0.07, "left": 0.247, "butt": -0.46, "glass": true, "arms": "VarrowP12", "brass": 0.0, "id": "tallis_stub", "model": "TallisStub"}

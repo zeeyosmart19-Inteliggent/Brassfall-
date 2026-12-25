@@ -21,6 +21,8 @@ namespace Brassfall.Characters
         public WeaponStats Weapon => Info.Stats;
         public event Action Fired; public event Action<Vector2> Kicked; public event Action Changed;
         public event Action<Impact> Impacted;
+        /// <summary>The launcher fired: from where, and which way.</summary>
+        public Action<Vector3, Vector3> Launched;
         public BulletSystem Bullets { get; set; }
         /// <summary>True when a match advances the bullets for everybody.</summary>
         [NonSerialized] public bool Shared;
@@ -91,7 +93,7 @@ namespace Brassfall.Characters
             for (int s = 0; s < shots; s++)
             {
                 float spread = WeaponSim.Spread(State, Weapon, Aim01) + (input.Move.sqrMagnitude > 0.05f ? Mathf.Lerp(1.2f, 0.5f, Aim01) * (input.Has(Buttons.Sprint) ? 2f : 1f) * (Info.Class == WeaponClass.Shotgun ? 0.2f : 1f) : 0f);
-                for (int p = 0; p < Weapon.Pellets; p++) Bullets.Fire(OwnerId, Weapon, eye, WeaponSim.PelletDirection(aim, spread, (uint)OwnerId, State.Shots, p));
+                if (Info.Class == WeaponClass.Launcher) Launched?.Invoke(eye, WeaponSim.PelletDirection(aim, spread, (uint)OwnerId, State.Shots, 0)); else for (int p = 0; p < Weapon.Pellets; p++) Bullets.Fire(OwnerId, Weapon, eye, WeaponSim.PelletDirection(aim, spread, (uint)OwnerId, State.Shots, p));
                 Kicked?.Invoke(WeaponSim.Recoil(Weapon, State.ShotIndex)); Fired?.Invoke();
             }
             if (!Shared) Bullets.Step(dt);
@@ -111,7 +113,7 @@ namespace Brassfall.Characters
         /// <summary>Shows a shot another player fired. The bullet makes marks and noise but hurts nobody.</summary>
         public void ShowShot(Vector3 eye, in PlayerInput input)
         {
-            State.Shots++; if (Info.Melee) { BeginStrike(); return; } var aim = Quaternion.Euler(input.Pitch, input.Yaw, 0f); float spread = WeaponSim.Spread(State, Weapon, Aim01); for (int p = 0; p < Weapon.Pellets; p++) Bullets.Fire(OwnerId, Weapon, eye, WeaponSim.PelletDirection(aim, spread, (uint)OwnerId, State.Shots, p)); Fired?.Invoke();
+            State.Shots++; if (Info.Melee) { BeginStrike(); return; } var aim = Quaternion.Euler(input.Pitch, input.Yaw, 0f); float spread = WeaponSim.Spread(State, Weapon, Aim01); if (Info.Class != WeaponClass.Launcher) for (int p = 0; p < Weapon.Pellets; p++) Bullets.Fire(OwnerId, Weapon, eye, WeaponSim.PelletDirection(aim, spread, (uint)OwnerId, State.Shots, p)); Fired?.Invoke();
         }
 
         void Hit(int owner, WeaponStats w, Impact i)

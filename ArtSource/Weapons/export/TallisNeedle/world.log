@@ -1,0 +1,9 @@
+FBX version: 7400
+IN {'Body_A': 12071, 'Body_B': 14770, 'Bolt_B': 196, 'Charging_B': 500, 'Magazine_A': 914, 'Magazine_B': 98, 'Trigger_B': 756}
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/TallisNeedle/TallisNeedle_World.fbx'
+export finished in 0.1742 sec.
+TP_OK {'Bolt_LOD0_B': 150, 'Charging_LOD0_B': 409, 'Gun_LOD0_A': 8569, 'Gun_LOD0_B': 12062, 'Magazine_LOD0_A': 730, 'Magazine_LOD0_B': 74, 'Gun_LOD1_A': 1947, 'Gun_LOD1_B': 2868, 'Magazine_LOD1_A': 165, 'Magazine_LOD1_B': 16, 'Gun_LOD2_A': 464, 'Gun_LOD2_B': 634}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

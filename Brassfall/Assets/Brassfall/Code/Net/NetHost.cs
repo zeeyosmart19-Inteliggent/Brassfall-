@@ -132,7 +132,7 @@ namespace Brassfall.Net
             if (Match.Config.Infects) foreach (var p in r.Cards) w.U8((int)p.Crust);
             if (Match.Config.Mode == GameMode.Convoy) { w.U16(Mathf.RoundToInt(r.Progress * 65535f)); w.U8(r.Rolling + 1 | (r.Blocked ? 4 : 0)); }
             if (Match.Config.Mode == GameMode.Recovery) { w.U8((r.CrateOut ? 1 : 0) | (r.CrateMovedYet ? 2 : 0) | Mathf.Max(0, r.CrateSpot) << 2); w.I8(r.CrateBy); if (r.CrateOut && r.CrateBy < 0) w.Place(Match.CrateAt); }
-            var me = Match.All[g.Id]; var c = r.Cards[g.Id]; w.U8((me.Alive ? 1 : 0) | (me.Helmet ? 2 : 0) | (c.Kit ? 4 : 0) | (me.Shooter.Active << 3) | (c.Helmet ? 16 : 0)); w.U16(c.Money); w.U8(Wire.IndexOf(c.Primary)); w.U8(Wire.IndexOf(c.Sidearm)); w.U8(Wire.IndexOf(me.Shooter.Slot(0)?.Id)); w.U8(Wire.IndexOf(me.Shooter.Slot(1)?.Id)); w.U8(c.Armor); w.U8(c.Throwables[0] | c.Throwables[1] << 2 | c.Throwables[2] << 4);
+            var me = Match.All[g.Id]; var c = r.Cards[g.Id]; w.U8((me.Alive ? 1 : 0) | (me.Helmet ? 2 : 0) | (c.Kit ? 4 : 0) | (me.Shooter.Active << 3) | (c.Helmet ? 16 : 0)); w.U16(c.Money); w.U8(Wire.IndexOf(c.Primary)); w.U8(Wire.IndexOf(c.Sidearm)); w.U8(Wire.IndexOf(me.Shooter.Slot(0)?.Id)); w.U8(Wire.IndexOf(me.Shooter.Slot(1)?.Id)); w.U8(c.Armor); int carried = 0; for (int i = 0; i < Economy.Kinds; i++) carried |= c.Throwables[i] << 2 * i; w.U16(carried);
             if (me.Alive) { w.U16(Mathf.CeilToInt(me.Health * 100f)); w.U8(Mathf.CeilToInt(me.Armor)); Wire.Put(w, me.State); Wire.Put(w, me.Shooter.State); var other = me.Shooter.Stowed; w.U16(other.Ammo); w.U16(other.Reserve); } else w.U8(Mathf.Clamp(Mathf.CeilToInt(c.RespawnIn * 10f), 0, 255));
             foreach (var f in Match.All)
             {

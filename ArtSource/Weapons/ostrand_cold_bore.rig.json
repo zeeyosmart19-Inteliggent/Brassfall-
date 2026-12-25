@@ -1,0 +1,1 @@
+{"action": "Bolt", "sight": 0.093, "eye": 0.34, "muzzle": 0.85, "bore": 0.028, "port": [0.018, 0.036, 0.045], "travel": 0.075, "left": 0.235, "butt": -0.4, "glass": false, "arms": "OstrandHorizon", "brass": 0.099, "id": "ostrand_cold_bore", "model": "OstrandColdBore"}

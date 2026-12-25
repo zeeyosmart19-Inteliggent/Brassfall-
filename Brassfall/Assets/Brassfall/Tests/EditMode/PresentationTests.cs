@@ -20,7 +20,8 @@ namespace Brassfall.Tests
         {
             foreach (var w in WeaponCatalog.All)
             {
-                var g = GunRig.Of(w.Id); Assert.NotNull(g, w.Id); string d = $"{Art}Weapons/{g.Model}/{g.Model}"; Assert.NotNull(AssetDatabase.LoadAssetAtPath<GameObject>(d + ".prefab"), g.Model); Assert.NotNull(AssetDatabase.LoadAssetAtPath<GameObject>(d + "_World.prefab"), g.Model + " world");
+                var g = GunRig.Of(w.Id); Assert.NotNull(g, w.Id); var held = GunStore.Get(w.Id, false); Assert.NotNull(held, g.Model); Assert.NotNull(GunStore.Get(w.Id, true), g.Model + " world"); var v = held.GetComponent<ViewModel>(); Assert.AreEqual(w.Id, v.WeaponId); Assert.NotNull(v.Arms, w.Id); if (w.Melee) continue;
+                Assert.IsTrue(held.GetComponentsInChildren<Renderer>(true).All(r => r.sharedMaterials.All(m => m != null && m.GetTexture("_BaseColorMap") != null)), w.Id + " has a bare surface"); Assert.IsTrue(w.Stats.ShellByShell || v.Magazine.Length > 0, w.Id + " has nothing to reload");
             }
         }
 

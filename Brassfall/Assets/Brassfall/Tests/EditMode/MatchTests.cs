@@ -115,6 +115,15 @@ namespace Brassfall.Tests.EditMode
         }
         [Test] public void MoneyNeverPassesTheCapOrGoesNegative() { var r = Rules(); for (int i = 0; i < 8; i++) WinRound(r, 0); Assert.AreEqual(Economy.Cap, r.Cards[0].Money); r.Reward(0, -99999); Assert.AreEqual(0, r.Cards[0].Money); }
         [Test] public void BuyingNeedsMoneyAndALivingBuyer() { var r = Rules(); Assert.IsFalse(r.Buy(0, "corvane_ar1")); Assert.IsTrue(r.BuyArmor(0)); Assert.AreEqual(Economy.Start - Economy.ArmorPrice, r.Cards[0].Money); Live(r); Assert.IsFalse(r.Buy(0, "varrow_p12")); Assert.IsTrue(r.Buy(0, Throwable.Flash), "the shop stays open during the round"); r.Cards[0].Money = 9000; r.Kill(2, 0, -1, false); Assert.IsFalse(r.Buy(0, "varrow_p12"), "the dead cannot buy"); }
+        [Test] public void ArmorHasThreeLevels()
+        {
+            var r = Rules(); var c = r.Cards[0]; c.Money = 5000; Assert.IsTrue(r.BuyArmor(0)); Assert.AreEqual(100, c.Armor); Assert.IsFalse(c.Helmet); Assert.IsTrue(r.BuyArmor(0)); Assert.IsTrue(c.Helmet); Assert.IsTrue(r.BuyArmor(0)); Assert.AreEqual(150, c.Armor);
+            int left = c.Money; Assert.AreEqual(5000 - Economy.ArmorPrice - Economy.HelmetPrice - Economy.PlatesPrice, left); Assert.IsFalse(r.BuyArmor(0)); Assert.AreEqual(left, c.Money);
+        }
+        [Test] public void BladesModeHandsOutEveryBlade()
+        {
+            var seen = new HashSet<string>(); for (int i = 0; i < 6; i++) { var r = Rules(GameMode.Blades); for (int k = 0; k < i; k++) { Live(r); r.Kill(2, 0, -1, false); for (float t = 0f; t < 8f; t += Dt) r.Step(Dt); } r.Issue(0); seen.Add(r.Cards[0].Sidearm); } Assert.Greater(seen.Count, 3); foreach (var id in WeaponCatalog.Blades) { Assert.IsTrue(WeaponCatalog.Get(id).Melee); Assert.IsNotNull(Brassfall.Characters.GunRig.Of(id), id); }
+        }
         [Test] public void DeadPlayersLoseTheirGunsAndSurvivorsKeepThem()
         {
             var r = Rules(); foreach (var c in r.Cards) { c.Money = 9000; Assert.IsTrue(r.Buy(c.Id, "corvane_ar1")); } WinRound(r, 0); Live(r); Assert.AreEqual("corvane_ar1", r.Cards[0].Primary); Assert.IsNull(r.Cards[2].Primary);
@@ -218,6 +227,27 @@ namespace Brassfall.Tests.EditMode
         {
             wall.SetActive(false); var ground = GameObject.CreatePrimitive(PrimitiveType.Cube); ground.transform.position = new Vector3(0, -0.5f, 0); ground.transform.localScale = new Vector3(80, 1, 80); Physics.SyncTransforms(); var g = new ThrowableSystem(1); Vector3 hit = default; g.Bounced = (p, _) => { if (hit == default) hit = p; };
             var goal = new Vector3(5, 0, 15); Assert.IsTrue(ThrowableSystem.Solve(new Vector3(0, 1.6f, 0), goal, out var v)); g.Throw(0, Throwable.Frag, new Vector3(0, 1.6f, 0), v); for (int i = 0; i < 200; i++) g.Step(Dt); Object.DestroyImmediate(ground); Assert.Less(Vector2.Distance(new Vector2(hit.x, hit.z), new Vector2(5, 15)), 1f); Assert.AreEqual(0, g.Count);
+        }
+        /// <summary>Drops something from two metres and lets time pass on flat ground.</summary>
+        ThrowableSystem Drop(Throwable kind, float seconds, System.Action<ThrowableSystem> before = null)
+        {
+            wall.SetActive(false); var ground = GameObject.CreatePrimitive(PrimitiveType.Cube); ground.transform.position = new Vector3(0, -0.5f, 0); ground.transform.localScale = new Vector3(80, 1, 80); Physics.SyncTransforms(); var g = new ThrowableSystem(1); before?.Invoke(g);
+            g.Throw(0, kind, new Vector3(0, 2f, 0), Vector3.forward * 4f); for (int i = 0; i < seconds * 60f; i++) g.Step(Dt); Object.DestroyImmediate(ground); return g;
+        }
+        [Test] public void AFirebombBurnsWhereItBreaks()
+        {
+            int burns = 0; Vector3 at = default; var g = Drop(Throwable.Fire, 1f, x => { x.Burned = b => burns++; x.Burst = f => at = f.Position; }); Assert.AreEqual(1, g.FireCount); Assert.AreEqual(0f, at.y, 0.1f); Assert.Greater(burns, 0); for (int i = 0; i < 60 * 9; i++) g.Step(Dt); Assert.AreEqual(0, g.FireCount); Assert.That(burns, Is.InRange(27, 29), "seven seconds, four times a second");
+        }
+        [Test] public void SmokePutsAFireOut() { int fires = 0; var g = Drop(Throwable.Fire, 4.5f, x => { x.Burst = f => { if (f.Kind == Throwable.Fire) fires++; }; x.Throw(0, Throwable.Smoke, new Vector3(0, 0.5f, 1), Vector3.zero); }); Assert.AreEqual(1, fires); Assert.AreEqual(1, g.CloudCount); Assert.AreEqual(0, g.FireCount, "it would burn for seven seconds"); }
+        [Test] public void ASensorSticksAndPings() { int pings = 0; var g = Drop(Throwable.Sensor, 6f, x => x.Acted = f => { pings++; Assert.IsTrue(f.Stuck); }); Assert.AreEqual(1, g.Count); Assert.That(pings, Is.InRange(3, 5)); for (int i = 0; i < 60 * 9; i++) g.Step(Dt); Assert.AreEqual(0, g.Count); }
+        [Test] public void ADecoyFiresOnTheGround() { int shots = 0; Drop(Throwable.Decoy, 10f, x => x.Acted = f => { shots++; Assert.Less(f.Velocity.magnitude, 0.21f); }); Assert.That(shots, Is.InRange(8, 60)); }
+        [Test] public void AShellArmsOnlyAfterSomeMetres()
+        {
+            bool blown = false; Drop(Throwable.Shell, 0.29f, x => { x.Burst = _ => blown = true; }); Assert.IsFalse(blown, "too close"); wall.SetActive(true); var g = new ThrowableSystem(1); g.Burst = _ => blown = true; g.Throw(0, Throwable.Shell, new Vector3(0, 30f, 0), Vector3.up); for (int i = 0; i < 230; i++) g.Step(Dt); Assert.IsFalse(blown, "nothing touched yet"); for (int i = 0; i < 20; i++) g.Step(Dt); Assert.IsTrue(blown, "and never lies around for ever");
+        }
+        [Test] public void AKeyThrowsWhatIsLeftForIt()
+        {
+            var c = new PlayerCard(); Assert.IsNull(Economy.Next(c, 0)); c.Throwables[(int)Throwable.Breach] = 1; Assert.AreEqual(Throwable.Breach, Economy.Next(c, 0)); c.Throwables[(int)Throwable.Frag] = 1; Assert.AreEqual(Throwable.Frag, Economy.Next(c, 0)); Assert.IsNull(Economy.Next(c, 1)); for (int i = 0; i < Economy.Kinds; i++) Assert.Contains((Throwable)i, Economy.Keys[Economy.KeyOf((Throwable)i)]);
         }
         [Test] public void SmokeBlocksSight() { wall.SetActive(false); var g = new ThrowableSystem(1); g.Throw(0, Throwable.Smoke, new Vector3(0, 0.5f, 10), Vector3.zero); for (int i = 0; i < 60 * 4; i++) g.Step(Dt); Assert.AreEqual(1, g.CloudCount); var c = g.Clouds[0].Centre; Assert.IsTrue(g.Smoked(c + Vector3.back * 8, c + Vector3.forward * 8)); Assert.IsFalse(g.Smoked(c + new Vector3(9, 0, -8), c + new Vector3(9, 0, 8))); }
     }

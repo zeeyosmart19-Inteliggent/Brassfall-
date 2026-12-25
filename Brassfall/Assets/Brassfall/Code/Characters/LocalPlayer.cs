@@ -67,7 +67,7 @@ namespace Brassfall.Characters
 
         /// <summary>The host put me somewhere slightly different. Small steps are blended so the view never jerks.</summary>
         /// <summary>1, or less while carrying something heavy.</summary>
-        [System.NonSerialized] public float Load = 1f;
+        [System.NonSerialized] public float Load = 1f, Drowsy;
         public void Correct(PlayerState s) { var d = State.Position - s.Position; State = s; previous.Position -= d; if (d.sqrMagnitude < 2f) slip += d; else { slip = Vector3.zero; previous = s; } }
 
         public void AddRecoil(Vector2 degrees) { yaw += degrees.x; pitch = Mathf.Clamp(pitch - degrees.y, -89f, 89f); }
@@ -93,6 +93,7 @@ namespace Brassfall.Characters
                 Set(g.buttonSouth.isPressed, Buttons.Jump); Set(g.buttonEast.isPressed, Buttons.Crouch); Set(g.leftStickButton.isPressed, Buttons.Sprint); Set(g.buttonWest.isPressed, Buttons.Reload); Set(g.buttonNorth.isPressed, Buttons.Swap); Set(g.rightShoulder.isPressed, Buttons.Frag); Set(g.dpad.left.isPressed, Buttons.Flash); Set(g.dpad.right.isPressed, Buttons.Smoke); Set(g.dpad.down.isPressed, Buttons.Use); Set(g.leftShoulder.isPressed, Buttons.LeanLeft);
                 Set(g.rightTrigger.ReadValue() > 0.4f, Buttons.Fire); Set(g.leftTrigger.ReadValue() > 0.4f, Buttons.Aim);
             }
+            if (Drowsy > 0f) look *= 1f - 0.6f * Drowsy;
             if (i.Has(Buttons.Aim)) look *= guns != null ? Look.AimScale / Mathf.Max(1f, guns.Info.Zoom * 0.8f) : Look.AimScale;
             yaw += look.x;
             pitch = Mathf.Clamp(pitch - look.y * (Look.InvertY || GameOptions.InvertY ? -1f : 1f), -89f, 89f);

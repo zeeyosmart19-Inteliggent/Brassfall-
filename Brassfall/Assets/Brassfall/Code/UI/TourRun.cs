@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using Brassfall.Characters;
 using Brassfall.Core;
 using Brassfall.Modes;
@@ -21,12 +22,15 @@ namespace Brassfall.UI
             IEnumerator Clear() { while (true) { yield return new WaitForSecondsRealtime(0.5f); if (Time.timeScale == 0f) { Debug.Log($"TOUR closed page {ui.Now}"); ui.Show(GameUi.Page.None); } } }
             if (Array.IndexOf(args, "-bfClose") >= 0) StartCoroutine(Clear());
             IEnumerator Take(string label) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot($"{dir}/{shot++:00}_{label}.png"); yield return null; }
-            if (Array.IndexOf(args, "-bfClose") >= 0) { yield return new WaitForSecondsRealtime(4f); ui.Play(GameMode.Crossfire, 1); yield return new WaitForSeconds(1f); ui.Shop.Number(1); ui.Shop.Number(0); goto fight; }
+            if (Array.IndexOf(args, "-bfClose") >= 0) { yield return new WaitForSecondsRealtime(4f); ui.Play(GameMode.Crossfire, 1); yield return new WaitForSeconds(1f); ui.Shop.Number(3); ui.Shop.Number(0); goto fight; }
             int m = Array.IndexOf(args, "-bfTourMode"); if (m >= 0) { yield return Mode(ui, Enum.Parse<GameMode>(args[m + 1]), Take); Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break; }
             if (Array.IndexOf(args, "-bfHome") >= 0) { yield return new WaitForSecondsRealtime(6f); for (int k = 0; k < 5; k++) { if (k == 2) UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(GameObject.Find("Rounds").transform.GetChild(0).gameObject); yield return Take("home"); yield return new WaitForSecondsRealtime(1.3f); } yield return Home(ui, Take); Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break; }
+            if (Array.IndexOf(args, "-bfShop") >= 0) { yield return Shop(ui, Take); Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break; }
+            if (Array.IndexOf(args, "-bfThrow") >= 0) { yield return Throws(ui, Take); Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break; }
+            if (Array.IndexOf(args, "-bfHands") >= 0) { yield return Hands(ui, args, Take); Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break; }
             if (Array.IndexOf(args, "-bfKeys") >= 0) { yield return Keys(ui, Take); Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit(); yield break; }
             yield return new WaitForSecondsRealtime(6f); yield return Take("menu"); ui.Show(GameUi.Page.Settings); yield return new WaitForSecondsRealtime(0.4f); yield return Take("settings"); ui.Show(GameUi.Page.Menu); ui.Play(GameMode.Crossfire, 8); yield return new WaitForSeconds(1.5f); yield return Take("start");
-            ui.Show(GameUi.Page.Buy); yield return new WaitForSecondsRealtime(0.3f); yield return Take("shop"); ui.Shop.Number(1); ui.Shop.Number(0); ui.Shop.Number(3); ui.Shop.Number(0); ui.Show(GameUi.Page.None);
+            ui.Show(GameUi.Page.Buy); yield return new WaitForSecondsRealtime(0.3f); yield return Take("shop"); ui.Shop.Number(3); ui.Shop.Number(0); ui.Shop.Number(6); ui.Shop.Number(0); ui.Show(GameUi.Page.None);
             fight: float yaw = player.State.Yaw, pitch = 0f; Buttons press = 0; Vector2 move = default; player.Script = () => new PlayerInput { Yaw = yaw, Pitch = pitch, Buttons = press, Move = move }; yield return new WaitForSeconds(2f); yield return Take("rifle"); press = Buttons.Fire; yield return new WaitForSeconds(0.35f); yield return Take("burst"); press = Buttons.Aim; yield return new WaitForSeconds(0.7f); yield return Take("aim"); press = Buttons.Reload; yield return new WaitForSeconds(0.1f); press = 0; for (int k = 0; k < 4; k++) { yield return new WaitForSeconds(0.42f); yield return Take("reload"); }
             if (Array.IndexOf(args, "-bfClose") >= 0)
             {
@@ -41,6 +45,39 @@ namespace Brassfall.UI
             for (int n = 0; n < 5; n++) { yield return new WaitForSeconds(4f); if (!match.Me.Alive) { yield return Take("dead"); while (!match.Me.Alive) yield return null; yield return new WaitForSeconds(0.5f); continue; } Fighter near = null; float best = 1e9f; foreach (var f in match.All) if (f.Alive && f.Team != match.Me.Team && (f.Chest - match.Me.Eye).sqrMagnitude < best) { best = (f.Chest - match.Me.Eye).sqrMagnitude; near = f; } if (near == null) continue; var d = near.Chest - match.Me.Eye; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; pitch = -Mathf.Asin(d.normalized.y) * Mathf.Rad2Deg; move = Vector2.up; yield return new WaitForSeconds(0.3f); yield return Take("fight"); }
             move = default; ui.Board.gameObject.SetActive(true); yield return null; yield return null; match.Me.Damage(500f, new Brassfall.World.HitInfo { Weapon = WeaponCatalog.Get("corvane_ar1").Stats, Attacker = Array.Find(match.All.ToArray(), f => f.Team != match.Me.Team).Id, Direction = Vector3.forward, Point = match.Me.Chest }); yield return new WaitForSeconds(0.6f); yield return Take("killed"); yield return new WaitForSeconds(2.6f); yield return Take("watching");
             Debug.Log("TOUR_OK " + shot); yield return new WaitForSecondsRealtime(1f); Application.Quit();
+        }
+
+        /// <summary>Every page of the shop with something in the view next to it, and how long each gun takes to appear.</summary>
+        IEnumerator Shop(GameUi ui, Func<string, IEnumerator> take)
+        {
+            yield return new WaitForSecondsRealtime(4f); ui.Play(GameMode.Crossfire, 1); yield return new WaitForSeconds(2.5f); ui.Show(GameUi.Page.Buy); yield return null;
+            foreach (var (page, item) in new[] { (0, 8), (1, 7), (2, 3), (3, 6), (4, 0), (5, 1), (5, 5), (6, 4), (6, 7) }) { ui.Shop.Number(page); ui.Shop.Peek(item); float t0 = Time.realtimeSinceStartup; while (!ui.Shop.Ready && Time.realtimeSinceStartup - t0 < 8f) yield return null; Debug.Log($"SHOP page {page} item {item} shown after {Time.realtimeSinceStartup - t0:0.00} s"); yield return new WaitForSecondsRealtime(0.8f); yield return take($"shop_{page}_{item}"); }
+            string old = GameOptions.Language; foreach (var code in new[] { "de", "ru" }) { GameOptions.Language = code; ui.SendMessage("Build"); ui.Show(GameUi.Page.Buy); yield return new WaitForSecondsRealtime(1f); yield return take("shop_" + code); } GameOptions.Language = old; ui.SendMessage("Build");
+        }
+
+        /// <summary>Each throwable a few metres ahead, then the launcher.</summary>
+        IEnumerator Throws(GameUi ui, Func<string, IEnumerator> take)
+        {
+            yield return new WaitForSecondsRealtime(4f); ui.Play(GameMode.Crossfire, 2); var match = ui.Match; float yaw = ui.Player.State.Yaw, pitch = 14f; Buttons press = 0; ui.Player.Script = () => new PlayerInput { Yaw = yaw, Pitch = pitch, Buttons = press }; yield return new WaitForSeconds(2f); match.Me.Puppet = true;
+            var way = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward; match.Grenades.Acted += g => Debug.Log($"THROW {g.Kind} acts at {g.Fuse:0.0}"); int burns = 0; match.Grenades.Burned += _ => burns++;
+            foreach (Throwable k in new[] { Throwable.Fire, Throwable.Stun, Throwable.Decoy, Throwable.Sensor, Throwable.Breach })
+            {
+                while (!match.Me.Alive) yield return null; match.Grenades.Clear(); match.Rules.Cards[match.Me.Id].Throwables[(int)k] = 1; press = Economy.KeyOf(k) switch { 0 => Buttons.Frag, 1 => Buttons.Flash, _ => Buttons.Smoke }; yield return new WaitForSeconds(0.3f); yield return take(k + "_hand"); press = 0;
+                float until = Time.time + 6f; while (match.Grenades.Count == 0 && Time.time < until) yield return null; yield return new WaitForSeconds(0.16f); yield return take(k + "_flies"); while (Time.time < until && (match.Grenades.Count > 0 && match.Grenades.Live[0].Velocity.sqrMagnitude > 0.01f)) yield return null; yield return new WaitForSeconds(k == Throwable.Fire ? 2f : 0.25f); yield return take(k + "_works"); Debug.Log($"THROW {k} left {match.Grenades.Count} fires {match.Grenades.FireCount} burns {burns}");
+            }
+            match.Grenades.Clear(); pitch = 2f; match.Me.Shooter.Hand("varrow_thumper", "tallis_t4"); yield return new WaitForSeconds(2f); yield return take("thumper"); press = Buttons.Fire; yield return new WaitForSeconds(0.08f); press = 0; Debug.Log($"THROW shell in the air {match.Grenades.Count}"); yield return take("thumper_fires"); for (float t = 0f; t < 3f && match.Grenades.Count > 0; t += Time.deltaTime) yield return null; yield return null; yield return take("thumper_blast"); yield return new WaitForSeconds(1f); yield return take("thumper_reload");
+        }
+
+        /// <summary>Guns in the hands: hip, aim, reload. "-bfPart 0 3" takes every third gun, so several copies can share the work.</summary>
+        IEnumerator Hands(GameUi ui, string[] args, Func<string, IEnumerator> take)
+        {
+            int p = Array.IndexOf(args, "-bfPart"), part = p >= 0 ? int.Parse(args[p + 1]) : 0, of = p >= 0 ? int.Parse(args[p + 2]) : 1; yield return new WaitForSecondsRealtime(4f); ui.Play(GameMode.Crossfire, 1); var match = ui.Match; float yaw = ui.Player.State.Yaw; Buttons press = 0; ui.Player.Script = () => new PlayerInput { Yaw = yaw, Buttons = press }; yield return new WaitForSeconds(1.5f); match.Me.Puppet = true;
+            int o = Array.IndexOf(args, "-bfOnly"); var only = o >= 0 ? args[o + 1].Split(',') : null; int e = Array.IndexOf(args, "-bfElbow"); if (e >= 0) { var v = args[e + 1].Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); WeaponArms.AimElbow = new Vector3(v[0], v[1], v[2]); WeaponArms.AimBend = v[3]; WeaponArms.AimSlim = v[4]; }
+            for (int i = part; i < WeaponCatalog.All.Length; i += of)
+            {
+                var w = WeaponCatalog.All[i]; if (w.Melee || only != null && Array.IndexOf(only, w.Id) < 0) continue; bool small = w.Sidearm; while (!match.Me.Alive) yield return null; match.Me.Shooter.Hand(small ? null : w.Id, small ? w.Id : null); float t0 = Time.time; yield return new WaitForSeconds(1.5f); yield return take(w.Id + "_hip"); press = Buttons.Aim; yield return new WaitForSeconds(0.75f); var arms = UnityEngine.Object.FindAnyObjectByType<WeaponArms>(); if (arms != null) Debug.Log($"WRIST {w.Id} {arms.WristBend:0}"); yield return take(w.Id + "_aim"); if (only != null) continue;
+                press = Buttons.Fire; yield return new WaitForSeconds(0.08f); press = 0; yield return new WaitForSeconds(0.5f); press = Buttons.Reload; yield return new WaitForSeconds(0.1f); press = 0; yield return new WaitForSeconds((w.Stats.ShellByShell ? w.Stats.ShellTime : w.Stats.ReloadPartial) * 0.4f); yield return take(w.Id + "_reload");
+            }
         }
 
         /// <summary>The home page in long languages, its map cards, its speed, and whether its fight ends when a match starts. Choices of the person at this computer are put back.</summary>
@@ -127,7 +164,7 @@ namespace Brassfall.UI
             // The shop: not on a key and not in the main menu, only behind Esc.
             string Has(string text) { foreach (var b in FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude)) { var t = b.GetComponentInChildren<TMPro.TextMeshProUGUI>(); if (t != null && t.text == L.T(text)) { shopButton = b; return text; } } return null; }
             yield return Tap(Key.B, 2); Check(ui.Now == GameUi.Page.None, "B opens nothing"); yield return Tap(Key.Escape, 2); Check(ui.Now == GameUi.Page.Pause && Has("Buy weapons") != null, "Esc shows the shop button"); yield return take("pause"); shopButton.onClick.Invoke(); yield return null; Check(ui.Now == GameUi.Page.Buy, "the button opens the shop"); yield return take("shop");
-            var me = ui.Match.Me; var gun = me.Shooter.Info; int bullets = me.Shooter.State.Ammo; ui.Shop.Number(2); ui.Shop.Number(0); yield return null; Check(me.Shooter.Info.Id == "varrow_anvil", $"bought {me.Shooter.Info.Name} in the middle of the match, before {gun?.Name}"); yield return take("bought"); yield return Tap(Key.Escape, 2); Check(ui.Now == GameUi.Page.None, "Esc goes back to the fight");
+            var me = ui.Match.Me; var gun = me.Shooter.Info; int bullets = me.Shooter.State.Ammo; ui.Shop.Number(5); ui.Shop.Number(0); yield return null; Check(me.Shooter.Info.Id == "varrow_anvil", $"bought {me.Shooter.Info.Name} in the middle of the match, before {gun?.Name}"); yield return take("bought"); yield return Tap(Key.Escape, 2); Check(ui.Now == GameUi.Page.None, "Esc goes back to the fight");
             bool heard = SoundGroups.Sound; SoundGroups.Sound = true; yield return null; yield return null; float loud = AudioListener.volume; yield return Tap(Key.M, 2); yield return null; Check(!SoundGroups.Sound && AudioListener.volume == 0f && loud > 0f, "M mutes everything"); yield return take("muted"); yield return Tap(Key.M, 2); yield return null; Check(SoundGroups.Sound && AudioListener.volume == loud, "M brings the sound back"); yield return SoundGroups.Test(Check); SoundGroups.Sound = heard;
             Bindings.Reset(); for (int i = 0; i < kept.Length; i++) Bindings.Set((Act)i, kept[i]); PlayerPrefs.Save(); Debug.Log(bad == 0 ? "KEYS_OK" : "KEYS_FAILED " + bad);
         }

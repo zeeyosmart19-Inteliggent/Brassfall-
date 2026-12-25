@@ -70,14 +70,14 @@ namespace Brassfall.Editor
                 r.sharedMaterials = Enumerable.Repeat(WeaponMaterial(weapon, r.name.EndsWith("_B") ? "B" : "A"), r.sharedMaterials.Length).ToArray();
             var b = go.GetComponentsInChildren<Renderer>().Select(r => r.bounds).DefaultIfEmpty().Aggregate((x, y) => { x.Encapsulate(y); return x; });
             Debug.Log($"WEAPON_OK {weapon} size={b.size:F3} centre={b.center:F3} parts={string.Join(",", go.GetComponentsInChildren<MeshRenderer>().Select(r => r.name))}");
-            AddArms(go, weapon);
+            var rig = Array.Find(Brassfall.Characters.GunRig.All, r => r.Model == weapon); AddArms(go, rig?.Arms ?? weapon, rig?.Arms == null ? 0f : rig.Hold.Left.z + 0.075f - (rig.Arms == "VarrowP12" ? 0.262f : Array.Find(Brassfall.Characters.GunRig.All, r => r.Model == rig.Arms).Hold.Left.z + 0.075f));
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, dir + weapon + ".prefab");
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
         }
 
-        /// <summary>Adds the matching gloved arms if they were built for this weapon.</summary>
-        static void AddArms(GameObject go, string weapon)
+        /// <summary>Adds the matching gloved arms if they were built for this weapon. Borrowed arms reach further or less far with the left hand.</summary>
+        static void AddArms(GameObject go, string weapon, float reach)
         {
             string dir = Art + weapon + "/";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(dir + weapon + "_ArmL.fbx") == null) return;
@@ -85,7 +85,7 @@ namespace Brassfall.Editor
             Transform Side(string side)
             {
                 string name = weapon + "_Arm" + side; var holder = new GameObject("Arm" + side).transform; holder.SetParent(go.transform, false);
-                var a = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(dir + name + ".fbx")); a.transform.SetParent(holder, false); a.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * a.transform.localRotation;
+                var a = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(dir + name + ".fbx")); a.transform.SetParent(holder, false); a.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * a.transform.localRotation; if (side == "L") a.transform.localPosition += Vector3.forward * reach;
                 foreach (var r in a.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
                     r.updateWhenOffscreen = true; r.quality = SkinQuality.Bone4; string set = r.name.StartsWith("Glove") ? "Glove" : "Sleeve";

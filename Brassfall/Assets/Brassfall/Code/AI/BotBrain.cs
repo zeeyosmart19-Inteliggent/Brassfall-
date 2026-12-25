@@ -272,7 +272,7 @@ namespace Brassfall.AI
         bool TryThrow(Vector3 at, float d)
         {
             grenadeAt = world.Now + R(2.5f, 6f); if (d < 9f || d > 24f || rng.NextDouble() > Skill.GrenadeChance * 2f) return false;
-            var t = world.Rules.Cards[Me.Id].Throwables; Throwable kind = t[(int)Throwable.Frag] > 0 ? Throwable.Frag : t[(int)Throwable.Flash] > 0 ? Throwable.Flash : Throwable.Smoke; if (t[(int)kind] == 0) return false;
+            var t = world.Rules.Cards[Me.Id].Throwables; Throwable? next = null; for (int k = 0; k < 3 && next == null; k++) next = Economy.Next(world.Rules.Cards[Me.Id], k); if (next is not { } kind) return false;
             foreach (var f in world.Fighters) if (f.Alive && f.Team == Me.Team && f != Me && Flat(f.State.Position, at) < 6f) return false;
             if (!ThrowableSystem.Solve(Me.Eye, at, out var v) || Physics.Raycast(Me.Eye, v.normalized, 3f, 1, QueryTriggerInteraction.Ignore)) return false;
             throwing = kind; throwAim = v.normalized; throwUntil = world.Now + 1.2f; moving = false; return true;
@@ -336,7 +336,7 @@ namespace Brassfall.AI
                 want = eye + throwAim * 10f; Turn(want, dt, 1.4f);
                 // The aim stays until the grenade has left the hand.
                 if (gun.ThrowTime >= 0f) { if (gun.ThrowTime > Shooter.ThrowRelease) throwing = null; return; }
-                if (Vector3.Angle(Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward, throwAim) < 2.5f) { i.Buttons |= t == Throwable.Frag ? Buttons.Frag : t == Throwable.Flash ? Buttons.Flash : Buttons.Smoke; if (now > throwUntil) throwing = null; } else if (now > throwUntil || fight) throwing = null;
+                if (Vector3.Angle(Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward, throwAim) < 2.5f) { i.Buttons |= Economy.KeyOf(t) switch { 0 => Buttons.Frag, 1 => Buttons.Flash, _ => Buttons.Smoke }; if (now > throwUntil) throwing = null; } else if (now > throwUntil || fight) throwing = null;
                 return;
             }
             var goal = Goal; bool working = false;
@@ -346,7 +346,7 @@ namespace Brassfall.AI
                 ref var m = ref Senses.Of[target]; var f = Fighter(target); if (f == null) return; float d = Vector3.Distance(eye, m.Position), since = now - m.NoticedAt;
                 bool head = m.HeadOnly || (Me.Id * 7 + target * 13 + (int)(now * 0.7f)) % 100 < Skill.HeadChance * 100f; float h = f.State.Height;
                 want = m.Position + (head || h > 1f ? Vector3.up * (head ? h - 0.12f : h * 0.70f) : Quaternion.Euler(0f, f.State.Yaw, 0f) * new Vector3(0f, 0.24f, -0.26f)) + m.Velocity * Mathf.Clamp(d / gun.Weapon.MuzzleVelocity + now - m.SeenAt, 0f, 0.35f);
-                float size = Mathf.Lerp(Skill.SteadyError, Skill.FirstError, Mathf.Exp(-since / Skill.Settle)) * (1f + Mathf.Clamp01(m.Velocity.magnitude / 6f) * 0.5f) * (Me.State.Velocity.sqrMagnitude > 4f ? 1.35f : 1f) * (now < Me.BlindUntil ? 4f : 1f);
+                float size = Mathf.Lerp(Skill.SteadyError, Skill.FirstError, Mathf.Exp(-since / Skill.Settle)) * (1f + Mathf.Clamp01(m.Velocity.magnitude / 6f) * 0.5f) * (Me.State.Velocity.sqrMagnitude > 4f ? 1.35f : 1f) * (now < Me.BlindUntil ? 4f : 1f) * (1f + 2.2f * Me.Dazed(now));
                 if ((error - errorGoal).sqrMagnitude < 0.02f || rng.NextDouble() < dt * 2.5f) { float a = R(0f, 6.28f), r = Mathf.Sqrt(R(0f, 1f)) * size; errorGoal = new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.7f); }
                 error = Vector2.MoveTowards(error, errorGoal, dt * (size * 3f + 1f));
                 Turn(want, dt, 1f, error);
@@ -389,6 +389,9 @@ namespace Brassfall.AI
     /// <summary>What a bot spends its money on. Uses the same shop and prices as a player.</summary>
     public static class BotShopper
     {
+        /// <summary>One gun of this kind that the money is enough for, or null.</summary>
+        static WeaponInfo Pick(WeaponClass kind, int money, System.Random rng) { WeaponInfo best = null; int seen = 0; foreach (var w in WeaponCatalog.All) if (w.Class == kind && w.Price <= money && rng.Next(++seen) == 0) best = w; return best; }
+
         public static void Shop(MatchRules r, int id, System.Random rng)
         {
             var c = r.Cards[id]; if (!r.CanBuy(id)) return;
@@ -397,11 +400,14 @@ namespace Brassfall.AI
             if (c.Primary == null || (r.Config.Money && c.Money > (r.Config.Waves ? 4200 : 7000) && WeaponCatalog.Get(c.Primary).Price < 2500))
             {
                 int spare = r.Config.Money ? c.Money - (c.Armor < 100 ? Economy.ArmorPrice : 0) : 99999; double roll = rng.NextDouble();
-                if (spare >= 4900 && roll < 0.10) r.Buy(id, "varrow_anvil"); else if (spare >= 4600 && roll < 0.24) r.Buy(id, "ostrand_horizon"); else if (spare >= 2900 && roll < 0.86) r.Buy(id, "corvane_ar1"); else if (spare >= 1450 && roll < 0.93) r.Buy(id, "tallis_hornet"); else if (spare >= 1300) r.Buy(id, "varrow_p12");
+                var kind = roll < 0.08 ? WeaponClass.MachineGun : roll < 0.20 ? WeaponClass.Sniper : roll < 0.74 ? WeaponClass.Rifle : roll < 0.90 ? WeaponClass.Smg : WeaponClass.Shotgun;
+                // Too dear? Then something smaller, and in the end the pistol stays.
+                foreach (var k in new[] { kind, WeaponClass.Rifle, WeaponClass.Smg, WeaponClass.Shotgun }) { var gun = Pick(k, spare, rng); if (gun != null) { r.Buy(id, gun.Id); break; } }
             }
-            r.BuyArmor(id); if (c.Money > 1200) r.BuyArmor(id);
+            r.BuyArmor(id); if (c.Money > 1200) r.BuyArmor(id); if (c.Money > 4200) r.BuyArmor(id);
             if (r.Config.Mode == GameMode.BreachCharge && c.Money > 1500) r.BuyKit(id);
-            if (c.Money > 900 || (r.Round == 1 && c.Money >= 350)) r.Buy(id, Throwable.Frag); if (c.Money > 1100) r.Buy(id, Throwable.Flash); if (c.Money > 1600) r.Buy(id, Throwable.Smoke);
+            if (c.Money > 1400 && c.Sidearm == WeaponCatalog.DefaultSidearm && rng.NextDouble() < 0.4) { var small = Pick(WeaponClass.Pistol, 700, rng); if (small.Price > 0) r.Buy(id, small.Id); }
+            if (c.Money > 900 || (r.Round == 1 && c.Money >= 350)) r.Buy(id, rng.NextDouble() < 0.3 ? Throwable.Fire : Throwable.Frag); if (c.Money > 1100) r.Buy(id, rng.NextDouble() < 0.35 ? Throwable.Stun : Throwable.Flash); if (c.Money > 1600) r.Buy(id, rng.NextDouble() < 0.35 ? Throwable.Sensor : Throwable.Smoke);
         }
     }
 }

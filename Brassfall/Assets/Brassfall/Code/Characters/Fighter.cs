@@ -15,6 +15,11 @@ namespace Brassfall.Characters
         [NonSerialized] public PlayerState State, Previous;
         [NonSerialized] public PlayerInput Input;
         [NonSerialized] public float BlindUntil, BlindFull;
+        /// <summary>Dazed by a stun grenade: slow legs and a heavy head, wearing off towards the end.</summary>
+        [NonSerialized] public float StunUntil, StunFull;
+        public float Dazed(float now) => StunFull > 0f ? Mathf.Clamp01((StunUntil - now) / (StunFull * 0.7f)) : 0f;
+        /// <summary>Until when a sensor shows this fighter, to which team, and where it was.</summary>
+        [NonSerialized] public float MarkedUntil; [NonSerialized] public int MarkedFor = -1; [NonSerialized] public Vector3 MarkedAt;
         public Shooter Shooter { get; private set; }
         public LocalPlayer Local { get; private set; }
         /// <summary>Which team an attacker belongs to, or -1. Friends never hurt each other.</summary>
@@ -39,7 +44,7 @@ namespace Brassfall.Characters
 
         public void Spawn(Vector3 at, float yaw, MoveConfig c)
         {
-            Health = GameInfo.MaxHealth; Alive = true; BlindUntil = 0f; Array.Clear(damageBy, 0, damageBy.Length);
+            Health = GameInfo.MaxHealth; Alive = true; BlindUntil = StunUntil = MarkedUntil = 0f; Array.Clear(damageBy, 0, damageBy.Length);
             State = Previous = new PlayerState { Position = at, Yaw = yaw, Height = c.StandHeight, Grounded = true }; Input = new PlayerInput { Yaw = yaw };
             if (Local != null) Local.Place(at, yaw);
             body.gameObject.SetActive(true); shownHeight = -1f; PlaceZones();

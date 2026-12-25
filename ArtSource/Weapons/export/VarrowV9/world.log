@@ -1,0 +1,9 @@
+FBX version: 7400
+IN {'Body_A': 10492, 'Body_B': 7427, 'Bolt_A': 824, 'Bolt_B': 146, 'Magazine_A': 336, 'Magazine_B': 268, 'Trigger_B': 756}
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/VarrowV9/VarrowV9_World.fbx'
+export finished in 0.0698 sec.
+TP_OK {'Bolt_LOD0_A': 652, 'Bolt_LOD0_B': 160, 'Gun_LOD0_A': 11247, 'Gun_LOD0_B': 9263, 'Magazine_LOD0_A': 380, 'Magazine_LOD0_B': 294, 'Gun_LOD1_A': 2703, 'Gun_LOD1_B': 2141, 'Magazine_LOD1_A': 85, 'Magazine_LOD1_B': 65, 'Gun_LOD2_A': 614, 'Gun_LOD2_B': 485}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

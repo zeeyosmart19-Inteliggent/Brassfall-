@@ -76,6 +76,8 @@ namespace Brassfall.Characters
         }
         /// <summary>Sets a place on fire. Destroy what it gives back to put it out.</summary>
         public Pyre Burn(Vector3 at, float size) => Pyre.Light(this, at, size, Openness(at + Vector3.up));
+        /// <summary>A small fire that has only just started.</summary>
+        public Pyre Burn(Vector3 at, float size, bool lit) => Pyre.Light(this, at, size, Openness(at + Vector3.up), lit, true);
         static void Sheet(ParticleSystem p, int n) { var t = p.textureSheetAnimation; t.enabled = true; t.numTilesX = t.numTilesY = n; t.animation = ParticleSystemAnimationType.WholeSheet; t.frameOverTime = 0f; t.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f); }
         static void Curves(ParticleSystem p, float from, float to)
         {

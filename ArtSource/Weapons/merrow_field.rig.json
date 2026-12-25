@@ -1,0 +1,1 @@
+{"action": "Auto", "sight": 0.07, "eye": 0.4, "muzzle": 0.543, "bore": 0.03, "port": [0.018, 0.04, 0.033], "travel": 0.055, "left": 0.262, "butt": -0.45, "glass": false, "arms": "VarrowP12", "brass": 0.051, "id": "merrow_field", "model": "MerrowField"}

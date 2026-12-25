@@ -1,0 +1,1 @@
+{"action": "Pump", "sight": 0.066, "eye": 0.42, "muzzle": 0.525, "bore": 0.034, "port": [0.02, 0.036, 0.026], "travel": 0.07, "left": 0.262, "butt": -0.46, "glass": false, "arms": "VarrowP12", "brass": 0.0, "id": "merrow_lever", "model": "MerrowLever"}

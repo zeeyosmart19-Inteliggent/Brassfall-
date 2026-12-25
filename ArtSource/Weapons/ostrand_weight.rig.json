@@ -1,0 +1,1 @@
+{"action": "Auto", "sight": 0.0965, "eye": 0.34, "muzzle": 0.654, "bore": 0.03, "port": [0.0245, 0.016, 0.057], "travel": 0.06, "left": 0.245, "butt": -0.378, "glass": true, "arms": "VarrowAnvil", "brass": 0.05, "id": "ostrand_weight", "model": "OstrandWeight"}

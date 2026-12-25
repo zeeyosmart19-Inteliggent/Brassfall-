@@ -56,6 +56,7 @@ Damage|Daño|Dano|Dégâts|Schaden|Danno|Obrażenia|Hasar|Урон|Шкода|Sc
 Fire rate|Cadencia|Cadência|Cadence|Feuerrate|Cadenza|Szybkość|Atış hızı|Темп|Темп|Vuursnelheid|Laju tembak
 Range|Alcance|Alcance|Portée|Reichweite|Gittata|Zasięg|Menzil|Дальность|Дальність|Bereik|Jarak
 Armor|Blindaje|Colete|Gilet|Weste|Corazza|Kamizelka|Zırh|Броня|Броня|Vest|Rompi
+Heavy plates|Placas pesadas|Placas pesadas|Plaques lourdes|Schwere Platten|Piastre pesanti|Ciężkie płyty|Ağır plakalar|Тяжёлые пластины|Важкі пластини|Zware platen|Pelat berat
 Helmet|Casco|Capacete|Casque|Helm|Elmetto|Hełm|Kask|Шлем|Шолом|Helm|Helm
 Defuse kit|Kit de desactivación|Kit de desarme|Kit de désamorçage|Entschärfer|Kit disinnesco|Zestaw saperski|İmha kiti|Набор сапёра|Набір сапера|Ontmantelset|Alat jinak
 Frag|Granada|Granada|Grenade|Splitter|Granata|Odłamkowy|El bombası|Осколочная|Осколкова|Scherf|Granat
@@ -259,3 +260,24 @@ Shoot the plate with {0}|Dispara a la placa con {0}|Dispara à placa com {0}|Tir
 Hold {0} to aim and hit it again|Mantén {0} para apuntar y vuelve a acertar|Mantém {0} para apontar e acerta de novo|Maintenez {0} pour viser et touchez-la encore|Halte {0} zum Zielen und triff sie noch einmal|Tieni premuto {0} per mirare e colpiscila di nuovo|Przytrzymaj {0}, aby celować, i traf ponownie|Nişan almak için {0} basılı tut ve yine vur|Удерживайте {0}, чтобы прицелиться, и попадите снова|Утримуйте {0}, щоб прицілитися, і влучте знову|Houd {0} ingedrukt om te richten en raak hem nog eens|Tahan {0} untuk membidik dan kenai lagi
 Reload with {0}|Recarga con {0}|Recarrega com {0}|Rechargez avec {0}|Lade mit {0} nach|Ricarica con {0}|Przeładuj: {0}|{0} ile şarjör değiştir|Перезарядка: {0}|Перезаряджання: {0}|Herlaad met {0}|Isi ulang dengan {0}
 Throw a grenade with {0}|Lanza una granada con {0}|Lança uma granada com {0}|Lancez une grenade avec {0}|Wirf mit {0} eine Granate|Lancia una granata con {0}|Rzuć granatem: {0}|{0} ile bomba at|Бросьте гранату: {0}|Киньте гранату: {0}|Gooi een granaat met {0}|Lempar granat dengan {0}
+PISTOLS|PISTOLAS|PISTOLAS|PISTOLETS|PISTOLEN|PISTOLE|PISTOLETY|TABANCALAR|ПИСТОЛЕТЫ|ПІСТОЛЕТИ|PISTOLEN|PISTOL
+SUBMACHINE GUNS|SUBFUSILES|SUBMETRALHADORAS|MITRAILLETTES|MASCHINENPISTOLEN|MITRA|PISTOLETY MASZYNOWE|HAFİF MAKİNELİLER|ПИСТОЛЕТЫ-ПУЛЕМЁТЫ|ПІСТОЛЕТИ-КУЛЕМЕТИ|MACHINEPISTOLEN|PISTOL MESIN
+SHOTGUNS|ESCOPETAS|CAÇADEIRAS|FUSILS À POMPE|SCHROTFLINTEN|FUCILI A POMPA|STRZELBY|POMPALILAR|ДРОБОВИКИ|ДРОБОВИКИ|HAGELGEWEREN|SENAPAN GENTEL
+SNIPER RIFLES|FRANCOTIRADOR|FRANCO-ATIRADOR|FUSILS DE PRÉCISION|SCHARFSCHÜTZE|CECCHINO|SNAJPERSKIE|KESKİN NİŞANCI|СНАЙПЕРСКИЕ|СНАЙПЕРСЬКІ|SCHERPSCHUTTER|PENEMBAK JITU
+MACHINE GUNS|AMETRALLADORAS|METRALHADORAS|MITRAILLEUSES|MASCHINENGEWEHRE|MITRAGLIATRICI|KARABINY MASZYNOWE|MAKİNELİ TÜFEKLER|ПУЛЕМЁТЫ|КУЛЕМЕТИ|MACHINEGEWEREN|SENAPAN MESIN
+Automatic|Automático|Automático|Automatique|Automatik|Automatico|Automatyczny|Otomatik|Автоматический|Автоматичний|Automatisch|Otomatis
+Bursts of three|Ráfagas de tres|Rajadas de três|Rafales de trois|Dreierstöße|Raffiche da tre|Serie po trzy|Üçlü atış|Очереди по три|Черги по три|Salvo's van drie|Tiga tembakan
+Pump action|Corredera manual|Ação de bomba|À pompe|Vorderschaft|A pompa|Pompka|Pompalı|Помповый|Помповий|Pompactie|Pompa
+Bolt action|Cerrojo|Ferrolho|À verrou|Repetierer|Otturatore|Zamek ręczny|Sürgülü|Затворный|Затворний|Grendel|Kokang manual
+Single shots|Tiro a tiro|Tiro a tiro|Coup par coup|Einzelfeuer|Colpo singolo|Pojedyncze strzały|Tekli atış|Одиночные|Одиночні|Enkele schoten|Tembakan tunggal
+Silenced|Con silenciador|Com silenciador|Silencieux|Schallgedämpft|Silenziato|Wytłumiony|Susturuculu|С глушителем|З глушником|Gedempt|Peredam
+Drag to turn|Arrastra para girar|Arrasta para rodar|Glissez pour tourner|Ziehen zum Drehen|Trascina per girare|Przeciągnij, by obrócić|Döndürmek için sürükle|Потяните, чтобы повернуть|Потягніть, щоб повернути|Sleep om te draaien|Seret untuk memutar
+Accuracy|Precisión|Precisão|Précision|Genauigkeit|Precisione|Celność|İsabet|Точность|Точність|Precisie|Akurasi
+Handling|Manejo|Manuseio|Maniabilité|Handhabung|Maneggevolezza|Poręczność|Kullanım|Удобство|Зручність|Hantering|Kendali
+Magazine|Cargador|Carregador|Chargeur|Magazin|Caricatore|Magazynek|Şarjör|Магазин|Магазин|Magazijn|Magasin
+Firebomb|Incendiaria|Incendiária|Incendiaire|Brandsatz|Incendiaria|Zapalający|Yangın bombası|Зажигательная|Запалювальна|Brandbom|Bom api
+Stun grenade|Aturdidora|Atordoamento|Assourdissante|Betäubung|Stordente|Ogłuszający|Sersemletici|Оглушающая|Оглушлива|Verdover|Granat kejut
+Decoy|Señuelo|Isca|Leurre|Täuscher|Esca|Wabik|Yem|Приманка|Приманка|Lokmiddel|Umpan
+Motion sensor|Sensor de movimiento|Sensor de movimento|Détecteur de mouvement|Bewegungssensor|Sensore di movimento|Czujnik ruchu|Hareket algılayıcı|Датчик движения|Датчик руху|Bewegingssensor|Sensor gerak
+Breaching slab|Carga de asalto|Carga de arrombamento|Charge de brèche|Sprengplatte|Carica da breccia|Ładunek wyburzeniowy|Duvar kırıcı|Пробивной заряд|Пробивний заряд|Doorbraaklading|Peledak pendobrak
+Grenade launcher|Lanzagranadas|Lança-granadas|Lance-grenades|Granatwerfer|Lanciagranate|Granatnik|Bombaatar|Гранатомёт|Гранатомет|Granaatwerper|Peluncur granat

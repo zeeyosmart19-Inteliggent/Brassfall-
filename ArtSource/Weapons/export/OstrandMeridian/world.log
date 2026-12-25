@@ -1,0 +1,9 @@
+FBX version: 7400
+IN {'Body_A': 16694, 'Body_B': 25080, 'Bolt_B': 196, 'Charging_B': 500, 'Magazine_A': 868, 'Magazine_B': 3610, 'Trigger_B': 756}
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/OstrandMeridian/OstrandMeridian_World.fbx'
+export finished in 0.0596 sec.
+TP_OK {'Bolt_LOD0_B': 90, 'Charging_LOD0_B': 245, 'Gun_LOD0_A': 7198, 'Gun_LOD0_B': 12226, 'Magazine_LOD0_A': 414, 'Magazine_LOD0_B': 1823, 'Gun_LOD1_A': 1636, 'Gun_LOD1_B': 2854, 'Magazine_LOD1_A': 94, 'Magazine_LOD1_B': 413, 'Gun_LOD2_A': 495, 'Gun_LOD2_B': 719}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

@@ -1,0 +1,27 @@
+00:00.929  blend            | Read blend: "/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/varrow_rattle.blend"
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED A base 21s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED A mr 25s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED A normal 41s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED A ao 49s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED B base 59s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED B mr 64s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED B normal 76s
+Info: Baking map saved to internal image, save it externally or pack it
+BAKED B ao 81s
+
+FBX export starting... '/Users/ziyosmart/Library/Application Support/Claude/scratch-workspaces/c6878510-b106-410e-b73c-e4413b952285/3e8dea4a-2bc2-4d66-bf76-a4d537065547/scratch-2026-12-23-016a7c/ArtSource/Weapons/export/VarrowRattle/VarrowRattle.fbx'
+export finished in 0.1800 sec.
+Warning: Mesh 'Body_A' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Body_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+Warning: Mesh 'Trigger_B' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+PARTS ['Body_A', 'Body_B', 'Bolt_B', 'Charging_B', 'Magazine_A', 'Magazine_B', 'Trigger_B'] TRIS 67336 84s
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

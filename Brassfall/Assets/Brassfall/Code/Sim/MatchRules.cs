@@ -7,7 +7,8 @@ namespace Brassfall.Sim
     public enum FlagEvent : byte { Taken, Dropped, Returned, Captured }
     public enum MatchPhase : byte { Buying, Live, RoundOver, Finished }
     public enum RoundEnd : byte { None, Eliminated, TimeUp, ChargeBlown, ChargeDefused, Delivered }
-    public enum Throwable : byte { Frag, Flash, Smoke }
+    /// <summary>Everything that flies. Shell is the round of the launcher and is never carried as a throwable.</summary>
+    public enum Throwable : byte { Frag, Flash, Smoke, Fire, Stun, Decoy, Sensor, Breach, Shell }
 
     [Serializable]
     public sealed class MatchConfig
@@ -39,10 +40,17 @@ namespace Brassfall.Sim
     /// <summary>All money rules in one place.</summary>
     public static class Economy
     {
-        public const int Start = 1200, Cap = 14000, Win = 2800, LossBase = 1500, LossStep = 450, MaxLossSteps = 3, ArmorPrice = 650, HelmetPrice = 350, KitPrice = 400, Plant = 300, Defuse = 500, PlantedLoss = 600;
+        public const int Start = 1200, Cap = 14000, Win = 2800, LossBase = 1500, LossStep = 450, MaxLossSteps = 3, ArmorPrice = 650, HelmetPrice = 350, PlatesPrice = 600, FullArmor = 150, KitPrice = 400, Plant = 300, Defuse = 500, PlantedLoss = 600;
         /// <param name="streak">Losses in a row including this one, so the first loss is 1.</param>
         public static int Loss(int streak) => LossBase + LossStep * Mathf.Clamp(streak - 1, 0, MaxLossSteps);
-        public static int Price(Throwable t) => t == Throwable.Frag ? 350 : t == Throwable.Smoke ? 300 : 250;
+        public static int Price(Throwable t) => t switch { Throwable.Frag => 350, Throwable.Smoke => 300, Throwable.Fire => 450, Throwable.Stun => 300, Throwable.Decoy => 100, Throwable.Sensor => 350, Throwable.Breach => 500, _ => 250 };
+        /// <summary>How many kinds can be carried.</summary>
+        public const int Kinds = 8;
+        /// <summary>What each of the three throwing keys reaches for, in this order.</summary>
+        public static readonly Throwable[][] Keys = { new[] { Throwable.Frag, Throwable.Fire, Throwable.Breach }, new[] { Throwable.Flash, Throwable.Stun }, new[] { Throwable.Smoke, Throwable.Decoy, Throwable.Sensor } };
+        public static int KeyOf(Throwable t) { for (int k = 0; k < 3; k++) if (Array.IndexOf(Keys[k], t) >= 0) return k; return 0; }
+        /// <summary>What a key throws next, or null when nothing is left for it.</summary>
+        public static Throwable? Next(PlayerCard c, int key) { foreach (var t in Keys[key]) if (c.Throwables[(int)t] > 0) return t; return null; }
         public static int Limit(Throwable t) => t == Throwable.Flash ? 2 : 1;
     }
 
@@ -58,8 +66,8 @@ namespace Brassfall.Sim
         /// <summary>When, on the same clock, the last gun was changed in the middle of a fight. 0 if none was.</summary>
         public float Swapped;
         public string Primary, Sidearm = WeaponCatalog.DefaultSidearm;
-        public readonly int[] Throwables = new int[3];
-        public void LoseEquipment() { Primary = null; Sidearm = WeaponCatalog.DefaultSidearm; Armor = 0; Helmet = Kit = false; Array.Clear(Throwables, 0, 3); }
+        public readonly int[] Throwables = new int[Economy.Kinds];
+        public void LoseEquipment() { Primary = null; Sidearm = WeaponCatalog.DefaultSidearm; Armor = 0; Helmet = Kit = false; Array.Clear(Throwables, 0, Throwables.Length); }
         public void Earn(int n) => Money = Mathf.Clamp(Money + n, 0, Economy.Cap);
     }
 
@@ -86,8 +94,8 @@ namespace Brassfall.Sim
         public float WorkNeeded => Planted ? (Worker >= 0 && Cards[Worker].Kit ? Config.KitDefuseTime : Config.DefuseTime) : Config.PlantTime;
         float idle;
         // Armory Climb: two kills with each gun, the pistol last
-        public const int KillsPerGun = 2;
-        public static readonly string[] Ladder = { "tallis_hornet", "varrow_p12", "corvane_ar1", "varrow_anvil", "ostrand_horizon", "tallis_t4" };
+        public const int KillsPerGun = 1;
+        public static readonly string[] Ladder = { "tallis_hornet", "varrow_docker", "varrow_p12", "corvane_compact", "corvane_ar1", "varrow_hauler", "merrow_longarm", "varrow_anvil", "corvane_drum", "corvane_dm4", "ostrand_horizon", "merrow_six" };
         public static int Rung(PlayerCard c) => Mathf.Min(c.Kills / KillsPerGun, Ladder.Length - 1);
         // Holdpoints: who owns each area, and how far it has been turned (-1 west, 1 east)
         public readonly int[] Owner = { -1, -1, -1 }; public readonly float[] Turned = new float[3]; float pointIn = PointEvery;
@@ -182,7 +190,7 @@ namespace Brassfall.Sim
         /// <summary>Gives a player the guns this mode wants them to have.</summary>
         public void Issue(int player)
         {
-            var c = Cards[player]; if (c.Crust != Crust.None) { c.Primary = null; c.Sidearm = CrustWeapon(c.Crust); c.Armor = 0; return; } if (!Config.FixedGuns) return; if (Config.Mode == GameMode.Blades) { c.Primary = null; c.Sidearm = WeaponCatalog.Knife; c.Armor = 0; return; } string gun = Config.Mode == GameMode.Longshot ? "ostrand_horizon" : Ladder[Rung(c)]; bool pistol = WeaponCatalog.Get(gun).Sidearm; c.Primary = pistol ? null : gun; c.Sidearm = pistol ? gun : null; c.Armor = 100;
+            var c = Cards[player]; if (c.Crust != Crust.None) { c.Primary = null; c.Sidearm = CrustWeapon(c.Crust); c.Armor = 0; return; } if (!Config.FixedGuns) return; if (Config.Mode == GameMode.Blades) { c.Primary = null; c.Sidearm = WeaponCatalog.Blades[(player * 5 + c.Deaths + Config.Seed) % WeaponCatalog.Blades.Length]; c.Armor = 0; return; } string gun = Config.Mode == GameMode.Longshot ? "ostrand_horizon" : Ladder[Rung(c)]; bool pistol = WeaponCatalog.Get(gun).Sidearm; c.Primary = pistol ? null : gun; c.Sidearm = pistol ? gun : null; c.Armor = 100;
         }
 
         /// <summary>How many of each team stand in an area this tick. Two turn it twice as fast as one. With both teams inside it waits.</summary>
@@ -218,8 +226,9 @@ namespace Brassfall.Sim
         {
             var c = Cards[player]; if (!CanBuy(player)) return false;
             if (c.Armor < 100) { if (!Pay(c, Economy.ArmorPrice)) return false; c.Armor = 100; return true; }
-            if (c.Helmet || !Pay(c, Economy.HelmetPrice)) return false;
-            c.Helmet = true; return true;
+            if (!c.Helmet) { if (!Pay(c, Economy.HelmetPrice)) return false; c.Helmet = true; return true; }
+            if (c.Armor >= Economy.FullArmor || !Pay(c, Economy.PlatesPrice)) return false;   // the third level: heavy plates over the vest
+            c.Armor = Economy.FullArmor; return true;
         }
         public bool Buy(int player, Throwable t)
         {

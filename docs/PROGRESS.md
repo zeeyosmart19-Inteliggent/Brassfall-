@@ -79,3 +79,13 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - smoke.sh: -bfSync times the game as played, -bfNoGuns hides the guns. Without -bfSync short and long frames alternate, so its p99 says little.
 - The first photo tours stood still because the script was waiting, not because the game hung. Exact trigger unknown. The tour now makes the photographer safe and closes pages that stop the time.
 - Next: reach 60 per second with sync on in Low Power Mode, then the open guide work.
+
+## All guns, blades, throwables, armor (2026-12-24, evening)
+- 49 guns: the 48 of the guide (the 48th is the launcher Varrow Thumper) and the Tallis Perch as an extra. Each has its own model and its own cut of a real recording (ArtSource/Audio/SOURCES.md says which takes were tuned). `arsenal.txt` lists what `rebake.sh` can bake.
+- 6 hand weapons (`blades.py`, given out in turn in Blades mode), 8 throwables (`throwables.py`), 3 armor levels (vest, helmet, heavy plates).
+- Surfaces of the 42 newer guns are baked at 1024, the blades at 2048. The guide asks for 4096: `NOCOPY=1 zsh ArtSource/Weapons/rebake.sh 4096 ...` takes about 3 hours for all, then `copy-guns.sh` and `RangeScene.Armory`.
+- `check-bakes.py` stops when a baked map is empty. That had happened to the Corvane Gate (black barrel) when the graphics memory was full.
+- Maps that vanished: Unity's GPU Resident Drawer lost its list of still objects and never rebuilt it. It is off now (reproduced and checked with `docs/switch.sh -bfWipe`).
+- Green stripes, seen once with two copies running and memory full (10 of 72 pictures; 0 of 72 with one copy): light data that is exchanged on the graphics chip while playing. It is loaded once now (`supportProbeVolumeGPUStreaming` off). `docs/green.py` finds such pictures.
+- Shop: the gun view stands beside the list and ends left of the crosshair (`docs/tour.sh -bfShop`).
+- Still open: 40 attachments, maps 9 to 12, more weather per map, 16 characters, killcam, progression, release build.

@@ -12,6 +12,11 @@ namespace Brassfall.Characters
         static readonly Dictionary<string, Style> styles = new()
         {
             [WeaponCatalog.Knife] = new() { Ready = "Guard", Strokes = new[] { ("Slash1", false), ("Slash2", false), ("Stab", false) } },
+            ["tallis_talon"] = new() { Ready = "Guard", Strokes = new[] { ("Slash2", false), ("Slash1", false), ("Slash2", false) } },
+            ["merrow_stiletto"] = new() { Ready = "Guard", Strokes = new[] { ("Stab", false), ("Slash1", false), ("Stab", false) } },
+            ["corvane_hatchet"] = new() { Ready = "Guard", Strokes = new[] { ("Slash1", false), ("Slash2", false), ("Slash1", false) } },
+            ["varrow_spade"] = new() { Ready = "Guard", Strokes = new[] { ("Slash1", false), ("Stab", false), ("Slash2", false) } },
+            ["varrow_pry"] = new() { Ready = "Guard", Strokes = new[] { ("Slash2", false), ("Slash1", false), ("Slash1", false) } },
             ["crust_claws"] = new() { Ready = "Runner", Strokes = new[] { ("Claw", false), ("Claw", true), ("Rip", false) }, Open = 0.55f, Whole = true },
             ["crust_fists"] = new() { Ready = "Brute", Strokes = new[] { ("Slam1", false), ("Slam2", true), ("Slam2", false) }, Open = 0.2f, Whole = true },
             ["crust_spit"] = new() { Ready = "Spitter", Strokes = new[] { ("111_33", false) }, Open = 0.5f, Whole = true },
