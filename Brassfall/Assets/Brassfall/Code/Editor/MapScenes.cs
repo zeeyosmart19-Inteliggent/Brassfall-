@@ -25,7 +25,7 @@ namespace Brassfall.Editor
         public static void Build()
         {
             int code = 0; string only = Capture.Arg("-bfMaps", null);
-            foreach (var p in Plans()) { if (only != null && !only.Split(',').Contains(p.Name)) continue; try { Make(p); Debug.Log("MAPBUILD_OK " + p.Name); } catch (Exception e) { Debug.LogError("MAPBUILD_BAD " + p.Name); Debug.LogException(e); code = 3; } }
+            foreach (var p in Plans().Concat(OpenPlans())) { if (only != null && !only.Split(',').Contains(p.Name)) continue; try { Make(p); Debug.Log("MAPBUILD_OK " + p.Name); } catch (Exception e) { Debug.LogError("MAPBUILD_BAD " + p.Name); Debug.LogException(e); code = 3; } }
             Scenes(); AssetDatabase.SaveAssets(); Batch.Exit(code);
         }
 
@@ -66,10 +66,10 @@ namespace Brassfall.Editor
         static void Make(Plan p)
         {
             now = p; EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var look = RenderSetup.CreateLook(p.Name, p.Sun, p.Lux, p.Kelvin, p.Exposure, p.Fog, p.Adapt, p.Ambient); if (look.TryGet(out CloudLayer cl)) { cl.opacity.Override(Mathf.Clamp01(p.Clouds + 0.2f)); cl.layerA.opacityR.Override(p.Clouds); cl.layerA.opacityG.Override(p.Clouds * 0.8f); }
-            m = new Mason(p.Name, p.Name.Length * 131 + p.Name[0]) { Power = p.Lamps }; props = new GameObject("Props").transform; paint = new GameObject("Paint").transform; p.Make(); Details(p.Name); m.Finish(); Limits(); Markers(p);
+            m = new Mason(p.Name, p.Name.Length * 131 + p.Name[0]) { Power = p.Lamps }; props = new GameObject("Props").transform; paint = new GameObject("Paint").transform; p.Make(); Details(p.Name); m.Finish(); Nature.Finish(p.Name); Limits(); Markers(p);
             foreach (var d in paint.GetComponentsInChildren<DecalProjector>()) d.drawDistance = 38f;
             var area = new Bounds(V(0, 3.4f, 0), V(97, 14, 55)); LightBake.Prepare(area, p.Probe); foreach (var (c, size) in Halls(p.Name)) LightBake.Mirror(p.Name, c, size + Vector3.one * 0.6f, 0f, 0.2f); if (p.Name == "Line6Terminus") new GameObject("Underground"); LightBake.Walkable(area, $"Assets/Brassfall/Maps/{p.Name}_Nav.asset");
-            RangeScene.AddPlayer(V(-41f, 0.1f, 2f), 90f); RangeScene.AddMatch(); var ui = UnityEngine.Object.FindAnyObjectByType<GameUi>(); if (p.Name is "KilnStreet" or "RedQuarry" or "MonsoonMarket") (ui.MenuSpot, ui.MenuYaw) = FindMenu(p); else { ui.MenuSpot = p.Menu; ui.MenuYaw = p.MenuYaw; } EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), PathOf(p.Name));
+            RangeScene.AddPlayer(V(-41f, 0.1f, 2f), 90f); RangeScene.AddMatch(); var ui = UnityEngine.Object.FindAnyObjectByType<GameUi>(); if (p.Name is "KilnStreet" or "RedQuarry" or "MonsoonMarket" or "FernwoodVale" or "FrostpinePass") (ui.MenuSpot, ui.MenuYaw) = FindMenu(p); else { ui.MenuSpot = p.Menu; ui.MenuYaw = p.MenuYaw; } EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), PathOf(p.Name));
         }
 
         /// <summary>Rooms that need reflections of their own, or shiny floors inside would mirror the open sky.</summary>

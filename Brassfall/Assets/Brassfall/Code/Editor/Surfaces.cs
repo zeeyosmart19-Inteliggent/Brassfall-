@@ -13,6 +13,8 @@ namespace Brassfall.Editor
             var t = (TextureImporter)assetImporter;
             t.maxTextureSize = 4096; t.streamingMipmaps = !assetPath.Contains("/Surfaces/");   // streaming cannot see world-space mapping and would pick blurry levels
             t.anisoLevel = 12; t.textureCompression = TextureImporterCompression.CompressedHQ; t.wrapMode = TextureWrapMode.Repeat;
+            // Leaves are cut out of their pictures. Without this they thin away in the distance.
+            if (assetPath.Contains("/Props/nat_") && assetPath.Contains("_BaseColor.")) { t.alphaIsTransparency = true; t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = 0.4f; t.wrapMode = TextureWrapMode.Clamp; }
             if (assetPath.Contains("_Normal.")) t.textureType = TextureImporterType.NormalMap;
             else { t.sRGBTexture = assetPath.Contains("_BaseColor."); t.alphaSource = TextureImporterAlphaSource.FromInput; }
         }

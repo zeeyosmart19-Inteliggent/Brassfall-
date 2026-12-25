@@ -15,7 +15,7 @@ def one(i):
         if not p.startswith(out + os.sep) or not p.lower().endswith(OK) or not url.startswith("https://dl.polyhaven.org/"): print("skipped", i, rel); continue
         os.makedirs(os.path.dirname(p), exist_ok=True); n += 1
         if not os.path.exists(p): subprocess.run(["curl", "-sf", "-m", "240", "-A", UA, "-o", p, url], check=True)
-    return i, n, f"| {i} ({res} prop) | Poly Haven | {', '.join(info['authors'])} | CC0 | https://polyhaven.com/a/{i} | 2026-12-23 |\n"
+    return i, n, f"| {i} ({res} prop) | Poly Haven | {', '.join(info['authors'])} | CC0 | https://polyhaven.com/a/{i} | {__import__("datetime").date.today()} |\n"
 def safe(i):
     try: return one(i)
     except Exception as e: return f"{i}: FAILED {e}"

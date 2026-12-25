@@ -33,6 +33,12 @@ EditorBuildSettings:
     path: Assets/Brassfall/Maps/Sanatorium.unity
     guid: dac2d26768ad14195a7c9b18bf99e98c
   - enabled: 1
+    path: Assets/Brassfall/Maps/FernwoodVale.unity
+    guid: 95b2be379cb514611829f25b4d869686
+  - enabled: 1
+    path: Assets/Brassfall/Maps/FrostpinePass.unity
+    guid: 64434e52e64544f7baa9bc4889492274
+  - enabled: 1
     path: Assets/Brassfall/Maps/ProvingGround.unity
     guid: fd132bf042aac4b1ab4d447076bdbbd1
   m_configObjects:

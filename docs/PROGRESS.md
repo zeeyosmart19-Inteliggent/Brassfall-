@@ -91,3 +91,10 @@ Asked for: every animation real, and first person only. Test studio: `docs/run-m
 - Still open: 40 attachments, maps 9 to 12, more weather per map, 16 characters, killcam, progression, release build.
 - Aiming: the forearm runs straight back from the hand (`WeaponArms.AimElbow`, `AimBend`); on straight stocks and pistols the hand rolls around the grip instead of folding the wrist. Compare settings with `docs/elbow.sh`.
 - Test runs (any `-bf...` word, or no window) play no sound: `MasterLimiter`.
+
+## Open-air maps (2026-12-25)
+- Fernwood Vale (forest valley) and Frostpine Pass (snow pass): 10 maps now. Code in `MapPlansC.cs`, plants and rocks in `Nature.cs`.
+- Models: 12 scans from Poly Haven (CC0), made game-sized by `ArtSource/nature.py` (near and far version, leaves thinned).
+- Checked: map fairness 0 problems, map switching 22 of 22, no glare in either, EditMode 193/193, PlayMode 8/8.
+- [ ] Frame rate on the two new maps is not measured: the Mac was busy and in Low Power Mode.
+- [ ] Far mountains still look faceted on every open map.

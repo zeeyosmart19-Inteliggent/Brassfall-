@@ -91,3 +91,15 @@ Made for this project, no outside source: all guns, arms, uniforms and gear (Ble
 | white_rough_plaster (4k surface) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/white_rough_plaster | 2026-12-23 |
 | marble_rock_02 (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/marble_rock_02 | 2026-12-23 |
 | marble_cliff_05 (4k surface) | Poly Haven | Amal Kumar | CC0 | https://polyhaven.com/a/marble_cliff_05 | 2026-12-23 |
+| fir_tree_01 (2k prop) | Poly Haven | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fir_tree_01 | 2026-12-24 |
+| fir_sapling (2k prop) | Poly Haven | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fir_sapling | 2026-12-24 |
+| island_tree_02 (2k prop) | Poly Haven | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/island_tree_02 | 2026-12-24 |
+| jacaranda_tree (2k prop) | Poly Haven | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/jacaranda_tree | 2026-12-24 |
+| fern_02 (2k prop) | Poly Haven | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fern_02 | 2026-12-24 |
+| grass_medium_01 (2k prop) | Poly Haven | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/grass_medium_01 | 2026-12-24 |
+| shrub_02 (2k prop) | Poly Haven | Rico Cilliers | CC0 | https://polyhaven.com/a/shrub_02 | 2026-12-24 |
+| rock_moss_set_01 (2k prop) | Poly Haven | Kless Gyzen | CC0 | https://polyhaven.com/a/rock_moss_set_01 | 2026-12-24 |
+| rock_face_01 (2k prop) | Poly Haven | Dario Barresi | CC0 | https://polyhaven.com/a/rock_face_01 | 2026-12-24 |
+| namaqualand_boulder_02 (2k prop) | Poly Haven | Greg Zaal, Rico Cilliers | CC0 | https://polyhaven.com/a/namaqualand_boulder_02 | 2026-12-24 |
+| dead_tree_trunk (2k prop) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/dead_tree_trunk | 2026-12-24 |
+| tree_stump_01 (2k prop) | Poly Haven | Rob Tuytel | CC0 | https://polyhaven.com/a/tree_stump_01 | 2026-12-24 |
