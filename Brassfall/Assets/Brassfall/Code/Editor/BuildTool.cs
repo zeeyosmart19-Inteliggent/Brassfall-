@@ -10,7 +10,8 @@ namespace Brassfall.Editor
         public static void MacRelease() { RangeScene.Sounds(); Build(BuildTarget.StandaloneOSX, "../Builds/MacRelease/Brassfall.app", BuildOptions.None); }
         /// <summary>The finished game for Windows and for Linux. Both need the matching module of the Unity editor.</summary>
         public static void Windows() { RangeScene.Sounds(); Build(BuildTarget.StandaloneWindows64, "../Builds/Windows/Brassfall.exe", BuildOptions.None); }
-        public static void Linux() { RangeScene.Sounds(); Build(BuildTarget.StandaloneLinux64, "../Builds/Linux/Brassfall.x86_64", BuildOptions.None); }
+        public static void Linux() { RangeScene.Sounds(); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan });   // the renderer has no OpenGL
+            Build(BuildTarget.StandaloneLinux64, "../Builds/Linux/Brassfall.x86_64", BuildOptions.None); }
         /// <summary>Tells macOS that this is a game that may have the processor and the graphics first while it fills the screen.</summary>
         [UnityEditor.Callbacks.PostProcessBuild]
         static void GameMode(BuildTarget target, string path)
