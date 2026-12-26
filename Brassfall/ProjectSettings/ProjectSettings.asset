@@ -172,7 +172,7 @@ PlayerSettings:
   androidMinAspectRatio: 1
   applicationIdentifier:
     Android: com.UnityTechnologies.com.unity.template.hdrpblank
-    Standalone: com.zeeyo.brassfall
+    Standalone: brassfall.smartmathpro.app
   buildNumber:
     Standalone: 1
     VisionOS: 0
