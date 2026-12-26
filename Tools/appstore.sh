@@ -11,6 +11,13 @@ set_key CFBundleIdentifier "$ID"
 set_key CFBundleShortVersionString 1.0
 set_key CFBundleVersion "$NUMBER"
 set_key NSLocalNetworkUsageDescription "'Brassfall uses the local network to find and host matches with players nearby.'"
+# Unity reshapes the icon's corners on export, so the Mac icon file is made straight from the artwork.
+SET="$WORK/AppIcon.iconset"; mkdir -p "$SET"
+for size in 16 32 128 256 512; do
+  sips -z $size $size Brassfall/Assets/Brassfall/Art/Icon/AppIcon.png --out "$SET/icon_${size}x${size}.png" >/dev/null
+  sips -z $((size * 2)) $((size * 2)) Brassfall/Assets/Brassfall/Art/Icon/AppIcon.png --out "$SET/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$SET" -o Builds/Xcode/Brassfall/Resources/PlayerIcon.icns
 xcodebuild -project Builds/Xcode/Xcode.xcodeproj -scheme Brassfall -configuration Release -archivePath "$WORK/Brassfall.xcarchive" \
   -derivedDataPath "$WORK/dd" PRODUCT_BUNDLE_IDENTIFIER="$ID" DEVELOPMENT_TEAM=DF2AJLD33D CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
   CODE_SIGN_ENTITLEMENTS="$PWD/Tools/AppStore.entitlements" ENABLE_HARDENED_RUNTIME=YES -allowProvisioningUpdates archive > "$WORK/archive.txt" 2>&1
